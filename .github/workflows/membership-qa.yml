@@ -1,7 +1,7 @@
 name: Membership QA
 on:
   push:
-    branches: ['feat/luence-memberships-v1', 'feat/luence-admin-3', 'feat/luence-admin-4', 'feat/luence-customer-v2', 'feat/luence-admin-unified', 'feat/luence-signature-v5', 'feat/luence-admin-cms6', 'feat/luence-color7', 'main']
+    branches: ['feat/luence-memberships-v1', 'feat/luence-admin-3', 'feat/luence-admin-4', 'feat/luence-customer-v2', 'feat/luence-admin-unified', 'feat/luence-signature-v5', 'feat/luence-admin-cms6', 'feat/luence-color7', 'feat/luence-motion8', 'main']
   pull_request:
     branches: ['main']
 permissions:
@@ -14,7 +14,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --check color7-public.js && node --check color7-admin.js && node --check luence-image-upload.js && node --check cms6-admin.js && node --check membership.js && node --check admin.js && node --check admin-auth-v2.js && node --check script.js
+      - run: node --check public-theme8.js && node --check color7-public.js && node --check color7-admin.js && node --check luence-image-upload.js && node --check cms6-admin.js && node --check membership.js && node --check admin.js && node --check admin-auth-v2.js && node --check script.js
       - run: node --test tests/membership.test.cjs tests/signature.test.cjs
       - run: npm install --no-save --no-package-lock jpeg-js@0.4.4 && node --test tests/color7-decoder.test.cjs
       - if: ${{ hashFiles('admin3.js') != '' }}
@@ -28,7 +28,7 @@ jobs:
           node-version: '22'
       - uses: actions/checkout@v4
         with:
-          ref: c4d285ce5bbca60841c6e886d333af0ca059c12b
+          ref: 00f3068c5fcd7e57f5a37b4894e60928831f3200
           path: qa-baseline
       - run: npm install --no-save --no-package-lock playwright@1.56.1
       - run: npx playwright install --with-deps chromium
@@ -40,12 +40,13 @@ jobs:
           node tests/signature-visual.cjs
           node tests/signature-browser.cjs
           node tests/color7-browser.cjs
+          node tests/motion8-browser.cjs
           node tests/membership-browser.cjs
           if [ -f tests/admin3-browser.cjs ]; then node tests/admin3-browser.cjs; fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: luence-color7-visual
+          name: luence-motion8-visual
           path: qa-signature/
           if-no-files-found: warn
   provider-readonly:
