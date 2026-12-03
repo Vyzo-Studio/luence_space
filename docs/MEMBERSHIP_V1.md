@@ -1,0 +1,6 @@
+# Luence Membership V1 — fundação
+Base main: afd2ee02eb394451dbe9c97f30c773ce90affeab. PR 1 de Luence 2.0 não mesclado. HAUS analisada somente para leitura: contratos congelados, pagamentos fracionados, reversão e validade exclusiva; não copiar preços, campos nem validade de 45 dias.
+Migração isolada em schema luence_membership_private; nenhuma alteração em tabelas ou funções HAUS e nenhuma alteração nas tabelas de agendamento Luence. RPCs com search_path vazio, grants explícitos e checagem de auth.uid / luence_is_admin. Registro não vincula reservas antigas por telefone.
+Escopo: pacote pré-pago de validade em dias, catálogo publicado, solicitação de plano, atribuição a perfil cadastrado, pagamento manual parcial ou integral, concessão de créditos só após quitação, uso manual com motivo, devolução compensatória, histórico e snapshots.
+Não inclui reserva automática na agenda, ciclos recorrentes, cancelamento/arquivo, estorno, vinculação de clientes antigos, cadastro offline ou cobrança online. Não exibir créditos reservados como funcionalidade concluída. Não inserir planos comerciais fictícios.
+Teste SQL: supabase/tests/luence_membership_foundation.sql (transação revertida; inclui dados sintéticos). A migração deve ser aplicada somente após QA. Publicação de cadastro exige validar Auth/redirects e isolamento de toda a infraestrutura compartilhada. 
