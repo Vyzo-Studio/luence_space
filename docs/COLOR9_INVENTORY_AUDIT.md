@@ -1,0 +1,5 @@
+# Color Atelier V9 — inventário e direitos
+
+31 arquivos recuperados da pasta correta (27 PNG 478×850 e 4 JPEG). Cartela D&Z Atração: 12 códigos; cada par é uma única cor. Duas imagens de prateleira têm sobreposição; 39 posições de frascos candidatos enumeradas, sem declarar 39 SKUs distintos. Fotos de leque não fornecem correspondência segura para cada frasco. Auxiliares do topo/potes excluídos. Cinco posições com finalidade incerta permanecem bloqueadas. Nenhuma imagem externa licenciada ou correspondência de par comprovada; sem publicação.
+
+Fonte da identidade e motivo por candidato: `docs/color9-inventory.json`. IDs privados do Drive não são expostos no repositório público. Links comerciais são referências, não licença. Data da pesquisa 03/12/2026. Importação cria apenas rascunhos não visíveis, sem fotos e sem estoque; confirmação administrativa de identidade/direitos exige duas fotos distintas, marca, coleção e código; nova versão exige reconfirmação. Nenhuma mudança em serviços, agendas, pagamentos ou HAUS.
