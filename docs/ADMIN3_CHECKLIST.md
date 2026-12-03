@@ -20,3 +20,6 @@ Base 767738e (membership), main afd2ee0. Branch feat/luence-admin-3. Pagamentos 
 | H02 | Notificações | GNG admin-notifications.js 1064–1297 | PENDENTE | preservar polling original |
 | I01 | QA | GitHub Actions | EM TESTE | SQL rollback aprovado, 6/6 tabelas RLS sem acesso direto; CI nova pendente |
 | J01 | Deploy | GitHub Pages | PENDENTE | main intocada; validar Auth, concorrência e QA real |
+
+## V6
+- Ver docs/IMPLEMENTATION_CHECKLIST.md para mapa de destinos e persistência CMS. Arquivos legados preservados; admin3 continua canônico. CMS parcial sem upload novo; teste real e visual ainda em execução.

@@ -14,7 +14,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --check membership.js && node --check admin.js && node --check admin-auth-v2.js && node --check script.js
+      - run: node --check cms6-admin.js && node --check membership.js && node --check admin.js && node --check admin-auth-v2.js && node --check script.js
       - run: node --test tests/membership.test.cjs tests/signature.test.cjs
       - if: ${{ hashFiles('admin3.js') != '' }}
         run: node --check admin3.js && node --test tests/admin3.test.cjs
