@@ -20,3 +20,8 @@
 - [ ] Relatórios detalhados e aprovação de políticas comerciais
 - [ ] Integrar com Luence 2.0 sem sobrescrever alterações
 - [ ] QA dos 36 cenários completos e publicação verificada
+
+## Restrição comercial
+- [x] Pagamentos exclusivamente presenciais: avisos na área da cliente e no formulário administrativo.
+- [x] Checkout, gateway, links de pagamento e cobrança automática excluídos do escopo (não são pendências).
+- [ ] Validar o fluxo de registro manual presencial em navegador autenticado.
