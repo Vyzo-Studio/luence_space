@@ -1,0 +1,37 @@
+begin;
+do $test$
+declare a uuid:=gen_random_uuid();u uuid:=gen_random_uuid();cid uuid;pid uuid;mid uuid;svc text;dd date;tm time;id1 uuid;id2 uuid;id3 uuid;req uuid:=gen_random_uuid();j jsonb;blocked boolean;prior bigint;
+begin
+ insert into auth.users(id,email,email_confirmed_at) values(a,a||'@luence-test.invalid',now()),(u,u||'@luence-test.invalid',now());
+ insert into public.luence_admin_users(user_id) values(a);
+ perform set_config('request.jwt.claim.sub',u::text,true);perform set_config('request.jwt.claims',jsonb_build_object('sub',u,'role','authenticated')::text,true);
+ cid:=public.luence_membership_register_profile('Cliente QA','61999999999');
+ perform set_config('request.jwt.claim.sub',a::text,true);perform set_config('request.jwt.claims',jsonb_build_object('sub',a,'role','authenticated')::text,true);
+ select id into svc from public.luence_services where active order by id limit 1;
+ pid:=public.luence_membership_admin_save_plan(null,'QA plano','',10000,30,jsonb_build_array(jsonb_build_object('service_id',svc,'quantity',1)),false,true);
+ mid:=public.luence_membership_admin_assign(gen_random_uuid(),cid,pid,timezone('America/Sao_Paulo',now())::date);
+ perform public.luence_membership_admin_pay(gen_random_uuid(),mid,10000,'pix',timezone('America/Sao_Paulo',now())::date);
+ select d::date,t::time into dd,tm from generate_series(timezone('America/Sao_Paulo',now())::date+1,timezone('America/Sao_Paulo',now())::date+20,interval '1 day') d cross join generate_series(480,900,30) m cross join lateral (select time '00:00'+make_interval(mins=>m) t) x where public.luence_is_open_day(d::date) and not public.luence_interval_has_conflict(d::date,t,(select duration_minutes from public.luence_services where id=svc)) limit 1;
+ if dd is null then raise exception 'no QA slot'; end if;
+ perform set_config('request.jwt.claim.sub',u::text,true);perform set_config('request.jwt.claims',jsonb_build_object('sub',u,'role','authenticated')::text,true);
+ j:=public.luence_membership_book(req,mid,svc,dd,tm);id1:=(j->>'id')::uuid;
+ if luence_membership_private.balance(mid,svc)<>0 or luence_membership_private.reserved(mid,svc)<>1 then raise exception 'reservation failed'; end if;
+ if (public.luence_membership_book(req,mid,svc,dd,tm)->>'id')::uuid<>id1 then raise exception 'booking not idempotent'; end if;
+ blocked:=false;begin perform public.luence_membership_book(gen_random_uuid(),mid,svc,dd,tm);exception when others then blocked:=true;end;if not blocked then raise exception 'conflict allowed';end if;
+ perform public.luence_membership_cancel_pending(id1);
+ if luence_membership_private.balance(mid,svc)<>1 or luence_membership_private.reserved(mid,svc)<>0 then raise exception 'cancel did not release';end if;
+ id2:=(public.luence_membership_book(gen_random_uuid(),mid,svc,dd,tm)->>'id')::uuid;
+ update public.luence_bookings set expires_at=now()-interval '1 second' where id=id2;
+ if luence_membership_private.balance(mid,svc)<>1 then raise exception 'expired hold blocks balance';end if;
+ perform public.luence_expire_pending();
+ if (select state from luence_membership_private.booking_links where booking_id=id2)<>'released' then raise exception 'expiry failed';end if;
+ id3:=(public.luence_membership_book(gen_random_uuid(),mid,svc,dd,tm)->>'id')::uuid;
+ perform set_config('request.jwt.claim.sub',a::text,true);perform set_config('request.jwt.claims',jsonb_build_object('sub',a,'role','authenticated')::text,true);
+ perform public.luence_admin_confirm_booking(id3);
+ perform public.luence_membership_admin_complete(id3);
+ perform public.luence_membership_admin_complete(id3);
+ if luence_membership_private.balance(mid,svc)<>0 or luence_membership_private.reserved(mid,svc)<>0 or (select count(*) from luence_membership_private.movements where contract_id=mid and kind='redeem')<>1 then raise exception 'redemption failed';end if;
+ if (select service_amount_cents from public.luence_bookings where id=id3)<>0 or (select payment_method from public.luence_bookings where id=id3) is not null then raise exception 'duplicate receipt';end if;
+ if (select sum(amount_cents) from luence_membership_private.payments where contract_id=mid)<>10000 then raise exception 'payment changed';end if;
+end $test$;
+rollback;
