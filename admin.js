@@ -1640,36 +1640,10 @@ function showLogin() {
     false;
 }
 
-async function validateAdmin(
-  session
-) {
-  if (!session?.user) {
-    return false;
-  }
-
-  if (
-    String(
-      session.user.email ||
-      ''
-    ).toLowerCase() !==
-    String(
-      config?.adminEmail ||
-      ''
-    ).toLowerCase()
-  ) {
-    return false;
-  }
-
+async function validateAdmin(session) {
+  if (!session?.user) return false;
   try {
-    await rpc(
-      'luence_admin_dashboard_summary',
-      {
-        p_booking_date:
-          getBrazilDateValue()
-      }
-    );
-
-    return true;
+    return (await rpc('luence_admin3_access')) === true;
   } catch (error) {
     return false;
   }
