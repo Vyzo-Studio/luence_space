@@ -43,3 +43,5 @@
 - Testes de browser e produção ampliados: 32 cartões, 12 códigos, filtro 004, link WhatsApp e reset. Próximo passo: CI e deploy main; verificação pública de conteúdo; continuar correspondência real frasco/amostra e permissões. Sem alteração do Supabase neste lote.
 
 - Lote 05B: recortes agora delimitados explicitamente com clipPath para evitar exposição de amostras vizinhas na área de letterbox; links do menu desktop/mobile chegam diretamente à vitrine. Testes verificam 32 regiões de recorte e decodificam as fontes fotográficas reais. Pages do lote 04 confirmado em 47228378312; versão 05 ainda exige CI/deploy. Acesso direto local ao domínio falhou por DNS. 
+
+- Lote 05C: inspeção visual dos 32 recortes a partir das fotografias originais concluída. Verificações de HTML (32 IDs únicos, códigos, links, recortes delimitados) aprovadas. CI 47228782688 detectou erro de aspas no novo teste, não no site; corrigido e sintaxe dos dois scripts de teste e JS público validada. Novo CI necessário.
