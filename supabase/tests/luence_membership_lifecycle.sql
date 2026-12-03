@@ -20,7 +20,8 @@ begin
  rid:=gen_random_uuid();renewed:=public.luence_membership_admin_renew(rid,mid,pid,d+30);
  if public.luence_membership_admin_renew(rid,mid,pid,d+30)<>renewed or luence_membership_private.balance(renewed,svc)<>0 then raise exception 'renewal invalid';end if;
  perform set_config('request.jwt.claim.sub',u::text,true);perform set_config('request.jwt.claims',jsonb_build_object('sub',u,'role','authenticated')::text,true);
- if public.luence_membership_claim_invite(token)<>cid or jsonb_array_length(public.luence_membership_me()->'contracts')<>2 then raise exception 'link failed';end if;
+ if public.luence_membership_claim_invite(token)<>cid then raise exception 'invite claim failed';end if;
+ if jsonb_array_length(public.luence_membership_me()->'contracts')<>2 then raise exception 'linked contracts missing';end if;
  perform set_config('request.jwt.claim.sub',u2::text,true);perform set_config('request.jwt.claims',jsonb_build_object('sub',u2,'role','authenticated')::text,true);
  blocked:=false;begin perform public.luence_membership_claim_invite(token);exception when others then blocked:=true;end;if not blocked then raise exception 'token reused';end if;
  if jsonb_array_length(public.luence_membership_me()->'contracts')<>0 then raise exception 'link leak';end if;
