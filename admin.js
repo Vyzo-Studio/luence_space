@@ -743,6 +743,7 @@ function getBookingActions(
     booking.status ===
     'confirmed'
   ) {
+    if (booking.membership_plan) return `<button class="booking-action" type="button" data-action="complete_membership" data-id="${booking.id}">FINALIZAR COM CRÉDITO</button><button class="booking-action is-danger" type="button" data-action="cancel" data-id="${booking.id}">CANCELAR</button>${whatsapp}`;
     return `
       <select
         data-payment-method="${booking.id}"
@@ -825,7 +826,7 @@ function renderBookings() {
           const payment =
             booking.status ===
             'completed'
-              ? `<span>Pagamento: ${escapeHtml(paymentLabel(booking.payment_method))}</span>`
+              ? `<span>Pagamento: ${escapeHtml(booking.membership_plan ? "Incluído no plano" : paymentLabel(booking.payment_method))}</span>`
               : '';
 
           return `
@@ -842,7 +843,7 @@ function renderBookings() {
                 </span>
 
                 <span class="booking-service-name">
-                  ${escapeHtml(booking.service_name)} • ${formatCurrency(booking.service_amount_cents)}
+                  ${escapeHtml(booking.service_name)} • ${booking.membership_plan ? escapeHtml(booking.membership_plan) + " · Plano" : formatCurrency(booking.service_amount_cents)}
                 </span>
 
               </div>
@@ -942,6 +943,7 @@ async function handleBookingAction(event) {
     cancel:
       'Cancelar este agendamento e liberar o horário?',
 
+    complete_membership: 'Finalizar este atendimento e utilizar o crédito reservado do plano?',
     complete:
       'Finalizar este atendimento e registrar o pagamento?'
   };
@@ -999,6 +1001,8 @@ async function handleBookingAction(event) {
             id
         }
       );
+    } else if (action === 'complete_membership') {
+      await rpc('luence_membership_admin_complete',{p_booking_id:id});
     } else if (
       action ===
       'complete'
@@ -1088,10 +1092,9 @@ async function loadBookings() {
         }
       );
 
-    bookings =
-      Array.isArray(data)
-        ? data
-        : [];
+    const memberships = await rpc('luence_membership_admin_booking_map',{p_date:date});
+    const map = new Map((Array.isArray(memberships)?memberships:[]).map(x=>[x.id,x]));
+    bookings = (Array.isArray(data)?data:[]).map(b=>({...b,membership_plan:map.get(b.id)?.plan_name||null}));
 
     renderBookings();
 

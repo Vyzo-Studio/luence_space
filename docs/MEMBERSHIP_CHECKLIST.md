@@ -8,7 +8,9 @@
 - [x] Código do painel de gestão, plano, atribuição, pagamento parcial/integral, uso e devolução
 - [ ] Validar redirecionamentos reais de Auth, SMTP, confirmação e recuperação
 - [ ] Validar navegação, segurança e fluxos em navegador real
-- [ ] Integrar reserva/expiração/cancelamento/conclusão à agenda existente (sem duplicação de receita)
+- [x] Integrar reserva/expiração/cancelamento/conclusão à agenda existente (sem duplicação de receita), teste transacional em rollback e migração aplicada
+- [x] Implementar tela de agendamento do cliente, escolha avulso/crédito e identificação no painel de agenda
+- [ ] Testar essas telas no navegador com usuários autenticados
 - [ ] Teste de concorrência real com duas sessões
 - [ ] Vínculo seguro de clientes antigos, cadastro offline, notificações, renovação, ciclos, cancelamento e estorno
 - [ ] Relatórios detalhados e aprovação de políticas comerciais
