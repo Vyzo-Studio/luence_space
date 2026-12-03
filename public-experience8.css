@@ -47,3 +47,15 @@ html[data-public-theme=dark] .signature-skip{background:var(--p-surface);color:v
 .color7-body .c7-pair figure,.color7-body .c7-pair figure img{background:#eee6da}.color7-body .c7-pair figure figcaption{background:var(--p-raised);color:var(--p-ink)}.color7-body .c7-pair .c7-nail{background:#eee6da}.color7-body .c7-image-error{background:var(--p-raised);color:var(--p-muted)}
 .color7-body .c7-dialog{background:var(--p-surface);color:var(--p-ink)}.color7-body .c7-hero-art>div span{color:var(--p-accent)}
 html[data-public-theme=dark]:has(.color7-body){background:var(--p-bg)}
+
+/* Explicit focus and surface contrast, including native select controls. */
+html[data-public-theme=dark] .booking-card :is(input,select):focus{background:var(--p-bg);color:var(--p-ink);border-color:var(--p-accent);box-shadow:0 0 0 3px #dfbf7926}
+html[data-public-theme=dark] :is(.service-tag,.service-price-line small){color:var(--p-muted)}
+html[data-public-theme=dark] .faq-list details{border-color:var(--p-border)}
+html[data-public-theme=dark] .booking-step:not(:last-child){border-color:var(--p-border)}
+html[data-public-theme=dark] .portfolio-overlay{background:linear-gradient(to top,#0d0c0de0,rgba(13,12,13,.09) 52%,transparent 78%)}
+html[data-public-theme=dark] .portfolio-meta small{color:#f7f2e9}
+html[data-public-theme=dark] .c7-filters :is(input,select){border-color:var(--p-border)}
+html[data-public-theme=dark] .c7-filters input::placeholder{color:var(--p-muted)}
+/* Header control remains reachable independently of the mobile menu. */
+@media(max-width:900px){.header8-actions{position:relative;z-index:1002}.main-nav{overflow-y:auto}}
