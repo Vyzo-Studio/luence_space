@@ -1,0 +1,33 @@
+begin;
+do $qa$
+declare a uuid:=gen_random_uuid();u uuid:=gen_random_uuid();b uuid;svc text;d date:=timezone('America/Sao_Paulo',now())::date;s uuid;j jsonb;rr uuid:=gen_random_uuid();blocked boolean; baseline bigint;
+begin
+ insert into auth.users(id,email,email_confirmed_at) values(a,a||'@luence-adminqa.invalid',now()),(u,u||'@luence-adminqa.invalid',now());
+ insert into public.luence_admin_users(user_id) values(a);
+ perform set_config('request.jwt.claim.sub',u::text,true);perform set_config('request.jwt.claims',jsonb_build_object('sub',u,'role','authenticated')::text,true);
+ if public.luence_admin3_access() then raise exception 'access leaked';end if;
+ blocked:=false;begin perform public.luence_admin3_report(d,d);exception when insufficient_privilege then blocked:=true;end;if not blocked then raise exception 'report leaked';end if;
+ perform set_config('request.jwt.claim.sub',a::text,true);perform set_config('request.jwt.claims',jsonb_build_object('sub',a,'role','authenticated')::text,true);
+ if not public.luence_admin3_access() then raise exception 'admin denied';end if;
+ select id into svc from public.luence_services where active limit 1;
+ insert into public.luence_bookings(customer_name,customer_phone,service_id,service_name,service_amount_cents,duration_minutes,booking_date,booking_time,status,payment_status) values('Admin QA','61999999999',svc,'QA serviço',8650,30,d,time '08:00','confirmed','unpaid') returning id into b;
+ s:=public.luence_admin3_open_cash(5000,'QA abertura');
+ j:=public.luence_admin3_checkout(rr,b,'[{"method":"cash","amount_cents":4650},{"method":"pix","amount_cents":4000}]',6000,d,'QA recebimento');
+ if (j->>'change_cents')::int<>1350 or (j->>'balance_cents')::int<>0 then raise exception 'wrong change';end if;
+ j:=public.luence_admin3_checkout(rr,b,'[{"method":"pix","amount_cents":4000},{"method":"cash","amount_cents":4650}]',6000,d,'QA recebimento');
+ if not (j->>'duplicate')::boolean then raise exception 'duplicate failed';end if;
+ if (select count(*) from luence_admin_private.receipts where target_id=b)<>2 then raise exception 'duplicate receipt';end if;
+ perform public.luence_admin3_cash_move(gen_random_uuid(),s,'addition',2000,'QA suprimento');
+ perform public.luence_admin3_cash_move(gen_random_uuid(),s,'withdrawal',3000,'QA sangria');
+ perform public.luence_admin3_expense(gen_random_uuid(),'Materiais','QA despesa',500,'cash',d);
+ j:=public.luence_admin3_cash(d);
+ if (j->>'expected_cents')::int<>8150 or (j->>'electronic_receipts_cents')::int<>4000 then raise exception 'physical cash mismatch: %',j;end if;
+ j:=public.luence_admin3_close_cash(s,8100,'QA fechamento');
+ if (j->>'difference_cents')::int<>-50 then raise exception 'difference incorrect';end if;
+ perform public.luence_admin3_expense(gen_random_uuid(),'Materiais','QA ajuste histórico',100,'cash',d);
+ j:=public.luence_admin3_cash(d);
+ if (j->>'post_close_adjustment_cents')::int<>-100 or (j->'session'->'closing_snapshot'->>'expected_cents')::int<>8150 then raise exception 'snapshot overwritten';end if;
+ j:=public.luence_admin3_report(d,d);
+ if (j->>'paid_appointments')::int<>1 or (j->>'receipt_parts')::int<>2 then raise exception 'counts duplicated';end if;
+end $qa$;
+rollback;
