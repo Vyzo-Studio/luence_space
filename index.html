@@ -12,18 +12,18 @@
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
 
   <link rel="preload" href="luence-hero-main.webp?v=3" as="image" fetchpriority="high">
-  <link rel="stylesheet" href="style.css?v=3.2-footer">
+  <link rel="stylesheet" href="style.css?v=5-signature">
 </head>
-<body>
+<body><a class="signature-skip" href="#inicio">Pular para conteúdo</a><div class="reading-progress" aria-hidden="true"></div>
   <header class="site-header" id="site-header">
     <div class="header-container">
       <a class="brand" href="#inicio" aria-label="Luence Space - voltar ao início">
-        <img src="luence-space-logo.png?v=4" alt="Luence Space" width="150" height="150">
+        <img src="luence-footer-logo-clean.png" alt="Luence Space" width="150" height="150">
       </a>
 
       <nav class="main-nav" id="main-nav" aria-label="Navegação principal">
         <div class="nav-mobile-brand" aria-hidden="true">
-          <img src="luence-space-logo.png?v=4" alt="" width="150" height="150">
+          <img src="luence-footer-logo-clean.png" alt="" width="150" height="150">
         </div>
 
         <a href="#inicio" data-nav-section="inicio">Início</a>
@@ -65,7 +65,7 @@
             <a class="text-button" href="#portfolio">CONHECER PORTFÓLIO <span aria-hidden="true">↗</span></a>
           </div>
 
-          <div class="hero-signature" aria-label="Diferenciais Luence Space">
+          <a class="signature-next" href="#agendar">Consultar próximos horários <span aria-hidden="true">→</span></a><div class="hero-signature" aria-label="Diferenciais Luence Space">
             <span>Precisão</span>
             <span>Elegância</span>
             <span>Cuidado</span>
@@ -167,7 +167,7 @@
       <div class="section-container">
         <div class="portfolio-heading reveal">
           <div class="section-heading">
-            <span class="section-eyebrow">PORTFÓLIO</span>
+            <span class="section-eyebrow">LUENCE LOOKBOOK · 01—08</span>
             <h2>
               Assinatura Luence,
               <em>em cada composição.</em>
@@ -190,8 +190,8 @@
           <span class="portfolio-count"><strong id="portfolio-count">08</strong> trabalhos selecionados</span>
         </div>
 
-        <div class="portfolio-grid" id="portfolio-grid">
-          <article class="portfolio-item portfolio-item-featured reveal" data-category="francesinhas metalizadas">
+        <div class="lookbook-controls"><label for="look-search">Buscar inspiração</label><input id="look-search" type="search" placeholder="Ex.: rosa, brilho, francesinha"><button type="button" id="look-clear" class="signature-button">Limpar</button><div class="lookbook-arrows"><button type="button" id="look-prev" class="signature-button" aria-label="Trabalhos anteriores">←</button><button type="button" id="look-next" class="signature-button" aria-label="Próximos trabalhos">→</button></div></div><p id="look-empty" hidden>Nenhum estilo corresponde aos filtros.</p><div class="portfolio-grid" id="portfolio-grid" tabindex="0" aria-label="Galeria de inspirações, deslize para explorar">
+          <article class="portfolio-item portfolio-item-featured reveal" data-category="francesinhas metalizadas" id="look-francesinha-dourada" data-look="francesinha-dourada">
             <button class="portfolio-card" type="button" aria-label="Abrir Francesinha Dourada no portfólio">
               <img src="luence-portfolio-01-french-gold.webp?v=3" alt="Francesinha branca com brilho dourado" width="1200" height="1500" loading="lazy" decoding="async">
               <span class="portfolio-overlay">
@@ -202,10 +202,10 @@
                 </span>
                 <span class="portfolio-open" aria-hidden="true">↗</span>
               </span>
-            </button>
+            </button><div class="look-actions"><button type="button" class="look-choose signature-button">Quero este estilo</button><button type="button" class="look-share signature-button">Copiar link</button></div>
           </article>
 
-          <article class="portfolio-item reveal" data-reveal-delay="70" data-category="classicas">
+          <article class="portfolio-item reveal" data-reveal-delay="70" data-category="classicas" id="look-branco-luminoso" data-look="branco-luminoso">
             <button class="portfolio-card" type="button" aria-label="Abrir Branco Luminoso no portfólio">
               <img src="luence-portfolio-02-white-glow.webp?v=3" alt="Unhas brancas com brilho delicado" width="1000" height="1250" loading="lazy" decoding="async">
               <span class="portfolio-overlay">
@@ -216,10 +216,10 @@
                 </span>
                 <span class="portfolio-open" aria-hidden="true">↗</span>
               </span>
-            </button>
+            </button><div class="look-actions"><button type="button" class="look-choose signature-button">Quero este estilo</button><button type="button" class="look-share signature-button">Copiar link</button></div>
           </article>
 
-          <article class="portfolio-item reveal" data-reveal-delay="120" data-category="metalizadas classicas">
+          <article class="portfolio-item reveal" data-reveal-delay="120" data-category="metalizadas classicas" id="look-perola-champagne" data-look="perola-champagne">
             <button class="portfolio-card" type="button" aria-label="Abrir Pérola Champagne no portfólio">
               <img src="luence-portfolio-03-pearl-champagne.webp?v=3" alt="Unhas peroladas em tom champagne" width="1000" height="1250" loading="lazy" decoding="async">
               <span class="portfolio-overlay">
@@ -230,10 +230,10 @@
                 </span>
                 <span class="portfolio-open" aria-hidden="true">↗</span>
               </span>
-            </button>
+            </button><div class="look-actions"><button type="button" class="look-choose signature-button">Quero este estilo</button><button type="button" class="look-share signature-button">Copiar link</button></div>
           </article>
 
-          <article class="portfolio-item portfolio-item-wide reveal" data-category="classicas">
+          <article class="portfolio-item portfolio-item-wide reveal" data-category="classicas" id="look-taupe-classico" data-look="taupe-classico">
             <button class="portfolio-card" type="button" aria-label="Abrir Taupe Clássico no portfólio">
               <img src="luence-portfolio-04-taupe-classic.webp?v=3" alt="Unhas em tom taupe com acabamento brilhante" width="1000" height="1250" loading="lazy" decoding="async">
               <span class="portfolio-overlay">
@@ -244,10 +244,10 @@
                 </span>
                 <span class="portfolio-open" aria-hidden="true">↗</span>
               </span>
-            </button>
+            </button><div class="look-actions"><button type="button" class="look-choose signature-button">Quero este estilo</button><button type="button" class="look-share signature-button">Copiar link</button></div>
           </article>
 
-          <article class="portfolio-item reveal" data-reveal-delay="70" data-category="metalizadas">
+          <article class="portfolio-item reveal" data-reveal-delay="70" data-category="metalizadas" id="look-lilas-cromado" data-look="lilas-cromado">
             <button class="portfolio-card" type="button" aria-label="Abrir Lilás Cromado no portfólio">
               <img src="luence-portfolio-05-lilac-chrome.webp?v=3" alt="Unhas lilás com efeito cromado" width="1100" height="1100" loading="lazy" decoding="async">
               <span class="portfolio-overlay">
@@ -258,10 +258,10 @@
                 </span>
                 <span class="portfolio-open" aria-hidden="true">↗</span>
               </span>
-            </button>
+            </button><div class="look-actions"><button type="button" class="look-choose signature-button">Quero este estilo</button><button type="button" class="look-share signature-button">Copiar link</button></div>
           </article>
 
-          <article class="portfolio-item reveal" data-reveal-delay="120" data-category="classicas">
+          <article class="portfolio-item reveal" data-reveal-delay="120" data-category="classicas" id="look-rosa-cristal" data-look="rosa-cristal">
             <button class="portfolio-card" type="button" aria-label="Abrir Rosa Cristal no portfólio">
               <img src="luence-portfolio-06-soft-pink-glitter.webp?v=3" alt="Unhas rosadas com brilho suave" width="1000" height="1250" loading="lazy" decoding="async">
               <span class="portfolio-overlay">
@@ -272,10 +272,10 @@
                 </span>
                 <span class="portfolio-open" aria-hidden="true">↗</span>
               </span>
-            </button>
+            </button><div class="look-actions"><button type="button" class="look-choose signature-button">Quero este estilo</button><button type="button" class="look-share signature-button">Copiar link</button></div>
           </article>
 
-          <article class="portfolio-item portfolio-item-landscape reveal" data-category="decoradas">
+          <article class="portfolio-item portfolio-item-landscape reveal" data-category="decoradas" id="look-nail-art-oceano" data-look="nail-art-oceano">
             <button class="portfolio-card" type="button" aria-label="Abrir Nail Art Oceano no portfólio">
               <img src="luence-portfolio-07-sea-nail-art.webp?v=3" alt="Nail art com elementos inspirados no oceano" width="1400" height="1075" loading="lazy" decoding="async">
               <span class="portfolio-overlay">
@@ -286,10 +286,10 @@
                 </span>
                 <span class="portfolio-open" aria-hidden="true">↗</span>
               </span>
-            </button>
+            </button><div class="look-actions"><button type="button" class="look-choose signature-button">Quero este estilo</button><button type="button" class="look-share signature-button">Copiar link</button></div>
           </article>
 
-          <article class="portfolio-item reveal" data-reveal-delay="80" data-category="classicas">
+          <article class="portfolio-item reveal" data-reveal-delay="80" data-category="classicas" id="look-rosa-classico" data-look="rosa-classico">
             <button class="portfolio-card" type="button" aria-label="Abrir Rosa Clássico no portfólio">
               <img src="luence-portfolio-08-soft-pink-clean.webp?v=3" alt="Unhas rosa clássico com acabamento brilhante" width="1254" height="1254" loading="lazy" decoding="async">
               <span class="portfolio-overlay">
@@ -300,7 +300,7 @@
                 </span>
                 <span class="portfolio-open" aria-hidden="true">↗</span>
               </span>
-            </button>
+            </button><div class="look-actions"><button type="button" class="look-choose signature-button">Quero este estilo</button><button type="button" class="look-share signature-button">Copiar link</button></div>
           </article>
         </div>
       </div>
@@ -352,7 +352,7 @@
       </div>
     </section>
 
-    <section class="booking-section" id="agendar" data-section>
+    <section class="signature-journey" id="como-funciona"><div class="section-container"><span class="section-eyebrow">DO ESTILO AO ATENDIMENTO</span><h2>Seu ritual, <em>em três momentos.</em></h2><div class="journey-steps"><article><span>01</span><h3>Inspire-se</h3><p>Explore o Lookbook e escolha uma referência ou um serviço.</p></article><article><span>02</span><h3>Reserve seu horário</h3><p>Consulte a agenda real e envie sua solicitação. A reserva temporária dura até cinco minutos.</p></article><article><span>03</span><h3>Confirme com a Luence</h3><p>Envie a referência pelo WhatsApp e aguarde a confirmação. O pagamento é presencial.</p></article></div></div></section><section class="booking-section" id="agendar" data-section>
       <div class="section-container booking-container">
         <div class="booking-intro reveal">
           <span class="section-eyebrow">AGENDE SEU HORÁRIO</span>
@@ -379,11 +379,11 @@
 
         <div class="booking-card booking-card-system reveal" data-reveal-delay="100">
           <div class="booking-card-header">
-            <span>RESERVA ONLINE</span>
+            <span>SOLICITAÇÃO DE HORÁRIO</span>
             <strong>Escolha seu horário</strong>
           </div>
 
-          <form class="booking-form booking-system-form" id="booking-form" novalidate>
+          <form class="booking-form booking-system-form" id="booking-form" novalidate><div class="signature-look-note" id="selected-look" hidden><p>Inspiração: <strong id="selected-look-name"></strong></p><small>Referência visual para enviar pelo WhatsApp. Escolha o serviço; o estilo será combinado com a profissional.</small><button type="button" class="signature-button" id="remove-look">Remover referência</button></div>
             <section class="booking-system-step">
               <div class="booking-step-heading">
                 <span>01</span>
@@ -400,7 +400,7 @@
                 </select>
               </div>
 
-              <div class="booking-service-meta" id="booking-service-meta" hidden></div>
+              <div class="booking-service-meta" id="booking-service-meta" hidden></div><div class="signature-guide"><label for="guide-time">Quanto tempo você tem?</label><select id="guide-time"><option value="">Qualquer duração</option><option value="90">Até 1h30</option><option value="150">Até 2h30</option></select><div id="guide-results" aria-live="polite"></div></div>
             </section>
 
             <section class="booking-system-step">
@@ -426,7 +426,7 @@
                 </div>
               </div>
 
-              <div class="booking-times" id="booking-times" aria-live="polite">
+              <div class="signature-date-controls"><button type="button" id="earliest-slot" class="signature-button" disabled>Primeiro horário disponível</button><button type="button" id="more-days" class="signature-button" disabled>Ver outros dias</button><button type="button" id="refresh-slots" class="signature-button">Atualizar horários</button></div><div class="booking-times" id="booking-times" aria-live="polite">
                 <div class="booking-empty-state">Escolha um dia para visualizar os horários.</div>
               </div>
             </section>
@@ -469,18 +469,18 @@
             </aside>
 
             <button class="booking-submit" id="booking-submit" type="submit" disabled>
-              <span>SOLICITAR PELO WHATSAPP</span>
+              <span>SOLICITAR HORÁRIO</span>
               <span aria-hidden="true">→</span>
             </button>
 
-            <p class="booking-note">Ao solicitar, o horário fica reservado por até 5 minutos aguardando confirmação.</p>
+            <p class="booking-note">Ao solicitar, o horário fica reservado por até 5 minutos aguardando confirmação. Pagamento exclusivamente presencial.</p><div id="reservation-result" class="signature-look-note" hidden><strong id="reservation-ref"></strong><p id="reservation-detail"></p><a id="reservation-whatsapp" class="primary-button" target="_blank" rel="noopener noreferrer">ENVIAR CONFIRMAÇÃO PELO WHATSAPP</a><p id="reservation-time-note"></p><button type="button" id="reservation-new" class="signature-button" disabled>Fazer nova solicitação</button></div>
             <div class="booking-form-message" id="booking-form-message" role="status" aria-live="polite" hidden></div>
           </form>
         </div>
       </div>
     </section>
 
-    <section class="instagram-section">
+    <section class="signature-faq"><div class="section-container"><span class="section-eyebrow">ANTES DA SUA VISITA</span><h2>Informações essenciais.</h2><div class="faq-list"><details><summary>Como funciona a confirmação?</summary><p>O horário fica temporariamente reservado após a solicitação. Envie a mensagem pelo WhatsApp e aguarde a confirmação da Luence.</p></details><details><summary>Como é realizado o pagamento?</summary><p>Presencialmente no estúdio. O site não realiza cobranças.</p></details><details><summary>Posso escolher uma inspiração?</summary><p>Sim. Escolha uma referência do Lookbook e envie pelo WhatsApp. O procedimento, acabamento e tempo necessários devem ser combinados com a profissional.</p></details><details><summary>Posso alterar um horário confirmado?</summary><p>Entre em contato com a Luence ou envie uma solicitação pela área da cliente, quando o agendamento estiver vinculado à sua conta.</p></details></div></div></section><section class="instagram-section">
       <div class="section-container instagram-container reveal">
         <div>
           <span class="section-eyebrow">ACOMPANHE A LUENCE</span>
@@ -524,7 +524,7 @@
     </div>
   </footer>
 
-  <div class="portfolio-lightbox" id="portfolio-lightbox" hidden aria-hidden="true">
+  <a href="#agendar" class="mobile-booking-cta">Consultar horários <span aria-hidden="true">→</span></a><div class="portfolio-lightbox" id="portfolio-lightbox" role="dialog" aria-modal="true" aria-label="Imagem do Lookbook" hidden aria-hidden="true">
     <button class="lightbox-close" id="lightbox-close" type="button" aria-label="Fechar imagem">×</button>
     <button class="lightbox-nav lightbox-prev" id="lightbox-prev" type="button" aria-label="Imagem anterior">←</button>
 
@@ -532,14 +532,14 @@
       <img id="lightbox-image" src="" alt="">
       <figcaption class="lightbox-caption">
         <span id="lightbox-counter"></span>
-        <strong id="lightbox-title"></strong>
+        <strong id="lightbox-title"></strong><button type="button" class="signature-button" id="lightbox-choose">Quero este estilo</button>
       </figcaption>
     </figure>
 
     <button class="lightbox-nav lightbox-next" id="lightbox-next" type="button" aria-label="Próxima imagem">→</button>
   </div>
 
-  <script src="config.js?v=1.0"></script>
-  <script src="script.js?v=3.0" defer></script>
+  <noscript><style>.menu-toggle,.mobile-booking-cta,.lookbook-controls,.look-actions,.portfolio-filters,.signature-guide,.signature-date-controls{display:none!important}.main-nav{position:static!important;display:flex!important;flex-wrap:wrap!important;visibility:visible!important;opacity:1!important;transform:none!important}.site-header{position:static!important;height:auto!important}.header-container{flex-wrap:wrap;padding:10px 0}.nav-mobile-brand{display:none!important}</style><p class="signature-nojs">Para consultar horários e solicitar uma reserva, ative o JavaScript. O catálogo e o portfólio continuam disponíveis.</p></noscript><script src="config.js?v=1.0"></script>
+  <script src="script.js?v=5-signature" defer></script>
 </body>
 </html>

@@ -32,6 +32,7 @@ const summaryTime = document.getElementById('summary-time');
 const serviceCards = document.querySelectorAll('.service-card');
 
 let activeLightboxIndex = 0;
+let returnFocus=null, activeLook=null, lookFilter='todos', availabilityEpoch=0, availabilityReady=false, dayOffset=0, reservationLocked=false, reservationTimer=null;
 
 function getBrazilDateValue(date = new Date()) {
   const formatter = new Intl.DateTimeFormat('en-CA', {
@@ -210,26 +211,17 @@ function updatePortfolioCount() {
   portfolioCount.textContent = String(total).padStart(2, '0');
 }
 
-portfolioFilters.forEach(button => {
-  button.addEventListener('click', () => {
-    const filter = button.dataset.filter;
-
-    portfolioFilters.forEach(item => {
-      const isActive = item === button;
-      item.classList.toggle('is-active', isActive);
-      item.setAttribute('aria-pressed', String(isActive));
-    });
-
-    portfolioItems.forEach(item => {
-      const categories = item.dataset.category?.split(' ').filter(Boolean) ?? [];
-      const shouldShow = filter === 'todos' || categories.includes(filter);
-      item.classList.toggle('is-hidden', !shouldShow);
-    });
-
-    updatePortfolioCount();
-  });
-});
-
+const lookSearch=document.getElementById('look-search'),lookGrid=document.getElementById('portfolio-grid');
+const normalizeLook=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+function filterLooks(){const term=normalizeLook(lookSearch.value.trim());for(const item of portfolioItems){const categories=item.dataset.category.split(' ');const text=normalizeLook(item.textContent+' '+item.querySelector('img').alt);item.classList.toggle('is-hidden',!(lookFilter==='todos'||categories.includes(lookFilter))||!text.includes(term))}updatePortfolioCount();document.getElementById('look-empty').hidden=getVisiblePortfolioItems().length!==0;lookGrid.scrollLeft=0}
+for(const b of portfolioFilters)b.addEventListener('click',()=>{lookFilter=b.dataset.filter;for(const x of portfolioFilters){x.classList.toggle('is-active',x===b);x.setAttribute('aria-pressed',String(x===b))}filterLooks()});
+lookSearch.addEventListener('input',filterLooks);
+document.getElementById('look-clear').addEventListener('click',()=>{lookSearch.value='';portfolioFilters[0].click();lookSearch.focus()});
+for(const [id,dir] of [['look-prev',-1],['look-next',1]])document.getElementById(id).addEventListener('click',()=>lookGrid.scrollBy({left:dir*Math.max(250,lookGrid.clientWidth*.65),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'}));
+function chooseLook(item){if(!item)return;activeLook={id:item.dataset.look,title:item.querySelector('.portfolio-meta strong').textContent};document.getElementById('selected-look-name').textContent=activeLook.title;document.getElementById('selected-look').hidden=false;if(!portfolioLightbox.hidden)closeLightbox();document.getElementById('agendar').scrollIntoView({block:'start'});bookingService.focus({preventScroll:true})}
+for(const item of portfolioItems){item.querySelector('.look-choose').addEventListener('click',()=>chooseLook(item));item.querySelector('.look-share').addEventListener('click',async e=>{const url=new URL(location.href);url.hash=item.id;try{await navigator.clipboard.writeText(url.href);e.target.textContent='Link copiado'}catch{e.target.textContent='Link: '+url.hash;history.replaceState(null,'',url.hash)}})}
+document.getElementById('remove-look').addEventListener('click',()=>{activeLook=null;document.getElementById('selected-look').hidden=true;bookingService.focus()});
+document.getElementById('lightbox-choose').addEventListener('click',()=>chooseLook(getVisiblePortfolioItems()[activeLightboxIndex]));
 function renderLightbox(index) {
   const visibleItems = getVisiblePortfolioItems();
 
@@ -264,10 +256,12 @@ function openLightbox(item) {
     return;
   }
 
+  returnFocus=document.activeElement;
   renderLightbox(index);
   portfolioLightbox.hidden = false;
   portfolioLightbox.setAttribute('aria-hidden', 'false');
   document.body.classList.add('lightbox-open');
+  for(const el of document.querySelectorAll('body > header,body > main,body > footer,body > .mobile-booking-cta,body > .signature-skip'))el.inert=true;
   lightboxClose?.focus();
 }
 
@@ -280,6 +274,8 @@ function closeLightbox() {
   portfolioLightbox.setAttribute('aria-hidden', 'true');
   lightboxImage.src = '';
   document.body.classList.remove('lightbox-open');
+  for(const el of document.querySelectorAll('body > header,body > main,body > footer,body > .mobile-booking-cta,body > .signature-skip'))el.inert=false;
+  returnFocus?.focus({preventScroll:true});
 }
 
 portfolioItems.forEach(item => {
@@ -309,6 +305,7 @@ document.addEventListener('keydown', event => {
     return;
   }
 
+  if(event.key==='Tab'){const controls=[...portfolioLightbox.querySelectorAll('button:not(:disabled)')];const first=controls[0],last=controls.at(-1);if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}}
   if (event.key === 'ArrowLeft') {
     renderLightbox(activeLightboxIndex - 1);
   }
@@ -578,7 +575,7 @@ function updateBookingSubmitState() {
   }
 
   bookingSubmit.disabled =
-    bookingRequestInProgress ||
+    bookingRequestInProgress || reservationLocked || !availabilityReady ||
     !selectedBookingService ||
     !selectedBookingDate ||
     !selectedBookingTime ||
@@ -620,7 +617,7 @@ function renderBookingDays() {
 
   const today = getBusinessNowParts().date;
   const buttons = [];
-  let offset = 0;
+  let offset = dayOffset;
 
   while (buttons.length < 7 && offset <= 30) {
     const dateKey = addDaysToKey(today, offset);
@@ -648,6 +645,7 @@ function renderBookingDays() {
     offset += 1;
   }
 
+  document.getElementById('more-days').disabled=!availabilityReady;
   bookingDays.innerHTML =
     buttons.join('') ||
     '<div class="booking-empty-state">Não há dias disponíveis neste período.</div>';
@@ -739,6 +737,8 @@ function renderBookingTimes() {
 }
 
 async function loadBookingAvailability() {
+  const epoch=++availabilityEpoch, service=selectedBookingService;
+  availabilityReady=false;updateBookingSubmitState();document.getElementById('earliest-slot').disabled=true;document.getElementById('more-days').disabled=true;
   if (!selectedBookingService) {
     unavailableSlots = new Set();
     renderBookingDays();
@@ -781,6 +781,8 @@ async function loadBookingAvailability() {
         }
       );
 
+    if(epoch!==availabilityEpoch||selectedBookingService!==service)return;
+    if(!Array.isArray(rows))throw Error('Resposta de disponibilidade inválida.');
     unavailableSlots =
       new Set(
         Array.isArray(rows)
@@ -801,11 +803,16 @@ async function loadBookingAvailability() {
       selectedBookingTime = '';
     }
 
+    availabilityReady=true;
+    if(selectedBookingDate&&selectedBookingTime&&isSlotUnavailable(selectedBookingDate,selectedBookingTime))selectedBookingTime='';
+    document.getElementById('earliest-slot').disabled=false;
     renderBookingDays();
     renderBookingTimes();
     updateBookingSummary();
     updateBookingSubmitState();
   } catch (error) {
+    if(epoch!==availabilityEpoch)return;
+    availabilityReady=false;selectedBookingTime='';updateBookingSubmitState();
     console.error(error);
 
     if (bookingDays) {
@@ -862,6 +869,8 @@ async function loadBookingServices() {
       );
     });
 
+    syncServiceCards();renderGuide();
+    const preselect=new URLSearchParams(location.search).get('service');if(preselect&&bookingServices.some(s=>s.id===preselect)){bookingService.value=preselect;await handleBookingServiceChange()}
     if (pendingServiceName) {
       const service =
         bookingServices.find(
@@ -893,6 +902,7 @@ async function loadBookingServices() {
 
     bookingService.disabled =
       true;
+    for(const card of serviceCards){const price=card.querySelector('.service-price-line');if(price)price.textContent='Consulte a Luence';}
 
     showBookingMessage(
       'Não foi possível carregar os serviços. Tente novamente em alguns instantes.',
@@ -902,6 +912,7 @@ async function loadBookingServices() {
 }
 
 async function handleBookingServiceChange() {
+  dayOffset=0;
   selectedBookingService =
     bookingServices.find(
       service =>
@@ -1023,177 +1034,42 @@ function buildBookingWhatsappMessage() {
     `*Profissional:* ${professional}`,
     `*Data:* ${date}`,
     `*Horário:* ${selectedBookingTime}`,
+    ...(activeLook?['*Inspiração:* '+activeLook.title+' — referência visual, confirmar procedimento e tempo com a Luence.']:[]),
     '',
     'Poderia confirmar meu horário, por favor?'
   ].join('\n');
 }
 
-function prepareWhatsappWindow() {
-  const opened =
-    window.open(
-      'about:blank',
-      '_blank'
-    );
-
-  if (opened) {
-    try {
-      opened.document.title =
-        'Abrindo WhatsApp...';
-
-      opened.document.body.innerHTML =
-        '<div style="font-family:Arial,sans-serif;padding:40px;text-align:center;color:#171416"><strong>Aguarde...</strong><p>Estamos reservando seu horário e abrindo o WhatsApp.</p></div>';
-    } catch (error) {
-      console.error(error);
-    }
-  }
-
-  return opened;
-}
-
-bookingForm?.addEventListener(
-  'submit',
-  async event => {
-    event.preventDefault();
-
-    clearBookingMessage();
-
-    const customerName =
-      bookingName?.value.trim() ||
-      '';
-
-    const customerPhone =
-      bookingPhone?.value ||
-      '';
-
-    if (
-      bookingRequestInProgress ||
-      !selectedBookingService ||
-      !selectedBookingDate ||
-      !selectedBookingTime ||
-      !isValidBookingName(
-        customerName
-      ) ||
-      !isValidBookingPhone(
-        customerPhone
-      )
-    ) {
-      showBookingMessage(
-        'Preencha todos os dados e escolha um horário disponível.',
-        'error'
-      );
-
-      updateBookingSubmitState();
-
-      return;
-    }
-
-    const whatsappMessage =
-      buildBookingWhatsappMessage();
-
-    const whatsappWindow =
-      prepareWhatsappWindow();
-
-    bookingRequestInProgress =
-      true;
-
-    updateBookingSubmitState();
-
-    const originalText =
-      bookingSubmit
-        ?.querySelector('span')
-        ?.textContent ||
-      'SOLICITAR PELO WHATSAPP';
-
-    const submitLabel =
-      bookingSubmit?.querySelector(
-        'span'
-      );
-
-    if (submitLabel) {
-      submitLabel.textContent =
-        'RESERVANDO HORÁRIO...';
-    }
-
-    try {
-      await luenceRpc(
-        'luence_create_booking_request',
-        {
-          p_customer_name:
-            customerName,
-
-          p_customer_phone:
-            digitsOnly(
-              customerPhone
-            ),
-
-          p_service_id:
-            selectedBookingService.id,
-
-          p_booking_date:
-            selectedBookingDate,
-
-          p_booking_time:
-            selectedBookingTime
-        }
-      );
-
-      const number =
-        window.LUENCE_CONFIG?.whatsappNumber ||
-        '';
-
-      const whatsappUrl =
-        `https://wa.me/${number}?text=${encodeURIComponent(whatsappMessage)}`;
-
-      if (whatsappWindow) {
-        whatsappWindow.location.href =
-          whatsappUrl;
-      } else {
-        window.open(
-          whatsappUrl,
-          '_blank',
-          'noopener,noreferrer'
-        );
-      }
-
-      showBookingMessage(
-        'Horário reservado por até 5 minutos. Envie a mensagem no WhatsApp para solicitar a confirmação.',
-        'success'
-      );
-
-      selectedBookingTime = '';
-
-      await loadBookingAvailability();
-    } catch (error) {
-      if (
-        whatsappWindow &&
-        !whatsappWindow.closed
-      ) {
-        whatsappWindow.close();
-      }
-
-      selectedBookingTime = '';
-
-      await loadBookingAvailability();
-
-      showBookingMessage(
-        error.message ||
-          'Não foi possível reservar esse horário. Escolha outro e tente novamente.',
-        'error'
-      );
-    } finally {
-      bookingRequestInProgress =
-        false;
-
-      if (submitLabel) {
-        submitLabel.textContent =
-          originalText;
-      }
-
-      updateBookingSubmitState();
-    }
-  }
-);
-
+function syncServiceCards(){for(const card of serviceCards){const service=bookingServices.find(s=>s.name===card.dataset.service),line=card.querySelector('.service-price-line');if(!line)continue;line.replaceChildren();if(!service){line.textContent='Indisponível no momento';const a=card.querySelector('a');a.setAttribute('aria-disabled','true');a.removeAttribute('href');continue}const price=document.createElement('strong');price.textContent=formatCurrencyFromCents(service.price_cents);const duration=document.createElement('small');duration.textContent=formatDuration(service.duration_minutes)+' reservadas';line.append(price,duration);if(service.promotional){const label=document.createElement('span');label.textContent=service.promotional_label||'VALOR PROMOCIONAL';line.append(label)}}}
+function renderGuide(){const max=Number(document.getElementById('guide-time').value)||Infinity,box=document.getElementById('guide-results');box.replaceChildren();for(const service of bookingServices.filter(s=>s.duration_minutes<=max)){const b=document.createElement('button');b.type='button';b.className='signature-button';b.textContent=service.name+' · '+formatDuration(service.duration_minutes)+' · '+formatCurrencyFromCents(service.price_cents);b.addEventListener('click',()=>{bookingService.value=service.id;handleBookingServiceChange()});box.append(b)}if(!box.children.length)box.textContent='Nenhum serviço corresponde ao tempo selecionado.'}
+document.getElementById('guide-time').addEventListener('change',renderGuide);
+document.getElementById('more-days').addEventListener('click',()=>{if(!availabilityReady)return;dayOffset=dayOffset>=28?0:Math.min(28,dayOffset+14);selectedBookingDate='';selectedBookingTime='';renderBookingDays();renderBookingTimes();updateBookingSummary();updateBookingSubmitState()});
+document.getElementById('refresh-slots').addEventListener('click',()=>{if(selectedBookingService)loadBookingAvailability();else{bookingService.disabled=false;loadBookingServices()}});
+document.getElementById('earliest-slot').addEventListener('click',()=>{if(!availabilityReady)return;const today=getBusinessNowParts().date;for(let offset=0;offset<=30;offset++){const d=addDaysToKey(today,offset);if(!isOpenScheduleDay(d))continue;const slot=generateServiceSlots(selectedBookingService).find(s=>!isSlotUnavailable(d,s.value)&&!isPastSlot(d,s.minutes));if(slot){dayOffset=Math.floor(offset/14)*14;selectedBookingDate=d;selectedBookingTime=slot.value;renderBookingDays();renderBookingTimes();updateBookingSummary();updateBookingSubmitState();return}}showBookingMessage('Nenhum horário disponível nos próximos 30 dias. Consulte a Luence pelo WhatsApp.','error')});
+document.getElementById('reservation-new').addEventListener('click',()=>{reservationLocked=false;document.getElementById('reservation-result').hidden=true;selectedBookingTime='';loadBookingAvailability();updateBookingSubmitState()});
+bookingForm?.addEventListener('submit',async event=>{
+ event.preventDefault();if(bookingRequestInProgress||reservationLocked||!availabilityReady||bookingSubmit.disabled)return;
+ const payload={p_customer_name:bookingName.value.trim(),p_customer_phone:digitsOnly(bookingPhone.value),p_service_id:selectedBookingService.id,p_booking_date:selectedBookingDate,p_booking_time:selectedBookingTime};
+ const wa=buildBookingWhatsappMessage(), detail=selectedBookingService.name+' · '+formatBrazilDate(selectedBookingDate)+' às '+selectedBookingTime, label=bookingSubmit.querySelector('span');
+ bookingRequestInProgress=true;updateBookingSubmitState();label.textContent='RESERVANDO HORÁRIO...';clearBookingMessage();
+ try{
+  const result=await luenceRpc('luence_create_booking_request',payload);
+  if(typeof result!=='string'||!(/^[0-9a-f-]{36}$/i.test(result)))throw Error('Retorno não reconhecido. A solicitação pode ter sido registrada; confirme com a Luence antes de repetir.');
+  reservationLocked=true;const box=document.getElementById('reservation-result');box.hidden=false;
+  document.getElementById('reservation-ref').textContent='Solicitação '+result;
+  document.getElementById('reservation-detail').textContent=detail;
+  document.getElementById('reservation-whatsapp').href='https://wa.me/'+window.LUENCE_CONFIG.whatsappNumber+'?text='+encodeURIComponent(wa+'\nReferência: '+result);
+  const next=document.getElementById('reservation-new');next.disabled=true;
+  document.getElementById('reservation-time-note').textContent='Reserva temporária de até cinco minutos. O prazo exato é controlado pelo servidor. Aguarde a confirmação da Luence.';
+  clearTimeout(reservationTimer);reservationTimer=setTimeout(()=>{next.disabled=false;document.getElementById('reservation-time-note').textContent='Confira com a Luence se o atendimento foi confirmado antes de solicitar outro horário.'},300000);
+  showBookingMessage('Solicitação registrada. Agora envie a mensagem de confirmação pelo WhatsApp.','success');
+  selectedBookingTime='';updateBookingSummary();await loadBookingAvailability();
+ }catch(error){selectedBookingTime='';await loadBookingAvailability();showBookingMessage((error.message||'Não foi possível confirmar o resultado.')+' Se houve falha de conexão após enviar, confira com a Luence antes de repetir.','error')}
+ finally{bookingRequestInProgress=false;label.textContent='SOLICITAR HORÁRIO';updateBookingSubmitState()}
+});
+const progress=document.querySelector('.reading-progress');let progressFrame=false;
+function updateReading(){if(progressFrame)return;progressFrame=true;requestAnimationFrame(()=>{const total=document.documentElement.scrollHeight-innerHeight;progress.style.transform='scaleX('+Math.max(0,Math.min(1,total>0?scrollY/total:0))+')';progressFrame=false})}
+addEventListener('scroll',updateReading,{passive:true});addEventListener('resize',updateReading);updateReading();
 async function setupLuenceBooking() {
   if (
     !bookingForm ||
@@ -1212,3 +1088,4 @@ async function setupLuenceBooking() {
 
 setupLuenceBooking();
 updatePortfolioCount();
+if(location.hash.startsWith('#look-')){const item=document.getElementById(location.hash.slice(1));if(item){requestAnimationFrame(()=>item.scrollIntoView({block:'center',inline:'center'}))}}

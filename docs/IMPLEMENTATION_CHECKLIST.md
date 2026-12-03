@@ -29,3 +29,10 @@ Main de origem ce626bd0e887630162858e4ebc65037901955882; integração de a8b6166
 - QA integrado e publicação pendentes nesta etapa.
 
 - Testes de integração ampliados: confirmar, recusar, cancelar, concluir crédito, pagamento misto, cadastro manual, bloqueio/desbloqueio, CRM e aprovação de alteração no mesmo documento, navegação e limpeza de sessão. Testes browser usam fixtures; não registram pagamentos reais.
+
+## Signature Experience 5.0
+- Base 9af6551a; Pages/CI anteriores aprovados. Documento integral de 7 páginas lido. PR #1 em rascunho preservada; sem CMS na lista de arquivos do PR. 24 tabelas Luence com RLS; três serviços verificados.
+- P1: layout editorial com acervo original, rail Lookbook, busca e filtros, links de estilo, escolha como referência no WhatsApp (não persistida no banco), acessibilidade de lightbox, fallback sem JS, catálogo sincronizado e filtro por tempo, próximos horários, reserva separada do WhatsApp, CTA mobile, FAQ com regras existentes. Corrigida corrida de disponibilidade por geração.
+- A01/A02: fila de ações de hoje e sugestão de primeiro horário no admin3 com disponibilidade real. Não é reserva.
+- Bloqueio: ferramenta recusou a migração de Lookbook persistente antes de confirmação. Não alterar banco nem ativar favoritos, uploads, idempotência ou waitlist sem validação. OTP, CMS, materiais, consentimento e notificações persistentes pendentes. Sem novos preços, serviços, pagamentos online ou rastreadores.
+- QA e publicação: pendentes até resultado dos workflows.
