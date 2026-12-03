@@ -1,0 +1,46 @@
+begin;
+do $test$
+declare a uuid:=gen_random_uuid();u uuid:=gen_random_uuid();other uuid:=gen_random_uuid();cid uuid;pid uuid;mid uuid;svc text;d1 date;d2 date;t1 time:=time '08:00';t2 time:=time '08:00';id1 uuid;rid uuid;rid2 uuid;req uuid:=gen_random_uuid();blocked boolean;dur integer;
+begin
+ insert into auth.users(id,email,email_confirmed_at) values(a,a||'@luence-cxqa.invalid',now()),(u,u||'@luence-cxqa.invalid',now()),(other,other||'@luence-cxqa.invalid',now());
+ insert into public.luence_admin_users(user_id) values(a);
+ perform set_config('request.jwt.claim.sub',u::text,true);perform set_config('request.jwt.claims',jsonb_build_object('sub',u,'role','authenticated')::text,true);
+ cid:=public.luence_membership_register_profile('Cliente QA','61999999999');
+ perform set_config('request.jwt.claim.sub',a::text,true);perform set_config('request.jwt.claims',jsonb_build_object('sub',a,'role','authenticated')::text,true);
+ select id,duration_minutes into svc,dur from public.luence_services where active order by id limit 1;
+ pid:=public.luence_membership_admin_save_plan(null,'QA plano','',10000,30,jsonb_build_array(jsonb_build_object('service_id',svc,'quantity',4)),false,true);
+ mid:=public.luence_membership_admin_assign(gen_random_uuid(),cid,pid,timezone('America/Sao_Paulo',now())::date);
+ perform public.luence_membership_admin_pay(gen_random_uuid(),mid,10000,'pix',timezone('America/Sao_Paulo',now())::date);
+ select d::date into d1 from generate_series(timezone('America/Sao_Paulo',now())::date+1,timezone('America/Sao_Paulo',now())::date+15,interval '1 day') d where public.luence_is_open_day(d::date) and not public.luence_interval_has_conflict(d::date,t1,dur) order by d limit 1;
+ select d::date into d2 from generate_series(d1+1,d1+9,interval '1 day') d where public.luence_is_open_day(d::date) and not public.luence_interval_has_conflict(d::date,t2,dur) order by d limit 1;
+ if d1 is null or d2 is null then raise exception 'no QA slots';end if;
+ perform set_config('request.jwt.claim.sub',u::text,true);perform set_config('request.jwt.claims',jsonb_build_object('sub',u,'role','authenticated')::text,true);
+ id1:=(public.luence_membership_book(gen_random_uuid(),mid,svc,d1,t1)->>'id')::uuid;
+ perform set_config('request.jwt.claim.sub',a::text,true);perform set_config('request.jwt.claims',jsonb_build_object('sub',a,'role','authenticated')::text,true);
+ perform public.luence_admin_confirm_booking(id1);
+ perform set_config('request.jwt.claim.sub',u::text,true);perform set_config('request.jwt.claims',jsonb_build_object('sub',u,'role','authenticated')::text,true);
+ rid:=public.luence_membership_change_request(req,id1,'reschedule',d2,t2);
+ if public.luence_membership_change_request(req,id1,'reschedule',d2,t2)<>rid then raise exception 'duplicate request';end if;
+ blocked:=false;begin perform public.luence_membership_admin_decide_change(rid,true,'QA decision');exception when insufficient_privilege then blocked:=true;end;if not blocked then raise exception 'customer approves';end if;
+ perform set_config('request.jwt.claim.sub',other::text,true);perform set_config('request.jwt.claims',jsonb_build_object('sub',other,'role','authenticated')::text,true);
+ perform public.luence_membership_register_profile('Outra QA','61999999999');
+ blocked:=false;begin perform public.luence_membership_change_request(gen_random_uuid(),id1,'cancel');exception when insufficient_privilege then blocked:=true;end;if not blocked then raise exception 'cross customer request';end if;
+ perform set_config('request.jwt.claim.sub',a::text,true);perform set_config('request.jwt.claims',jsonb_build_object('sub',a,'role','authenticated')::text,true);
+ begin
+  perform public.luence_admin_block_interval(d2,t2,t2+interval '30 minutes','QA conflito');
+  blocked:=false;begin perform public.luence_membership_admin_decide_change(rid,true,'QA decision');exception when others then blocked:=true;end;if not blocked then raise exception 'approved conflict';end if;
+  if (select booking_date from public.luence_bookings where id=id1)<>d1 or luence_membership_private.reserved(mid,svc)<>1 or (select status from luence_membership_private.change_requests where id=rid)<>'pending' then raise exception 'failure altered original';end if;
+  raise exception 'QA rollback block' using errcode='P0002';
+ exception when no_data_found then null;end;
+ perform public.luence_membership_admin_decide_change(rid,true,'QA decision');
+ perform public.luence_membership_admin_decide_change(rid,true,'QA decision');
+ if (select booking_date from public.luence_bookings where id=id1)<>d2 or luence_membership_private.reserved(mid,svc)<>1 or luence_membership_private.balance(mid,svc)<>3 then raise exception 'reschedule lost credit';end if;
+ perform set_config('request.jwt.claim.sub',u::text,true);perform set_config('request.jwt.claims',jsonb_build_object('sub',u,'role','authenticated')::text,true);
+ if (public.luence_membership_my_bookings()->0->'change_requests'->0->>'status')<>'approved' then raise exception 'customer history missing';end if;
+ rid2:=public.luence_membership_change_request(gen_random_uuid(),id1,'cancel');
+ perform set_config('request.jwt.claim.sub',a::text,true);perform set_config('request.jwt.claims',jsonb_build_object('sub',a,'role','authenticated')::text,true);
+ perform public.luence_membership_admin_decide_change(rid2,true,'QA cancellation');
+ if (select status from public.luence_bookings where id=id1)<>'cancelled' or luence_membership_private.balance(mid,svc)<>4 then raise exception 'cancellation release failed';end if;
+end;$test$;
+select 'change request transactional checks passed' as result;
+rollback;
