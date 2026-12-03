@@ -19,3 +19,5 @@ Main de origem ce626bd0e887630162858e4ebc65037901955882; integração de a8b6166
 - Base 2c3142b, migração 20261203153342, portal responsivo e proteção de identidade. Ver docs/MEMBERSHIP_CHECKLIST.md para critérios e bloqueios. Sem alterações de configuração Auth compartilhada e sem pagamentos online.
 
 - CX V2: migrações 20261203154005 e 20261203154056 aplicadas após rollback aprovado; CRM, solicitações de cancelamento/reagendamento, decisão administrativa e histórico no portal. CI 47140557587 aprovado para portal antes da integração final. Phone Auth desativado por diagnóstico público. Sem recursos pagos ou alteração HAUS/GNG.
+
+- Gate CX V2: CI 47141740664 aprovado; oito suítes SQL e teste adicional com papéis anon/authenticated aprovados, RLS 20/20. Advisor com INFO/WARN esperados e revisão integral pendente. Registrar nova publicação apenas após readback do GitHub Pages; Auth real e concorrência seguem pendentes. Ver docs/MEMBERSHIP_CHECKLIST.md.
