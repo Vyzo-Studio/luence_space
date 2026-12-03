@@ -15,3 +15,7 @@
 2. Resolver pares reais de fotos com evidência do frasco individual, código/linha e autorização comercial. D&Z 001–012 são cartela, não estoque; DAFU, Real Love e ZEM ainda sem correspondência segura. Usar manifesto existente, não duplicar import. Publicar somente confirmados; nenhum par liberado neste lote.
 3. Auditar favoritos persistentes por conta, persistência de referência de cor no registro de reserva (hoje URL/WhatsApp), CRM/admin e políticas de acesso. Testar em rollback/fixtures antes de qualquer alteração produtiva. Verificar CMS de serviços/identidade, portfólio e financeiro conforme V9, sem reescrever módulos já existentes.
 4. Pendente: upload autenticado real, readback público de fotos, capturas e inspeção visual em produção, métricas, regressões reservas/créditos/financeiro. Sem ativar WhatsApp OTP, sem mudanças em HAUS/GNG, sem pagamentos online.
+
+## Lote 02 — persistência de tonalidade no agendamento (backend)
+- Migração 20261203231719_luence_color9_booking_references aplicada; tabela privada RLS, RPCs guest/member, snapshot imutável, leitura pelo histórico do membro/admin. Reuso do núcleo de reservas, preços, créditos e pagamento presencial. Pré-teste DDL em rollback e teste após aplicação: aprovados.
+- Lote 01: CI 47224942010 aprovado; main integrada por fast-forward no SHA 83855d58baad5a667645c6b64f4d1c1b02631a52. Interface ainda não ligada às novas RPCs. Próximo passo: script.js, membership.js/html, color7-public.js/cores.html, admin3.js, mocks e CI. Nenhuma cor de produção criada.

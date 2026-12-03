@@ -1,0 +1,34 @@
+begin;
+do $qa$
+declare a uuid:=gen_random_uuid();u uuid:=gen_random_uuid();other_u uuid:=gen_random_uuid();color uuid;unpub uuid;svc text;dd date;tm time;bid uuid;mid uuid;req uuid:=gen_random_uuid();j jsonb;d jsonb;blocked boolean;
+begin
+ if has_table_privilege('anon','luence_membership_private.color9_booking_refs','select') or has_table_privilege('authenticated','luence_membership_private.color9_booking_refs','select') or has_function_privilege('anon','public.luence_color9_book_member(uuid,uuid,text,date,time,uuid)','execute') then raise exception 'QA reference grants';end if;
+ insert into auth.users(id,email,email_confirmed_at) values(a,a||'@color9-book-qa.invalid',now()),(u,u||'@color9-book-qa.invalid',now()),(other_u,other_u||'@color9-book-qa.invalid',now());
+ insert into public.luence_admin_users(user_id) values(a);
+ d:=jsonb_build_object('title','QA reference only','brand','QA','collection','QA','visible',true,'archived',false);
+ insert into luence_membership_private.color7_entries(draft,published,published_version) values(d,d,1) returning id into color;
+ insert into luence_membership_private.color7_entries(draft) values(d) returning id into unpub;
+ select id into svc from public.luence_services where active order by id limit 1;
+ select dt::date,t::time into dd,tm from generate_series(timezone('America/Sao_Paulo',now())::date+1,timezone('America/Sao_Paulo',now())::date+20,interval '1 day') dt cross join generate_series(480,900,30) m cross join lateral(select time '00:00'+make_interval(mins=>m) t) x where public.luence_is_open_day(dt::date) and not public.luence_interval_has_conflict(dt::date,t,(select duration_minutes from public.luence_services where id=svc)) order by dt,m limit 1; if dd is null then raise exception 'QA no available slot';end if;
+ blocked:=false;begin perform public.luence_color9_book_guest('QA color reference','00000000000',svc,dd,tm,unpub);exception when others then if sqlerrm like 'Tonalidade indisponível%' then blocked:=true;else raise;end if;end;if not blocked then raise exception 'QA unpublished color accepted';end if;
+ bid:=public.luence_color9_book_guest('QA color reference','00000000000',svc,dd,tm,color);
+ if not exists(select 1 from luence_membership_private.color9_booking_refs where booking_id=bid and color_id=color and snapshot->>'title'='QA reference only') then raise exception 'QA guest snapshot missing';end if;
+ if (select service_amount_cents from public.luence_bookings where id=bid)<>(select price_cents from public.luence_services where id=svc) then raise exception 'QA price changed';end if;
+ perform set_config('request.jwt.claim.sub',u::text,true);perform set_config('request.jwt.claims',jsonb_build_object('sub',u,'role','authenticated')::text,true);
+ perform public.luence_membership_register_profile('QA member reference','61900000001');
+ select dt::date,t::time into dd,tm from generate_series(timezone('America/Sao_Paulo',now())::date+1,timezone('America/Sao_Paulo',now())::date+20,interval '1 day') dt cross join generate_series(480,900,30) m cross join lateral(select time '00:00'+make_interval(mins=>m) t) x where public.luence_is_open_day(dt::date) and not public.luence_interval_has_conflict(dt::date,t,(select duration_minutes from public.luence_services where id=svc)) order by dt,m limit 1; if dd is null then raise exception 'QA no available slot';end if;
+ j:=public.luence_color9_book_member(req,null,svc,dd,tm,color);mid:=(j->>'id')::uuid;
+ if j->'color_reference'->>'id' is distinct from color::text then raise exception 'QA member reference missing';end if;
+ if not exists(select 1 from jsonb_array_elements(public.luence_membership_my_bookings()) x where x->>'id'=mid::text and x->'color_reference'->>'title'='QA reference only') then raise exception 'QA member history missing';end if;
+ update luence_membership_private.color7_entries set published=published||jsonb_build_object('visible',false,'archived',true) where id=color;
+ if (public.luence_color9_book_member(req,null,svc,dd,tm,color)->>'id')::uuid is distinct from mid then raise exception 'QA archived replay failed';end if;
+ blocked:=false;begin perform public.luence_color9_book_member(req,null,svc,dd,tm,unpub);exception when others then if sqlerrm='Referência reutilizada.' then blocked:=true;else raise;end if;end;if not blocked then raise exception 'QA changed color replay accepted';end if;
+ perform set_config('request.jwt.claim.sub',other_u::text,true);perform set_config('request.jwt.claims',jsonb_build_object('sub',other_u,'role','authenticated')::text,true);
+ perform public.luence_membership_register_profile('QA other reference','61900000002');
+ if exists(select 1 from jsonb_array_elements(public.luence_membership_my_bookings()) x where x->>'id'=mid::text) then raise exception 'QA foreign history exposed';end if;
+ blocked:=false;begin perform public.luence_color9_book_member(req,null,svc,dd,tm,color);exception when others then if sqlerrm='Referência reutilizada.' then blocked:=true;else raise;end if;end;if not blocked then raise exception 'QA foreign request exposed';end if;
+ perform set_config('request.jwt.claim.sub',a::text,true);perform set_config('request.jwt.claims',jsonb_build_object('sub',a,'role','authenticated')::text,true);
+ if not exists(select 1 from jsonb_array_elements(public.luence_admin3_appointments(dd,dd)) x where x->>'id'=mid::text and x->'color_reference'->>'title'='QA reference only') then raise exception 'QA admin reference missing after archive';end if;
+end;$qa$;
+select 'color9 booking references and access passed' as result;
+rollback;
