@@ -12,7 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
 
   <link rel="preload" href="luence-hero-main.webp?v=3" as="image" fetchpriority="high">
-  <link rel="stylesheet" href="style.css?v=5-signature">
+  <link rel="stylesheet" href="style.css?v=7-motion">
 </head>
 <body><a class="signature-skip" href="#inicio">Pular para conteúdo</a><div class="reading-progress" aria-hidden="true"></div>
   <header class="site-header" id="site-header">
@@ -28,7 +28,7 @@
 
         <a href="#inicio" data-nav-section="inicio">Início</a>
         <a href="#servicos" data-nav-section="servicos">Serviços</a>
-        <a href="#portfolio" data-nav-section="portfolio">Portfólio</a>
+        <a href="#portfolio" data-nav-section="portfolio">Portfólio</a><a href="cores.html">Cores</a>
         <a href="#sobre" data-nav-section="sobre">Sobre</a>
         <a class="nav-highlight" href="#agendar" data-nav-section="agendar">Agendar</a>
         <a href="membership.html">Minha conta</a>
@@ -45,7 +45,7 @@
   <main>
     <section class="hero" id="inicio" data-section>
       <div class="hero-decoration hero-decoration-one" aria-hidden="true"></div>
-      <div class="hero-decoration hero-decoration-two" aria-hidden="true"></div>
+      <div class="hero-decoration hero-decoration-two" aria-hidden="true"></div><div class="motion-atelier" aria-hidden="true"><i></i><i></i><i></i></div><button type="button" id="motion-toggle" class="motion-toggle" aria-pressed="false" hidden>Pausar movimento</button>
 
       <div class="hero-container">
         <div class="hero-content reveal">
@@ -65,7 +65,7 @@
             <a class="text-button" href="#portfolio">CONHECER PORTFÓLIO <span aria-hidden="true">↗</span></a>
           </div>
 
-          <a class="signature-next" href="#agendar">Consultar próximos horários <span aria-hidden="true">→</span></a><div class="hero-signature" aria-label="Diferenciais Luence Space">
+          <a class="color-discovery" href="cores.html"><span>ATELIÊ DE CORES</span> Explore as tonalidades <span aria-hidden="true">↗</span></a><a class="signature-next" href="#agendar">Consultar próximos horários <span aria-hidden="true">→</span></a><div class="hero-signature" aria-label="Diferenciais Luence Space">
             <span>Precisão</span>
             <span>Elegância</span>
             <span>Cuidado</span>
@@ -116,7 +116,7 @@
           </div>
 
           <p class="services-intro-copy">
-            Cada serviço é realizado com atenção à estrutura, acabamento e estilo, respeitando a beleza natural de cada cliente.
+            Cada serviço é realizado com atenção à estrutura, acabamento e estilo, respeitando a beleza natural de cada cliente. <a class="service-color-link" href="cores.html">Conheça as tonalidades.</a>
           </p>
         </div>
 
@@ -190,7 +190,7 @@
           <span class="portfolio-count"><strong id="portfolio-count">08</strong> trabalhos selecionados</span>
         </div>
 
-        <p id="catalog-status" class="portfolio-count" role="status" hidden></p><div class="lookbook-controls"><label for="look-search">Buscar inspiração</label><input id="look-search" type="search" placeholder="Ex.: rosa, brilho, francesinha"><button type="button" id="look-clear" class="signature-button">Limpar</button><div class="lookbook-arrows"><button type="button" id="look-prev" class="signature-button" aria-label="Trabalhos anteriores">←</button><button type="button" id="look-next" class="signature-button" aria-label="Próximos trabalhos">→</button></div></div><p id="look-empty" hidden>Nenhum estilo corresponde aos filtros.</p><div class="portfolio-grid" id="portfolio-grid" tabindex="0" aria-label="Galeria de inspirações, deslize para explorar">
+        <p id="catalog-status" class="portfolio-count" role="status" hidden></p><a class="color-discovery color-discovery-portfolio" href="cores.html">Ver catálogo de cores <span aria-hidden="true">↗</span></a><div class="lookbook-controls"><label for="look-search">Buscar inspiração</label><input id="look-search" type="search" placeholder="Ex.: rosa, brilho, francesinha"><button type="button" id="look-clear" class="signature-button">Limpar</button><div class="lookbook-arrows"><button type="button" id="look-prev" class="signature-button" aria-label="Trabalhos anteriores">←</button><button type="button" id="look-next" class="signature-button" aria-label="Próximos trabalhos">→</button></div></div><p id="look-empty" hidden>Nenhum estilo corresponde aos filtros.</p><div class="portfolio-grid" id="portfolio-grid" tabindex="0" aria-label="Galeria de inspirações, deslize para explorar">
           <article class="portfolio-item portfolio-item-featured reveal" data-category="francesinhas metalizadas" id="look-francesinha-dourada" data-look="francesinha-dourada">
             <button class="portfolio-card" type="button" aria-label="Abrir Francesinha Dourada no portfólio">
               <img src="luence-portfolio-01-french-gold.webp?v=3" alt="Francesinha branca com brilho dourado" width="1200" height="1500" loading="lazy" decoding="async">
@@ -352,7 +352,7 @@
       </div>
     </section>
 
-    <section class="signature-journey" id="como-funciona"><div class="section-container"><span class="section-eyebrow">DO ESTILO AO ATENDIMENTO</span><h2>Seu ritual, <em>em três momentos.</em></h2><div class="journey-steps"><article><span>01</span><h3>Inspire-se</h3><p>Explore o Lookbook e escolha uma referência ou um serviço.</p></article><article><span>02</span><h3>Reserve seu horário</h3><p>Consulte a agenda real e envie sua solicitação. A reserva temporária dura até cinco minutos.</p></article><article><span>03</span><h3>Confirme com a Luence</h3><p>Envie a referência pelo WhatsApp e aguarde a confirmação. O pagamento é presencial.</p></article></div></div></section><section class="booking-section" id="agendar" data-section>
+    <section class="color-invitation"><div class="section-container color-invitation-inner"><div><span class="section-eyebrow">A COR COMO ASSINATURA</span><h2>O detalhe começa <em>na escolha.</em></h2><p>Explore as tonalidades cadastradas pela Luence e compare a embalagem com a referência de acabamento na unha.</p></div><a class="primary-button" href="cores.html">EXPLORAR CORES <span aria-hidden="true">↗</span></a></div></section><section class="signature-journey" id="como-funciona"><div class="section-container"><span class="section-eyebrow">DO ESTILO AO ATENDIMENTO</span><h2>Seu ritual, <em>em três momentos.</em></h2><div class="journey-steps"><article><span>01</span><h3>Inspire-se</h3><p>Explore o Lookbook e escolha uma referência ou um serviço.</p></article><article><span>02</span><h3>Reserve seu horário</h3><p>Consulte a agenda real e envie sua solicitação. A reserva temporária dura até cinco minutos.</p></article><article><span>03</span><h3>Confirme com a Luence</h3><p>Envie a referência pelo WhatsApp e aguarde a confirmação. O pagamento é presencial.</p></article></div></div></section><section class="booking-section" id="agendar" data-section>
       <div class="section-container booking-container">
         <div class="booking-intro reveal">
           <span class="section-eyebrow">AGENDE SEU HORÁRIO</span>
@@ -400,7 +400,7 @@
                 </select>
               </div>
 
-              <div class="booking-service-meta" id="booking-service-meta" hidden></div><div class="signature-guide"><label for="guide-time">Quanto tempo você tem?</label><select id="guide-time"><option value="">Qualquer duração</option><option value="90">Até 1h30</option><option value="150">Até 2h30</option></select><div id="guide-results" aria-live="polite"></div></div>
+              <div id="selected-color" class="signature-look-note" hidden><p>Tonalidade de referência: <strong id="selected-color-name"></strong></p><small>A escolha será enviada pelo WhatsApp; confirme a disponibilidade no atendimento.</small><button type="button" class="signature-button" id="remove-color">Remover tonalidade</button></div><div class="booking-service-meta" id="booking-service-meta" hidden></div><div class="signature-guide"><label for="guide-time">Quanto tempo você tem?</label><select id="guide-time"><option value="">Qualquer duração</option><option value="90">Até 1h30</option><option value="150">Até 2h30</option></select><div id="guide-results" aria-live="polite"></div></div>
             </section>
 
             <section class="booking-system-step">
@@ -512,7 +512,7 @@
       <nav class="footer-links" aria-label="Navegação do rodapé">
         <a href="#inicio">Início</a>
         <a href="#servicos">Serviços</a>
-        <a href="#portfolio">Portfólio</a>
+        <a href="#portfolio">Portfólio</a><a href="cores.html">Cores</a>
         <a href="#sobre">Sobre</a>
         <a href="#agendar">Agendar</a>
       </nav>
@@ -532,7 +532,7 @@
       <img id="lightbox-image" src="" alt="">
       <figcaption class="lightbox-caption">
         <span id="lightbox-counter"></span>
-        <strong id="lightbox-title"></strong><span id="lightbox-description"></span><button type="button" class="signature-button" id="lightbox-choose">Quero este estilo</button>
+        <strong id="lightbox-title"></strong><span id="lightbox-description"></span><a id="lightbox-colors" class="signature-button" href="cores.html" hidden>Ver cores relacionadas</a><button type="button" class="signature-button" id="lightbox-choose">Quero este estilo</button>
       </figcaption>
     </figure>
 
@@ -540,6 +540,6 @@
   </div>
 
   <noscript><style>.menu-toggle,.mobile-booking-cta,.lookbook-controls,.look-actions,.portfolio-filters,.signature-guide,.signature-date-controls{display:none!important}.main-nav{position:static!important;display:flex!important;flex-wrap:wrap!important;visibility:visible!important;opacity:1!important;transform:none!important}.site-header{position:static!important;height:auto!important}.header-container{flex-wrap:wrap;padding:10px 0}.nav-mobile-brand{display:none!important}</style><p class="signature-nojs">Para consultar horários e solicitar uma reserva, ative o JavaScript. O catálogo e o portfólio continuam disponíveis.</p></noscript><script src="config.js?v=1.0"></script>
-  <script src="script.js?v=6-cms" defer></script>
+  <script src="script.js?v=7-colors" defer></script>
 </body>
 </html>
