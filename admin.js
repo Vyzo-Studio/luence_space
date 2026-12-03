@@ -743,7 +743,7 @@ function getBookingActions(
     booking.status ===
     'confirmed'
   ) {
-    if (!booking.membership_plan) return '<a class="booking-action" href="admin3.html">RECEBER / FINALIZAR NA GESTÃO 3.0</a><button class="booking-action is-danger" type="button" data-action="cancel" data-id="'+booking.id+'">CANCELAR</button>'+whatsapp;
+    if (!booking.membership_plan) return '<a class="booking-action" href="admin3.html?date='+encodeURIComponent(booking.booking_date)+'">RECEBER / FINALIZAR NA GESTÃO 3.0</a><button class="booking-action is-danger" type="button" data-action="cancel" data-id="'+booking.id+'">CANCELAR</button>'+whatsapp;
     if (booking.membership_plan) return `<button class="booking-action" type="button" data-action="complete_membership" data-id="${booking.id}">FINALIZAR COM CRÉDITO</button><button class="booking-action is-danger" type="button" data-action="cancel" data-id="${booking.id}">CANCELAR</button>${whatsapp}`;
     return `
       <select
@@ -1154,8 +1154,8 @@ async function loadStats() {
   }
 
   if (statReceived) {
-    const membershipReceived = await rpc('luence_membership_admin_receipts',{p_date:date});
-    statReceived.textContent = formatCurrency(Number(data?.received_cents||0)+Number(membershipReceived||0));
+    const received = await rpc('luence_admin3_report',{p_start:date,p_end:date});
+    statReceived.textContent = formatCurrency(Number(received?.receipts_cents||0));
   }
 }
 

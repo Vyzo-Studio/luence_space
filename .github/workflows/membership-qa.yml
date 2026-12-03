@@ -1,7 +1,7 @@
 name: Membership QA
 on:
   push:
-    branches: ['feat/luence-memberships-v1']
+    branches: ['feat/luence-memberships-v1', 'feat/luence-admin-3']
   pull_request:
     branches: ['main']
 permissions:
@@ -16,6 +16,8 @@ jobs:
           node-version: '22'
       - run: node --check membership.js && node --check admin.js && node --check script.js
       - run: node --test tests/membership.test.cjs
+      - if: ${{ hashFiles('admin3.js') != '' }}
+        run: node --check admin3.js && node --test tests/admin3.test.cjs
   browser:
     runs-on: ubuntu-24.04
     steps:
@@ -31,3 +33,4 @@ jobs:
           trap 'kill "$server"' EXIT
           for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8080/membership.html >/dev/null && break; sleep 1; done
           node tests/membership-browser.cjs
+          if [ -f tests/admin3-browser.cjs ]; then node tests/admin3-browser.cjs; fi
