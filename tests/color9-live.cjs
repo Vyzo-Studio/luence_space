@@ -9,7 +9,7 @@ const pause=ms=>new Promise(r=>setTimeout(r,ms));
   for(let i=0;i<24;i++){
     try{
       const [a,b]=await Promise.all(['','cores.html'].map(p=>fetch(root+p+'?qa='+Date.now(),{headers:{'Cache-Control':'no-cache'},signal:AbortSignal.timeout(12000)})));
-      if(a.ok&&b.ok&&(await a.text()).includes('id="mobile-colors-tab"')&&(await b.text()).includes('id="amostras-reais"')){ready=true;break;}
+      if(a.ok&&b.ok&&(await a.text()).includes('id="mobile-colors-tab"')&&(await b.text()).includes('id="vitrine-cores"')){ready=true;break;}
     }catch{}
     await pause(5000);
   }
@@ -35,7 +35,7 @@ const pause=ms=>new Promise(r=>setTimeout(r,ms));
         await img.scrollIntoViewIfNeeded();
         await img.evaluate(async e=>{await e.decode();if(!e.naturalWidth)throw Error('Image did not load')});
       }
-      assert.equal(await gallery.locator('img').count(),3);
+      assert.equal(await gallery.locator('img').count(),3);assert.equal(await p.locator('.c9-swatch-card').count(),32);assert.equal(await p.locator('.c9-swatch-card[data-collection=dz]').count(),12);await p.locator('#c9-swatch-search').fill('004');assert.equal(await p.locator('.c9-swatch-card:visible').count(),1);await p.locator('#c9-swatch-reset').click();await p.locator('#vitrine-cores').scrollIntoViewIfNeeded();await p.screenshot({path:'qa-production/'+width+'-individual-shades.png'});
       assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'production horizontal overflow '+width);
       await gallery.scrollIntoViewIfNeeded();
       await p.screenshot({path:'qa-production/'+width+'-references.png'});

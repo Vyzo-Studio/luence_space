@@ -36,3 +36,8 @@
 
 ## Lote 04C — verificação de produção
 - Workflow separado de leitura, executado na main após publicação de Pages. Verifica HTML HTTP 200 e marcadores da nova aba, clique real no desktop/mobile, resposta RPC pública sem mocks e decodificação das três imagens em seis larguras. Gera capturas `qa-production`. Ainda não executado neste checkpoint; nenhuma autenticação, reserva ou alteração de dados é feita pelo teste.
+
+## Lote 05 — exposição individual das cores (V9.4)
+- QA 47227743562 aprovado no SHA 4b50f4f4b379e3b908596c637638aa5de86bf14a; main avançada a esse SHA antes deste lote. Usuário relata falta de exposição individual, e não apenas falta de link/galeria geral.
+- Cartela original D&Z Atração recuperada e inspecionada visualmente: 001–012, dois swatches por código. Nova seção estática com 12 cartões por código e 20 recortes do leque físico (A01–A20, IDs de referência editorial, não SKUs). Recortes SVG inline do arquivo original, sem recoloração. Nomes descritivos e filtros por família/coleção/busca. Links WhatsApp por referência e links para fonte original. Nenhum rascunho publicado como estoque, nenhum frasco atribuído por suposição. Podem existir duplicidades entre cartela e leque. Catálogo confirmado/RPC preservado separadamente.
+- Testes de browser e produção ampliados: 32 cartões, 12 códigos, filtro 004, link WhatsApp e reset. Próximo passo: CI e deploy main; verificação pública de conteúdo; continuar correspondência real frasco/amostra e permissões. Sem alteração do Supabase neste lote.
