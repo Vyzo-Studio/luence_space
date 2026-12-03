@@ -36,3 +36,5 @@ Main de origem ce626bd0e887630162858e4ebc65037901955882; integração de a8b6166
 - A01/A02: fila de ações de hoje e sugestão de primeiro horário no admin3 com disponibilidade real. Não é reserva.
 - Bloqueio: ferramenta recusou a migração de Lookbook persistente antes de confirmação. Não alterar banco nem ativar favoritos, uploads, idempotência ou waitlist sem validação. OTP, CMS, materiais, consentimento e notificações persistentes pendentes. Sem novos preços, serviços, pagamentos online ou rastreadores.
 - QA e publicação: pendentes até resultado dos workflows.
+
+- Ajustes: reagendamento rápido dentro do portal autenticado (preseleção de serviço, nova data e nova consulta; mantém escolha avulso/crédito), metadados renderizados com textContent, timeout da API, estado de envio protegido, melhor contraste em resumo. Visual QA: screenshots antes/depois Chromium local com mock e fontes fallback em artefato CI. Sem medição de campo, sem homologação WCAG completa.

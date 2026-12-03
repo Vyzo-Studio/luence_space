@@ -472,7 +472,8 @@ async function luenceRpc(functionName, payload = {}) {
       apikey: config.publishableKey,
       Authorization: `Bearer ${config.publishableKey}`
     },
-    body: JSON.stringify(payload)
+    body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(15000)
   });
 
   const contentType = response.headers.get('content-type') || '';
@@ -555,16 +556,7 @@ function updateBookingServiceMeta() {
     return;
   }
 
-  const promotion =
-    selectedBookingService.promotional
-      ? `<span>${selectedBookingService.promotional_label || 'VALOR PROMOCIONAL'}</span>`
-      : '';
-
-  bookingServiceMeta.innerHTML = `
-    <strong>${formatCurrencyFromCents(selectedBookingService.price_cents)}</strong>
-    ${promotion}
-    <small>Tempo reservado na agenda: ${formatDuration(selectedBookingService.duration_minutes)}.</small>
-  `;
+  bookingServiceMeta.replaceChildren();const amount=document.createElement('strong');amount.textContent=formatCurrencyFromCents(selectedBookingService.price_cents);bookingServiceMeta.append(amount);if(selectedBookingService.promotional){const promo=document.createElement('span');promo.textContent=selectedBookingService.promotional_label||'VALOR PROMOCIONAL';bookingServiceMeta.append(promo)}const duration=document.createElement('small');duration.textContent='Tempo reservado na agenda: '+formatDuration(selectedBookingService.duration_minutes)+'.';bookingServiceMeta.append(duration);
 
   bookingServiceMeta.hidden = false;
 }
@@ -804,7 +796,7 @@ async function loadBookingAvailability() {
     }
 
     availabilityReady=true;
-    if(selectedBookingDate&&selectedBookingTime&&isSlotUnavailable(selectedBookingDate,selectedBookingTime))selectedBookingTime='';
+    if(selectedBookingDate&&selectedBookingTime&&(isSlotUnavailable(selectedBookingDate,selectedBookingTime)||isPastSlot(selectedBookingDate,Number(selectedBookingTime.slice(0,2))*60+Number(selectedBookingTime.slice(3,5)))))selectedBookingTime='';
     document.getElementById('earliest-slot').disabled=false;
     renderBookingDays();
     renderBookingTimes();
@@ -1034,7 +1026,7 @@ function buildBookingWhatsappMessage() {
     `*Profissional:* ${professional}`,
     `*Data:* ${date}`,
     `*Horário:* ${selectedBookingTime}`,
-    ...(activeLook?['*Inspiração:* '+activeLook.title+' — referência visual, confirmar procedimento e tempo com a Luence.']:[]),
+    ...(activeLook?['*Inspiração:* '+activeLook.title+' — referência visual, confirmar procedimento e tempo com a Luence. '+new URL('#look-'+activeLook.id,location.origin+location.pathname).href]:[]),
     '',
     'Poderia confirmar meu horário, por favor?'
   ].join('\n');
@@ -1051,7 +1043,7 @@ bookingForm?.addEventListener('submit',async event=>{
  event.preventDefault();if(bookingRequestInProgress||reservationLocked||!availabilityReady||bookingSubmit.disabled)return;
  const payload={p_customer_name:bookingName.value.trim(),p_customer_phone:digitsOnly(bookingPhone.value),p_service_id:selectedBookingService.id,p_booking_date:selectedBookingDate,p_booking_time:selectedBookingTime};
  const wa=buildBookingWhatsappMessage(), detail=selectedBookingService.name+' · '+formatBrazilDate(selectedBookingDate)+' às '+selectedBookingTime, label=bookingSubmit.querySelector('span');
- bookingRequestInProgress=true;updateBookingSubmitState();label.textContent='RESERVANDO HORÁRIO...';clearBookingMessage();
+ bookingRequestInProgress=true;bookingService.disabled=true;bookingName.readOnly=true;bookingPhone.readOnly=true;updateBookingSubmitState();label.textContent='RESERVANDO HORÁRIO...';clearBookingMessage();
  try{
   const result=await luenceRpc('luence_create_booking_request',payload);
   if(typeof result!=='string'||!(/^[0-9a-f-]{36}$/i.test(result)))throw Error('Retorno não reconhecido. A solicitação pode ter sido registrada; confirme com a Luence antes de repetir.');
@@ -1065,7 +1057,7 @@ bookingForm?.addEventListener('submit',async event=>{
   showBookingMessage('Solicitação registrada. Agora envie a mensagem de confirmação pelo WhatsApp.','success');
   selectedBookingTime='';updateBookingSummary();await loadBookingAvailability();
  }catch(error){selectedBookingTime='';await loadBookingAvailability();showBookingMessage((error.message||'Não foi possível confirmar o resultado.')+' Se houve falha de conexão após enviar, confira com a Luence antes de repetir.','error')}
- finally{bookingRequestInProgress=false;label.textContent='SOLICITAR HORÁRIO';updateBookingSubmitState()}
+ finally{bookingRequestInProgress=false;bookingService.disabled=false;bookingName.readOnly=false;bookingPhone.readOnly=false;label.textContent='SOLICITAR HORÁRIO';updateBookingSubmitState()}
 });
 const progress=document.querySelector('.reading-progress');let progressFrame=false;
 function updateReading(){if(progressFrame)return;progressFrame=true;requestAnimationFrame(()=>{const total=document.documentElement.scrollHeight-innerHeight;progress.style.transform='scaleX('+Math.max(0,Math.min(1,total>0?scrollY/total:0))+')';progressFrame=false})}

@@ -25,6 +25,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - uses: actions/checkout@v4
+        with:
+          ref: 9af6551a6d7061d13af7d9c6982dd3778023629c
+          path: qa-baseline
       - run: npm install --no-save --no-package-lock playwright@1.56.1
       - run: npx playwright install --with-deps chromium
       - run: |
@@ -32,9 +36,16 @@ jobs:
           server=$!
           trap 'kill "$server"' EXIT
           for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8080/membership.html >/dev/null && break; sleep 1; done
+          node tests/signature-visual.cjs
           node tests/signature-browser.cjs
           node tests/membership-browser.cjs
           if [ -f tests/admin3-browser.cjs ]; then node tests/admin3-browser.cjs; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: signature-visual-before-after
+          path: qa-signature/
+          if-no-files-found: warn
   provider-readonly:
     runs-on: ubuntu-24.04
     steps:
