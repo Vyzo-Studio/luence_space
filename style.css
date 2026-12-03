@@ -518,10 +518,11 @@ button {
   width: 78px;
   height: 78px;
   object-fit: contain;
-  filter:
-    contrast(1.05)
-    saturate(1.04)
-    drop-shadow(0 2px 5px rgba(157, 121, 57, 0.12));
+  display: block;
+  filter: none;
+  mix-blend-mode: normal;
+  opacity: 1;
+  background: transparent;
 }
 
 .hero-note {
