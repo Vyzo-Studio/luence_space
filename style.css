@@ -2589,3 +2589,5 @@ button {
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.hero-content,.hero-visual{animation:none!important}.signature-button{transition:none!important}}
 
 .lightbox-caption{flex-wrap:wrap;align-items:center}.lightbox-caption .signature-button{color:var(--ivory);border-color:var(--gold)}.booking-summary-grid span{color:#d8c5ad}.booking-empty-state,.booking-loading-state{color:#655b52}.signature-next:focus-visible{outline:2px solid #795b2d}#portfolio-grid:focus-visible{outline-offset:2px}
+
+@media(max-width:900px){.mobile-booking-cta:not(.is-ready){display:none}body:focus-within .mobile-booking-cta:focus-visible{display:flex}}

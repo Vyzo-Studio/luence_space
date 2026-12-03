@@ -1060,7 +1060,9 @@ bookingForm?.addEventListener('submit',async event=>{
  finally{bookingRequestInProgress=false;bookingService.disabled=false;bookingName.readOnly=false;bookingPhone.readOnly=false;label.textContent='SOLICITAR HORÁRIO';updateBookingSubmitState()}
 });
 const progress=document.querySelector('.reading-progress');let progressFrame=false;
-function updateReading(){if(progressFrame)return;progressFrame=true;requestAnimationFrame(()=>{const total=document.documentElement.scrollHeight-innerHeight;progress.style.transform='scaleX('+Math.max(0,Math.min(1,total>0?scrollY/total:0))+')';progressFrame=false})}
+const hero=document.getElementById('inicio'),mobileCta=document.querySelector('.mobile-booking-cta');
+function updateMobileCta(){const booking=document.getElementById('agendar'),pastHero=hero.getBoundingClientRect().bottom<=120,inBooking=booking.getBoundingClientRect().top<innerHeight*.6&&booking.getBoundingClientRect().bottom>120;mobileCta.classList.toggle('is-ready',pastHero&&!inBooking)}
+function updateReading(){if(progressFrame)return;progressFrame=true;requestAnimationFrame(()=>{const total=document.documentElement.scrollHeight-innerHeight;progress.style.transform='scaleX('+Math.max(0,Math.min(1,total>0?scrollY/total:0))+')';updateMobileCta();progressFrame=false})}
 addEventListener('scroll',updateReading,{passive:true});addEventListener('resize',updateReading);updateReading();
 async function setupLuenceBooking() {
   if (
