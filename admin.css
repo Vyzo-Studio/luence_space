@@ -119,9 +119,12 @@ img {
 }
 
 .login-brand img {
-  width: 160px;
-  height: 160px;
+  display: block;
+  width: 145px;
+  max-width: 100%;
+  height: auto;
   object-fit: contain;
+  flex-shrink: 0;
   margin-bottom: 18px;
 }
 
@@ -382,9 +385,12 @@ img {
 }
 
 .admin-brand img {
-  width: 70px;
-  height: 64px;
+  display: block;
+  width: 64px;
+  max-width: 100%;
+  height: auto;
   object-fit: contain;
+  flex-shrink: 0;
 }
 
 .admin-brand span {
@@ -841,8 +847,7 @@ img {
   }
 
   .admin-brand img {
-    width: 58px;
-    height: 52px;
+    width: 52px;
   }
 
   .admin-main {
