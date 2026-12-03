@@ -27,3 +27,5 @@ Main de origem ce626bd0e887630162858e4ebc65037901955882; integração de a8b6166
 - Migração 20261203163915 adiciona telefone e método ao RPC administrativo de agenda existente, com teste transacional de autorização e readback aprovado.
 - Pagamentos presenciais exclusivamente; nenhum gateway. Rotas anteriores preservadas para compatibilidade até validação da integração; novo painel não navega para elas.
 - QA integrado e publicação pendentes nesta etapa.
+
+- Testes de integração ampliados: confirmar, recusar, cancelar, concluir crédito, pagamento misto, cadastro manual, bloqueio/desbloqueio, CRM e aprovação de alteração no mesmo documento, navegação e limpeza de sessão. Testes browser usam fixtures; não registram pagamentos reais.
