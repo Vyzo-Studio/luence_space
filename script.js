@@ -969,7 +969,7 @@ function buildBookingWhatsappMessage() {
     `*Profissional:* ${professional}`,
     `*Data:* ${date}`,
     `*Horário:* ${selectedBookingTime}`,
-    ...(selectedColor?['*Tonalidade de referência:* '+selectedColor.data.title+(selectedColor.data.brand?' · '+selectedColor.data.brand:'')+' — confirme a disponibilidade. '+new URL('cores.html#cor-'+selectedColor.id,location.href).href]:[]),
+    ...(selectedColor?['*Tonalidade de referência:* '+selectedColor.data.title+(selectedColor.code?' · cód. '+selectedColor.code:'')+(selectedColor.data.brand?' · '+selectedColor.data.brand:'')+' — confirme a disponibilidade. '+new URL('cores.html#cor-'+selectedColor.id,location.href).href]:[]),
     ...(activeLook?['*Inspiração:* '+activeLook.title+' — referência visual, confirmar procedimento e tempo com a Luence. '+new URL('#look-'+activeLook.id,location.origin+location.pathname).href]:[]),
     '',
     'Poderia confirmar meu horário, por favor?'
