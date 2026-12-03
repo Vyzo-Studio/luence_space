@@ -991,7 +991,8 @@ bookingForm?.addEventListener('submit',async event=>{
  const wa=buildBookingWhatsappMessage(), detail=selectedBookingService.name+' · '+formatBrazilDate(selectedBookingDate)+' às '+selectedBookingTime, label=bookingSubmit.querySelector('span');
  bookingRequestInProgress=true;bookingService.disabled=true;bookingName.readOnly=true;bookingPhone.readOnly=true;updateBookingSubmitState();label.textContent='RESERVANDO HORÁRIO...';clearBookingMessage();
  try{
-  const result=await luenceRpc('luence_create_booking_request',payload);
+  const colorId=selectedColor?.id;
+  const result=colorId?await luenceRpc('luence_color9_book_guest',{...payload,p_color_id:colorId}):await luenceRpc('luence_create_booking_request',payload);
   if(typeof result!=='string'||!(/^[0-9a-f-]{36}$/i.test(result)))throw Error('Retorno não reconhecido. A solicitação pode ter sido registrada; confirme com a Luence antes de repetir.');
   reservationLocked=true;const box=document.getElementById('reservation-result');box.hidden=false;
   document.getElementById('reservation-ref').textContent='Solicitação '+result;

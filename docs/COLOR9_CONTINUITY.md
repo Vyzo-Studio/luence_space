@@ -19,3 +19,7 @@
 ## Lote 02 — persistência de tonalidade no agendamento (backend)
 - Migração 20261203231719_luence_color9_booking_references aplicada; tabela privada RLS, RPCs guest/member, snapshot imutável, leitura pelo histórico do membro/admin. Reuso do núcleo de reservas, preços, créditos e pagamento presencial. Pré-teste DDL em rollback e teste após aplicação: aprovados.
 - Lote 01: CI 47224942010 aprovado; main integrada por fast-forward no SHA 83855d58baad5a667645c6b64f4d1c1b02631a52. Interface ainda não ligada às novas RPCs. Próximo passo: script.js, membership.js/html, color7-public.js/cores.html, admin3.js, mocks e CI. Nenhuma cor de produção criada.
+
+## Lote 03 — integração de referência na interface
+- Guest envia p_color_id à nova RPC apenas quando selecionada; fluxo sem cor preservado. Catálogo oferece link de agendamento pela conta. Portal membro lista cores públicas, preserva referência da URL, não substitui automaticamente referência indisponível, usa nova RPC apenas com cor, exibe snapshot no histórico e WhatsApp. Agenda admin exibe e pesquisa título/código/marca. Cache bust dos scripts públicos, portal e admin.
+- Fixtures atualizadas para verificar o ID enviado por guest e membro; CI ainda precisa confirmar. Próximo passo: verificar Actions deste HEAD, corrigir falhas se houver e integrar main somente com gate verde; executar regressões SQL de créditos/financeiro/intervalos e conferir build/deploy Pages. Resolver imagens com evidência e autorização; favoritos por conta e auditoria CMS seguem pendentes.
