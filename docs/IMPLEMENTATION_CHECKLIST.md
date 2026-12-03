@@ -82,3 +82,7 @@ Main de origem ce626bd0e887630162858e4ebc65037901955882; integração de a8b6166
 
 ### V8.1 — correção localizada do monograma
 - Asset original `luence-space-symbol.png` inspecionado e apresenta blocos/resíduos. Novo `luence-hero-monogram.svg` recorta o monograma da logo oficial limpa `luence-footer-logo-clean.png` (150 × 150, transparente), sem redesenhar a marca. Mesmo asset nos dois temas; removidos filtros de contraste/saturação/sombra da imagem. Cache CSS atualizado. Teste de regressão verifica imagem decodificada, dimensões, ausência de filtros e captura do selo nas seis larguras e dois temas.
+
+## Color Atelier V9 — revisão incremental
+- Base b3d8a9f; Pages e QA da logo aprovados. 31 originais recuperados; 12 códigos D&Z e 39 posições de frascos (não 51 SKUs) importados como 51 candidatos privados, 46 provisórios/5 bloqueados; segunda importação 0. Nenhuma imagem comercial autorizada nem par completo comprovado. Manifesto e auditoria em docs/COLOR9_INVENTORY_AUDIT.md e docs/color9-inventory.json.
+- Migrações 20261203224619 e 20261203224741: revisão privada RLS, importação transacional idempotente, confirmação administrativa por versão, duas imagens distintas e chave de identidade única; código público por versão publicada. UI revisão, fontes, filtros sem foto/revisão e importação JSON com prévia. Público: código pesquisável, paginação local 12, chips, comparação até 3 e favoritos locais (não sincronizados por conta). Testes atualizados. Não alterar serviços, pagamentos ou Auth. QA e deploy pendentes.
