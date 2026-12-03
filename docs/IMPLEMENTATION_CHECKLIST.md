@@ -21,3 +21,9 @@ Main de origem ce626bd0e887630162858e4ebc65037901955882; integração de a8b6166
 - CX V2: migrações 20261203154005 e 20261203154056 aplicadas após rollback aprovado; CRM, solicitações de cancelamento/reagendamento, decisão administrativa e histórico no portal. CI 47140557587 aprovado para portal antes da integração final. Phone Auth desativado por diagnóstico público. Sem recursos pagos ou alteração HAUS/GNG.
 
 - Gate CX V2: CI 47141740664 aprovado; oito suítes SQL e teste adicional com papéis anon/authenticated aprovados, RLS 20/20. Advisor com INFO/WARN esperados e revisão integral pendente. Registrar nova publicação apenas após readback do GitHub Pages; Auth real e concorrência seguem pendentes. Ver docs/MEMBERSHIP_CHECKLIST.md.
+
+## Painel ADM unificado
+- Integração nativa em admin3.html: agenda e ações originais, criação manual, bloqueio e desbloqueio, alertas periódicos, caixa, relatórios, auditoria, CRM, planos, contratos e solicitações. Um shell e uma sessão, sem iframe. Título solicitado: Painel ADM | Luence Space.
+- Migração 20261203163915 adiciona telefone e método ao RPC administrativo de agenda existente, com teste transacional de autorização e readback aprovado.
+- Pagamentos presenciais exclusivamente; nenhum gateway. Rotas anteriores preservadas para compatibilidade até validação da integração; novo painel não navega para elas.
+- QA integrado e publicação pendentes nesta etapa.
