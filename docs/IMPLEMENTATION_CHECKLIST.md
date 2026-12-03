@@ -17,3 +17,5 @@ Main de origem ce626bd0e887630162858e4ebc65037901955882; integração de a8b6166
 
 ## Customer Experience 2.0
 - Base 2c3142b, migração 20261203153342, portal responsivo e proteção de identidade. Ver docs/MEMBERSHIP_CHECKLIST.md para critérios e bloqueios. Sem alterações de configuração Auth compartilhada e sem pagamentos online.
+
+- CX V2: migrações 20261203154005 e 20261203154056 aplicadas após rollback aprovado; CRM, solicitações de cancelamento/reagendamento, decisão administrativa e histórico no portal. CI 47140557587 aprovado para portal antes da integração final. Phone Auth desativado por diagnóstico público. Sem recursos pagos ou alteração HAUS/GNG.

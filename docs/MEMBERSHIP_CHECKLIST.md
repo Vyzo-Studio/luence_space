@@ -32,3 +32,11 @@
 - [x] Portal V2: navegação em seis áreas, próximo atendimento, créditos, vencimento, recibos, histórico, calendário .ics, contato, atualização ao foco, relógio ancorado no servidor e limpeza de dados ao sair. Código em branch; QA novo em execução.
 - [ ] OTP real: provedor e templates não confirmados; gate SQL phone_login_enabled=false; acesso email explicitamente temporário. Não alterar configurações compartilhadas sem autorização. Testar recuperação, mudança de número, MFA/alternativa e limites antes de ativar.
 - [ ] CRM detalhado, solicitações confirmadas, reagendamento atômico, notificações persistentes, renovação específica, estornos, concorrência e Auth real. Não considerar completos.
+
+### Evidência adicional V2
+- [x] Auth público consultado em CI 47140557587: phone=false, email=true, disable_signup=false, phone_autoconfirm=false, email_autoconfirm=false. Provedor desativado, não inferido. Nenhum OTP enviado; nenhuma configuração compartilhada alterada.
+- [x] CI 47140557587: checks, navegador (mock, 11 larguras × 2 perfis e admin3) e diagnóstico público de Auth passaram antes das solicitações de alteração.
+- [x] Seis suítes SQL executadas no banco real com rollback, sem erro; readback zero clientes/contratos/usuários QA, anon me=false, acesso direto ao helper de identidade=false.
+- [x] Migração 20261203154005: solicitações auditáveis, aprovação/recusa, reagendamento transacional com locks por data, conflito preserva reserva e crédito; cancelamento aprovado libera crédito. Primeiro ensaio falhou por sintaxe, corrigido antes de aplicar; segundo ensaio passou. Teste concorrente real ainda pendente.
+- [x] Migração 20261203154056: CRM busca por telefone formatado, vínculo/estado de verificação, plano ativo e próximo atendimento; isolamento admin testado. Interface integrada ao painel de assinaturas; testes novos em execução.
+- [ ] Validação Auth real, recuperação e troca de número com verificação alternativa, notificações persistentes gerais, preferências e consentimentos, ciclos, estornos, concorrência simultânea e QA autenticado produção. Não habilitar phone-only antes de validar sessão/fatores contra reatribuição de número.
