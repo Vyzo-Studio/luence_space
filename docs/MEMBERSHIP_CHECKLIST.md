@@ -25,3 +25,10 @@
 - [x] Pagamentos exclusivamente presenciais: avisos na área da cliente e no formulário administrativo.
 - [x] Checkout, gateway, links de pagamento e cobrança automática excluídos do escopo (não são pendências).
 - [ ] Validar o fluxo de registro manual presencial em navegador autenticado.
+
+## Customer Experience 2.0 — execução atual
+- [x] Auditoria da main 2c3142b e deploy/CI anterior aprovados (47132392228/47132395190); projeto compartilhado ativo, 19/19 tabelas RLS, zero clientes e contratos na auditoria.
+- [x] Migração 20261203153342 aplicada após teste rollback: normalização BR E.164, identidade verificada, perfil idempotente, duas contas com telefone de contato compartilhado sem fusão, me com histórico e dados minimizados.
+- [x] Portal V2: navegação em seis áreas, próximo atendimento, créditos, vencimento, recibos, histórico, calendário .ics, contato, atualização ao foco, relógio ancorado no servidor e limpeza de dados ao sair. Código em branch; QA novo em execução.
+- [ ] OTP real: provedor e templates não confirmados; gate SQL phone_login_enabled=false; acesso email explicitamente temporário. Não alterar configurações compartilhadas sem autorização. Testar recuperação, mudança de número, MFA/alternativa e limites antes de ativar.
+- [ ] CRM detalhado, solicitações confirmadas, reagendamento atômico, notificações persistentes, renovação específica, estornos, concorrência e Auth real. Não considerar completos.

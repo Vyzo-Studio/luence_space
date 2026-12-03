@@ -1,7 +1,7 @@
 name: Membership QA
 on:
   push:
-    branches: ['feat/luence-memberships-v1', 'feat/luence-admin-3', 'feat/luence-admin-4', 'main']
+    branches: ['feat/luence-memberships-v1', 'feat/luence-admin-3', 'feat/luence-admin-4', 'feat/luence-customer-v2', 'main']
   pull_request:
     branches: ['main']
 permissions:
@@ -34,3 +34,11 @@ jobs:
           for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8080/membership.html >/dev/null && break; sleep 1; done
           node tests/membership-browser.cjs
           if [ -f tests/admin3-browser.cjs ]; then node tests/admin3-browser.cjs; fi
+  provider-readonly:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tests/customer-auth-settings.cjs
