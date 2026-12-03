@@ -11,3 +11,5 @@ Baseline: `50df5f0e6e53ee5f7ce4280002dfe2db5dc541f5`, main. Projeto Supabase con
 - Não houve alteração de banco, acesso a dados pessoais, agendamento real ou deploy. Site público não acessível pela consulta web utilizada. Revisão funcional em navegador pendente.
 - Referência de API: https://supabase.com/docs/guides/getting-started/api-keys
 - Benchmark inicial: https://www.fresha.com/for-business/features/scheduling (agenda, lista de espera, pagamentos e estoque; adaptar sem copiar).
+
+Segundo pacote: catálogo público sincronizado com RPC existente (inclui novos serviços ativos e remove inativos); mantém textos editoriais dos três serviços existentes e vincula por IDs estáveis. Fallback WhatsApp independente de mensagens de disponibilidade. Sem migração e sem publicação.

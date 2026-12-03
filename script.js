@@ -326,7 +326,7 @@ let unavailableSlots = new Set();
 let bookingRequestInProgress = false;
 let availabilityVersion = 0;
 let availabilityReady = false;
-let pendingServiceName = '';
+let pendingServiceId = '';
 
 function digitsOnly(value) {
   return String(value || '').replace(/\D/g, '');
@@ -855,10 +855,9 @@ async function loadBookingServices() {
         'luence_get_services'
       );
 
-    bookingServices =
-      Array.isArray(rows)
-        ? rows
-        : [];
+    if (!Array.isArray(rows)) throw new Error('Catálogo inválido.');
+    bookingServices = rows;
+    renderServiceCatalog(rows);
 
     bookingService.innerHTML =
       '<option value="">Selecione um serviço</option>';
@@ -880,12 +879,12 @@ async function loadBookingServices() {
       );
     });
 
-    if (pendingServiceName) {
+    if (pendingServiceId) {
       const service =
         bookingServices.find(
           item =>
-            item.name ===
-            pendingServiceName
+            item.id ===
+            pendingServiceId
         );
 
       if (service) {
@@ -901,7 +900,7 @@ async function loadBookingServices() {
         await loadBookingAvailability();
       }
 
-      pendingServiceName = '';
+      pendingServiceId = '';
     }
   } catch (error) {
     console.error(error);
@@ -909,8 +908,11 @@ async function loadBookingServices() {
     bookingService.innerHTML =
       '<option value="">Serviços indisponíveis no momento</option>';
 
-    bookingService.disabled =
-      true;
+    bookingService.disabled = true;
+    serviceCards.forEach(card => {
+      const line = card.querySelector('.service-price-line');
+      if (line) line.textContent = 'Valor indisponível no momento';
+    });
 
     showBookingMessage(
       'Não foi possível carregar os serviços. Tente novamente em alguns instantes.',
@@ -941,44 +943,53 @@ async function handleBookingServiceChange() {
   await loadBookingAvailability();
 }
 
-serviceCards.forEach(card => {
-  const button =
-    card.querySelector('a');
-
-  const serviceName =
-    card.dataset.service;
-
-  button?.addEventListener(
-    'click',
-    () => {
-      if (bookingRequestInProgress) return;
-      pendingServiceName =
-        serviceName || '';
-
-      if (
-        !bookingService ||
-        !bookingServices.length
-      ) {
-        return;
-      }
-
-      const service =
-        bookingServices.find(
-          item =>
-            item.name ===
-            serviceName
-        );
-
-      if (!service) {
-        return;
-      }
-
-      bookingService.value =
-        service.id;
-
-      handleBookingServiceChange();
+function renderServiceCatalog(services) {
+  const grid = document.querySelector('.services-grid');
+  if (!grid) return;
+  const cards = new Map(Array.from(serviceCards, card => [card.dataset.serviceId, card]));
+  const elements = services.map((service, index) => {
+    let card = cards.get(service.id);
+    if (!card) {
+      card = document.createElement('article');
+      card.className = 'service-card';
+      card.innerHTML = '<div class="service-card-top"><span class="service-number"></span><span class="service-tag">LUENCE SPACE</span></div><div class="service-card-body"><h3></h3><div class="service-price-line"></div></div><a href="#agendar">Escolher serviço <span aria-hidden="true">→</span></a>';
     }
-  );
+    card.dataset.serviceId = service.id;
+    card.querySelector('h3').textContent = service.name;
+    card.querySelector('.service-number').textContent = String(index + 1).padStart(2, '0');
+    const line = card.querySelector('.service-price-line');
+    const price = document.createElement('strong');
+    price.textContent = formatCurrencyFromCents(service.price_cents);
+    const duration = document.createElement('small');
+    duration.textContent = formatDuration(service.duration_minutes) + ' reservadas';
+    line.replaceChildren(price, duration);
+    if (service.promotional) {
+      const label = document.createElement('span');
+      label.textContent = service.promotional_label || 'VALOR PROMOCIONAL';
+      line.appendChild(label);
+    }
+    card.classList.add('is-visible');
+    return card;
+  });
+  if (!elements.length) {
+    const empty = document.createElement('p');
+    empty.textContent = 'Nenhum serviço disponível para agendamento no momento.';
+    elements.push(empty);
+  }
+  grid.replaceChildren(...elements);
+}
+
+document.querySelector('.services-grid')?.addEventListener('click', event => {
+  const link = event.target.closest('.service-card a');
+  if (!link || bookingRequestInProgress) return;
+  const serviceId = link.closest('.service-card').dataset.serviceId;
+  pendingServiceId = serviceId || '';
+  if (!bookingService || !bookingServices.length) return;
+  const service = bookingServices.find(item => item.id === serviceId);
+  if (!service) return;
+  pendingServiceId = '';
+  bookingService.value = service.id;
+  handleBookingServiceChange();
 });
 
 bookingService?.addEventListener(
@@ -1054,6 +1065,7 @@ bookingForm?.addEventListener(
   async event => {
     event.preventDefault();
 
+    if (bookingRequestInProgress) return;
     clearBookingMessage();
 
     const customerName =
@@ -1142,8 +1154,14 @@ bookingForm?.addEventListener(
 
       const message = whatsappMessage + '\n\nReferência: ' + String(reference || '');
       const whatsappUrl = 'https://wa.me/' + number + '?text=' + encodeURIComponent(message);
-      showBookingMessage('Horário reservado temporariamente. Envie a mensagem no WhatsApp para solicitar a confirmação.', 'success');
       if (bookingMessage) {
+        document.getElementById('booking-reservation-result')?.remove();
+        const result = document.createElement('div');
+        result.id = 'booking-reservation-result';
+        result.setAttribute('role', 'status');
+        result.className = 'booking-message is-success';
+        result.style.marginTop = '1rem';
+        result.textContent = 'Reserva temporária criada. Envie a mensagem no WhatsApp para solicitar a confirmação.';
         const action = document.createElement('a');
         action.href = whatsappUrl;
         action.target = '_blank';
@@ -1151,7 +1169,8 @@ bookingForm?.addEventListener(
         action.textContent = 'Continuar pelo WhatsApp';
         action.style.display = 'block';
         action.style.textDecoration = 'underline';
-        bookingMessage.appendChild(action);
+        result.appendChild(action);
+        bookingMessage.insertAdjacentElement('afterend', result);
       }
 
       selectedBookingTime = '';
