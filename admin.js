@@ -1641,12 +1641,17 @@ function showLogin() {
 }
 
 async function validateAdmin(session) {
-  if (!session?.user) return false;
-  try {
-    return (await rpc('luence_admin3_access')) === true;
-  } catch (error) {
-    return false;
+  if (!session?.user?.id) return false;
+  const { data, error } = await client.rpc('luence_admin_dashboard_summary', {
+    p_booking_date: getBrazilDateValue()
+  });
+  if (error) {
+    if (error.code === '42501' || /^Acesso não autorizado\.?$/i.test(error.message || '')) return false;
+    console.error('Luence admin authorization RPC failed:', error.code || 'network');
+    throw new Error('Não foi possível verificar a autorização no servidor. Código: ' + (error.code || 'CONEXAO') + '. Tente novamente.');
   }
+  if (data == null) throw new Error('O servidor não retornou a autorização esperada. Código: RESPOSTA_VAZIA.');
+  return true;
 }
 
 loginForm?.addEventListener(
@@ -2072,4 +2077,7 @@ async function initializeAdmin() {
   }
 }
 
-initializeAdmin();
+initializeAdmin().catch(error => {
+  showLogin();
+  setMessage(loginMessage, error.message || 'Não foi possível restaurar a sessão.', 'error');
+});
