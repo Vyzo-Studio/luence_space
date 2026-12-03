@@ -7,7 +7,9 @@
 - [x] Código do catálogo, solicitações e painel de cliente
 - [x] Código do painel de gestão, plano, atribuição, pagamento parcial/integral, uso e devolução
 - [ ] Validar redirecionamentos reais de Auth, SMTP, confirmação e recuperação
-- [ ] Validar navegação, segurança e fluxos em navegador real
+- [x] Verificar permissões efetivas com SET LOCAL ROLE anon e authenticated; sem acesso a dados privados da Luence/HAUS na amostra testada
+- [ ] Validar suíte Chromium com backend simulado (10 larguras, cliente e admin)
+- [ ] Validar navegação, segurança e fluxos em navegador real com Supabase Auth
 - [x] Integrar reserva/expiração/cancelamento/conclusão à agenda existente (sem duplicação de receita), teste transacional em rollback e migração aplicada
 - [x] Implementar tela de agendamento do cliente, escolha avulso/crédito e identificação no painel de agenda
 - [ ] Testar essas telas no navegador com usuários autenticados
