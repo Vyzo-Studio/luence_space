@@ -59,3 +59,5 @@ html[data-public-theme=dark] .c7-filters :is(input,select){border-color:var(--p-
 html[data-public-theme=dark] .c7-filters input::placeholder{color:var(--p-muted)}
 /* Header control remains reachable independently of the mobile menu. */
 @media(max-width:900px){.header8-actions{position:relative;z-index:1002}.main-nav{overflow-y:auto}}
+
+@media(prefers-reduced-motion:reduce){.ambient8 .ambient8-ribbon,.ambient8 .ambient8-arc,.ambient8 .ambient8-points,.ambient8 .ambient8-glow,.hero .hero-visual::before,.color-invitation::before{animation:none!important;transform:none!important}.motion8-enter{animation:none!important}}
