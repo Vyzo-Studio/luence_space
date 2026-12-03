@@ -38,3 +38,5 @@ Main de origem ce626bd0e887630162858e4ebc65037901955882; integração de a8b6166
 - QA e publicação: pendentes até resultado dos workflows.
 
 - Ajustes: reagendamento rápido dentro do portal autenticado (preseleção de serviço, nova data e nova consulta; mantém escolha avulso/crédito), metadados renderizados com textContent, timeout da API, estado de envio protegido, melhor contraste em resumo. Visual QA: screenshots antes/depois Chromium local com mock e fontes fallback em artefato CI. Sem medição de campo, sem homologação WCAG completa.
+
+- Primeira execução 47158047621: public signature e portal anteriores passaram; admin3 falhou na seleção ambígua de data-view (atalho novo e menu). Corrigida sem retirar cobertura; teste de sugestão de intervalo adicionado. Versionamento de membership.js atualizado em todos os pontos de entrada.

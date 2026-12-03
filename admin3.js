@@ -43,7 +43,7 @@ async function session(s){if(user&&user.id!==s?.user?.id)clear();const g=++gener
 form('login-form',async(f,form)=>{const {data,error}=await client.auth.signInWithPassword({email:String(f.get('email')).trim(),password:String(f.get('password'))});if(error)throw error;form.elements.password.value='';await session(data.session)});
 $('show-password').addEventListener('change',e=>$('login-form').elements.password.type=e.target.checked?'text':'password');
 $('logout').addEventListener('click',()=>run(async()=>{const {error}=await client.auth.signOut();if(error)throw error;clear()}));
-for(const b of document.querySelectorAll('[data-view]'))b.addEventListener('click',()=>switchView(b.dataset.view));
+for(const b of document.querySelectorAll('[data-view],[data-jump]'))b.addEventListener('click',()=>switchView(b.dataset.view||b.dataset.jump));
 window.addEventListener('popstate',()=>{if(user)switchView(location.hash.slice(1)||'overview',false)});
 $('nav-toggle').addEventListener('click',()=>{const open=$('sidebar').classList.toggle('open');$('nav-toggle').setAttribute('aria-expanded',String(open))});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('sidebar').classList.contains('open')){$('sidebar').classList.remove('open');$('nav-toggle').setAttribute('aria-expanded','false');$('nav-toggle').focus()}});
