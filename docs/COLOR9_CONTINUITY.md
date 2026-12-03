@@ -33,3 +33,6 @@
 ## Lote 04B — acesso Cores e galeria editorial
 - Novo acesso Cores sempre visível no cabeçalho mobile, destaque no menu desktop, seção identificável na home com link e foto, link na área da cliente e atalho no painel legado. Página Cores com 3 fotos reais do mesmo mostruário, separadas do catálogo individual; sem publicar rascunhos nem afirmar estoque. CSS responsivo sem recoloração.
 - Regressão browser ampliada: acesso direto em 320/390/768/1024/1440/1920, navegação pelo link, carga das 3 fotos, ausência de overflow, amostras visíveis quando catálogo vazio. Próximo passo: verificar CI deste HEAD, integrar main somente após aprovação e conferir Pages. Depois resolver pares individuais e demais pendências V9.
+
+## Lote 04C — verificação de produção
+- Workflow separado de leitura, executado na main após publicação de Pages. Verifica HTML HTTP 200 e marcadores da nova aba, clique real no desktop/mobile, resposta RPC pública sem mocks e decodificação das três imagens em seis larguras. Gera capturas `qa-production`. Ainda não executado neste checkpoint; nenhuma autenticação, reserva ou alteração de dados é feita pelo teste.
