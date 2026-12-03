@@ -51,3 +51,6 @@ Main de origem ce626bd0e887630162858e4ebc65037901955882; integração de a8b6166
 - QA browser e deploy condicionados à aprovação.
 
 - Corrigido comportamento da gaveta mobile e teste de navegação. Cadastro/vinculação de contas recebe subview própria, sem alterar RPCs. Seleção preservada ao recarregar dados. CMS com aviso de saída e fechamento sem salvar. Teste browser de salvar/publicar e retenção de draft; imagens novas seguem bloqueadas.
+
+- CI 47195975607: checks, provider-readonly e browser passaram; 8 públicos + 22 cliente/gestão de assinaturas + 14 admin3 (inclui edição, salvar/publicar simulados e retenção de rascunho) e sem JS. Capturas 320,390,768,1024,1440,1920 inspecionadas; indicadores compactados em mobile e ações de foto agrupadas após revisão. Nova coleta antes/depois do admin usa base V5 e reducedMotion para capturas sem transição.
+- Readback real: versão=1, published_version=1, 8+8 trabalhos, 1 revisão, zero usuários QA, sem SELECT autenticado direto ou EXECUTE anônimo de gravação. Advisor INFO para duas tabelas privadas sem políticas (acesso direto negado), WARN para RPCs SECURITY DEFINER expostas com grants explícitos e require_admin. Revisão integral de segurança e Auth real pendentes.

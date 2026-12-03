@@ -27,7 +27,7 @@ jobs:
           node-version: '22'
       - uses: actions/checkout@v4
         with:
-          ref: 9af6551a6d7061d13af7d9c6982dd3778023629c
+          ref: 570477152d5da49b860553c1ee406ec7ca78c3ac
           path: qa-baseline
       - run: npm install --no-save --no-package-lock playwright@1.56.1
       - run: npx playwright install --with-deps chromium
@@ -43,7 +43,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: signature-visual-before-after
+          name: luence-admin6-visual-before-after
           path: qa-signature/
           if-no-files-found: warn
   provider-readonly:
