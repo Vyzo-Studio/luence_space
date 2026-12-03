@@ -128,13 +128,8 @@ function digitsOnly(value) {
 }
 
 function formatPhoneInput(value) {
-  const digits =
-    digitsOnly(
-      value
-    ).slice(
-      0,
-      11
-    );
+  const raw = digitsOnly(value);
+  const digits = raw.length > 11 && raw.startsWith('55') ? raw.slice(2) : raw;
 
   if (
     digits.length <= 2
@@ -1483,7 +1478,10 @@ async function refreshDashboard() {
   await refreshManualTimes();
 }
 
+let pendingPollRunning = false;
+
 async function pollPendingBookings() {
+  if (pendingPollRunning || document.hidden) return;
   if (
     !dashboardSection ||
     dashboardSection.hidden
@@ -1491,6 +1489,7 @@ async function pollPendingBookings() {
     return;
   }
 
+  pendingPollRunning = true;
   try {
     const data =
       await rpc(
@@ -1530,8 +1529,8 @@ async function pollPendingBookings() {
           )
       );
 
-    knownPendingIds =
-      currentIds;
+    const changed = currentIds.size !== knownPendingIds.size || fresh.length > 0;
+    knownPendingIds = currentIds;
 
     if (
       fresh.length
@@ -1547,13 +1546,12 @@ async function pollPendingBookings() {
           : `Novo agendamento: ${first.customer_name} • ${first.service_name} • ${formatDate(first.booking_date)} às ${normalizeTime(first.booking_time)}.`
       );
 
-      await refreshDashboard();
     }
+    if (changed && !dashboardSection.hidden) await refreshDashboard();
   } catch (error) {
-    console.error(
-      'Erro ao verificar novos agendamentos:',
-      error
-    );
+    console.error('Erro ao verificar novos agendamentos:', error);
+  } finally {
+    pendingPollRunning = false;
   }
 }
 
