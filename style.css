@@ -1378,14 +1378,27 @@ button {
 }
 
 .footer-brand {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 145px;
+  max-width: 100%;
+  flex-shrink: 0;
+  background: transparent;
 }
 
 .footer-brand img {
-  width: 145px;
-  height: 145px;
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
   object-fit: contain;
-  filter: contrast(1.04) saturate(1.03);
+  object-position: center;
+  background: transparent;
+  image-rendering: auto;
+  filter: none;
+  opacity: 1;
+  mix-blend-mode: normal;
 }
 
 .footer-statement span {
@@ -2109,11 +2122,6 @@ button {
 
   .footer-brand {
     width: 112px;
-  }
-
-  .footer-brand img {
-    width: 112px;
-    height: 112px;
   }
 
   .footer-links {
