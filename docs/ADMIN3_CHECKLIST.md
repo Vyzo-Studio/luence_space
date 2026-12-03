@@ -23,3 +23,5 @@ Base 767738e (membership), main afd2ee0. Branch feat/luence-admin-3. Pagamentos 
 
 ## V6
 - Ver docs/IMPLEMENTATION_CHECKLIST.md para mapa de destinos e persistência CMS. Arquivos legados preservados; admin3 continua canônico. CMS parcial sem upload novo; teste real e visual ainda em execução.
+
+- V6: CI 47196746204 aprovado; 13 suítes SQL sem erro após correção de fixture, duas migrações CMS aplicadas e 30 capturas no artefato 15769802943. Ver ADMIN6_CHECKLIST.md para matriz. A publicação V6 deve ser confirmada separadamente do CI.
