@@ -743,6 +743,7 @@ function getBookingActions(
     booking.status ===
     'confirmed'
   ) {
+    if (!booking.membership_plan) return '<a class="booking-action" href="admin3.html">RECEBER / FINALIZAR NA GESTÃO 3.0</a><button class="booking-action is-danger" type="button" data-action="cancel" data-id="'+booking.id+'">CANCELAR</button>'+whatsapp;
     if (booking.membership_plan) return `<button class="booking-action" type="button" data-action="complete_membership" data-id="${booking.id}">FINALIZAR COM CRÉDITO</button><button class="booking-action is-danger" type="button" data-action="cancel" data-id="${booking.id}">CANCELAR</button>${whatsapp}`;
     return `
       <select
@@ -1607,8 +1608,8 @@ async function showDashboard(
     getBrazilDateValue();
 
   if (!adminDateFilter.value) {
-    adminDateFilter.value =
-      today;
+    const requested = new URLSearchParams(location.search).get('date');
+    adminDateFilter.value = requested && /^\d{4}-\d{2}-\d{2}$/.test(requested) ? requested : today;
   }
 
   if (!manualDate.value) {
@@ -1649,29 +1650,8 @@ async function validateAdmin(
     return false;
   }
 
-  if (
-    String(
-      session.user.email ||
-      ''
-    ).toLowerCase() !==
-    String(
-      config?.adminEmail ||
-      ''
-    ).toLowerCase()
-  ) {
-    return false;
-  }
-
   try {
-    await rpc(
-      'luence_admin_dashboard_summary',
-      {
-        p_booking_date:
-          getBrazilDateValue()
-      }
-    );
-
-    return true;
+    return (await rpc('luence_admin3_access')) === true;
   } catch (error) {
     return false;
   }
