@@ -1,0 +1,16 @@
+# Checklist Membership V1
+- [x] Identificar main, PR Luence 2.0, Supabase e referência HAUS somente leitura
+- [x] Migração isolada, oito tabelas RLS, grants, snapshots e RPCs
+- [x] Teste SQL em rollback com dados sintéticos
+- [x] Aplicação da migração e readback de permissões
+- [x] Código de cadastro, login, recuperação e perfil
+- [x] Código do catálogo, solicitações e painel de cliente
+- [x] Código do painel de gestão, plano, atribuição, pagamento parcial/integral, uso e devolução
+- [ ] Validar redirecionamentos reais de Auth, SMTP, confirmação e recuperação
+- [ ] Validar navegação, segurança e fluxos em navegador real
+- [ ] Integrar reserva/expiração/cancelamento/conclusão à agenda existente (sem duplicação de receita)
+- [ ] Teste de concorrência real com duas sessões
+- [ ] Vínculo seguro de clientes antigos, cadastro offline, notificações, renovação, ciclos, cancelamento e estorno
+- [ ] Relatórios detalhados e aprovação de políticas comerciais
+- [ ] Integrar com Luence 2.0 sem sobrescrever alterações
+- [ ] QA dos 36 cenários completos e publicação verificada
