@@ -324,6 +324,8 @@ let selectedBookingDate = '';
 let selectedBookingTime = '';
 let unavailableSlots = new Set();
 let bookingRequestInProgress = false;
+let availabilityVersion = 0;
+let availabilityReady = false;
 let pendingServiceName = '';
 
 function digitsOnly(value) {
@@ -331,7 +333,8 @@ function digitsOnly(value) {
 }
 
 function formatPhoneInput(value) {
-  const digits = digitsOnly(value).slice(0, 11);
+  const raw = digitsOnly(value);
+  const digits = raw.length > 11 && raw.startsWith('55') ? raw.slice(2) : raw;
 
   if (digits.length <= 2) {
     return digits;
@@ -355,7 +358,7 @@ function isValidBookingName(value) {
 
 function isValidBookingPhone(value) {
   const phone = digitsOnly(value);
-  return phone.length >= 10 && phone.length <= 13;
+  return phone.length === 10 || phone.length === 11;
 }
 
 function formatCurrencyFromCents(cents) {
@@ -473,7 +476,7 @@ async function luenceRpc(functionName, payload = {}) {
     headers: {
       'Content-Type': 'application/json',
       apikey: config.publishableKey,
-      Authorization: `Bearer ${config.publishableKey}`
+      ...(config.publishableKey.startsWith('eyJ') ? { Authorization: `Bearer ${config.publishableKey}` } : {})
     },
     body: JSON.stringify(payload)
   });
@@ -558,16 +561,17 @@ function updateBookingServiceMeta() {
     return;
   }
 
-  const promotion =
-    selectedBookingService.promotional
-      ? `<span>${selectedBookingService.promotional_label || 'VALOR PROMOCIONAL'}</span>`
-      : '';
-
-  bookingServiceMeta.innerHTML = `
-    <strong>${formatCurrencyFromCents(selectedBookingService.price_cents)}</strong>
-    ${promotion}
-    <small>Tempo reservado na agenda: ${formatDuration(selectedBookingService.duration_minutes)}.</small>
-  `;
+  const price = document.createElement('strong');
+  price.textContent = formatCurrencyFromCents(selectedBookingService.price_cents);
+  const duration = document.createElement('small');
+  duration.textContent = 'Tempo reservado na agenda: ' + formatDuration(selectedBookingService.duration_minutes) + '.';
+  bookingServiceMeta.replaceChildren(price);
+  if (selectedBookingService.promotional) {
+    const promotion = document.createElement('span');
+    promotion.textContent = selectedBookingService.promotional_label || 'VALOR PROMOCIONAL';
+    bookingServiceMeta.appendChild(promotion);
+  }
+  bookingServiceMeta.appendChild(duration);
 
   bookingServiceMeta.hidden = false;
 }
@@ -579,6 +583,7 @@ function updateBookingSubmitState() {
 
   bookingSubmit.disabled =
     bookingRequestInProgress ||
+    !availabilityReady ||
     !selectedBookingService ||
     !selectedBookingDate ||
     !selectedBookingTime ||
@@ -656,6 +661,7 @@ function renderBookingDays() {
     .querySelectorAll('.booking-day:not(:disabled)')
     .forEach(button => {
       button.addEventListener('click', () => {
+        if (bookingRequestInProgress || !availabilityReady) return;
         selectedBookingDate =
           button.dataset.date || '';
 
@@ -727,6 +733,7 @@ function renderBookingTimes() {
     .querySelectorAll('.booking-time:not(:disabled)')
     .forEach(button => {
       button.addEventListener('click', () => {
+        if (bookingRequestInProgress || !availabilityReady) return;
         selectedBookingTime =
           button.dataset.time || '';
 
@@ -739,6 +746,9 @@ function renderBookingTimes() {
 }
 
 async function loadBookingAvailability() {
+  const version = ++availabilityVersion;
+  availabilityReady = false;
+  updateBookingSubmitState();
   if (!selectedBookingService) {
     unavailableSlots = new Set();
     renderBookingDays();
@@ -781,6 +791,8 @@ async function loadBookingAvailability() {
         }
       );
 
+    if (version !== availabilityVersion) return;
+    if (!Array.isArray(rows)) throw new Error('Resposta de disponibilidade inválida.');
     unavailableSlots =
       new Set(
         Array.isArray(rows)
@@ -801,11 +813,18 @@ async function loadBookingAvailability() {
       selectedBookingTime = '';
     }
 
+    if (selectedBookingTime && isSlotUnavailable(selectedBookingDate, selectedBookingTime)) selectedBookingTime = '';
+    availabilityReady = true;
     renderBookingDays();
     renderBookingTimes();
     updateBookingSummary();
     updateBookingSubmitState();
   } catch (error) {
+    if (version !== availabilityVersion) return;
+    availabilityReady = false;
+    selectedBookingTime = '';
+    updateBookingSummary();
+    updateBookingSubmitState();
     console.error(error);
 
     if (bookingDays) {
@@ -819,8 +838,7 @@ async function loadBookingAvailability() {
     }
 
     showBookingMessage(
-      error.message ||
-        'Não foi possível carregar a disponibilidade.',
+      'Não foi possível carregar a disponibilidade. Selecione o serviço novamente para tentar de novo.',
       'error'
     );
   }
@@ -902,6 +920,8 @@ async function loadBookingServices() {
 }
 
 async function handleBookingServiceChange() {
+  if (bookingRequestInProgress) return;
+  availabilityReady = false;
   selectedBookingService =
     bookingServices.find(
       service =>
@@ -931,6 +951,7 @@ serviceCards.forEach(card => {
   button?.addEventListener(
     'click',
     () => {
+      if (bookingRequestInProgress) return;
       pendingServiceName =
         serviceName || '';
 
@@ -1028,28 +1049,6 @@ function buildBookingWhatsappMessage() {
   ].join('\n');
 }
 
-function prepareWhatsappWindow() {
-  const opened =
-    window.open(
-      'about:blank',
-      '_blank'
-    );
-
-  if (opened) {
-    try {
-      opened.document.title =
-        'Abrindo WhatsApp...';
-
-      opened.document.body.innerHTML =
-        '<div style="font-family:Arial,sans-serif;padding:40px;text-align:center;color:#171416"><strong>Aguarde...</strong><p>Estamos reservando seu horário e abrindo o WhatsApp.</p></div>';
-    } catch (error) {
-      console.error(error);
-    }
-  }
-
-  return opened;
-}
-
 bookingForm?.addEventListener(
   'submit',
   async event => {
@@ -1067,6 +1066,7 @@ bookingForm?.addEventListener(
 
     if (
       bookingRequestInProgress ||
+      !availabilityReady ||
       !selectedBookingService ||
       !selectedBookingDate ||
       !selectedBookingTime ||
@@ -1090,11 +1090,10 @@ bookingForm?.addEventListener(
     const whatsappMessage =
       buildBookingWhatsappMessage();
 
-    const whatsappWindow =
-      prepareWhatsappWindow();
-
-    bookingRequestInProgress =
-      true;
+    bookingRequestInProgress = true;
+    if (bookingService) bookingService.disabled = true;
+    if (bookingName) bookingName.readOnly = true;
+    if (bookingPhone) bookingPhone.readOnly = true;
 
     updateBookingSubmitState();
 
@@ -1115,7 +1114,7 @@ bookingForm?.addEventListener(
     }
 
     try {
-      await luenceRpc(
+      const reference = await luenceRpc(
         'luence_create_booking_request',
         {
           p_customer_name:
@@ -1141,48 +1140,37 @@ bookingForm?.addEventListener(
         window.LUENCE_CONFIG?.whatsappNumber ||
         '';
 
-      const whatsappUrl =
-        `https://wa.me/${number}?text=${encodeURIComponent(whatsappMessage)}`;
-
-      if (whatsappWindow) {
-        whatsappWindow.location.href =
-          whatsappUrl;
-      } else {
-        window.open(
-          whatsappUrl,
-          '_blank',
-          'noopener,noreferrer'
-        );
+      const message = whatsappMessage + '\n\nReferência: ' + String(reference || '');
+      const whatsappUrl = 'https://wa.me/' + number + '?text=' + encodeURIComponent(message);
+      showBookingMessage('Horário reservado temporariamente. Envie a mensagem no WhatsApp para solicitar a confirmação.', 'success');
+      if (bookingMessage) {
+        const action = document.createElement('a');
+        action.href = whatsappUrl;
+        action.target = '_blank';
+        action.rel = 'noopener noreferrer';
+        action.textContent = 'Continuar pelo WhatsApp';
+        action.style.display = 'block';
+        action.style.textDecoration = 'underline';
+        bookingMessage.appendChild(action);
       }
-
-      showBookingMessage(
-        'Horário reservado por até 5 minutos. Envie a mensagem no WhatsApp para solicitar a confirmação.',
-        'success'
-      );
 
       selectedBookingTime = '';
 
       await loadBookingAvailability();
     } catch (error) {
-      if (
-        whatsappWindow &&
-        !whatsappWindow.closed
-      ) {
-        whatsappWindow.close();
-      }
-
       selectedBookingTime = '';
 
       await loadBookingAvailability();
 
       showBookingMessage(
-        error.message ||
-          'Não foi possível reservar esse horário. Escolha outro e tente novamente.',
+        'Não foi possível reservar esse horário. Confira a disponibilidade e tente novamente.',
         'error'
       );
     } finally {
-      bookingRequestInProgress =
-        false;
+      bookingRequestInProgress = false;
+      if (bookingService) bookingService.disabled = false;
+      if (bookingName) bookingName.readOnly = false;
+      if (bookingPhone) bookingPhone.readOnly = false;
 
       if (submitLabel) {
         submitLabel.textContent =
