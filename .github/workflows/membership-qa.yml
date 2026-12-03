@@ -1,7 +1,7 @@
 name: Membership QA
 on:
   push:
-    branches: ['feat/luence-memberships-v1', 'feat/luence-admin-3', 'feat/luence-admin-4', 'feat/luence-customer-v2', 'feat/luence-admin-unified', 'feat/luence-signature-v5', 'feat/luence-admin-cms6', 'feat/luence-color7', 'feat/luence-motion8', 'feat/luence-color9', 'main']
+    branches: ['feat/luence-memberships-v1', 'feat/luence-admin-3', 'feat/luence-admin-4', 'feat/luence-customer-v2', 'feat/luence-admin-unified', 'feat/luence-signature-v5', 'feat/luence-admin-cms6', 'feat/luence-color7', 'feat/luence-motion8', 'feat/luence-color9', 'fix/luence-color9-5', 'main']
   pull_request:
     branches: ['main']
 permissions:
