@@ -177,7 +177,21 @@
       "status": "provisional",
       "import_state": "private_draft_readback",
       "publication_state": "unpublished",
-      "asset_state": "no_assets"
+      "asset_state": "no_assets",
+      "research_v95": {
+        "date": "2026-12-03",
+        "mode": "individual_code_query",
+        "product_page_leads": [
+          "https://www.espacodasdivas.com.br/produtod-z/esmalte-magnetico-colecao-atracao-12ml-sem-tpo-d-amp-z",
+          "https://www.vmbeleza.com.br/unhas/esmalte-gel-uv-led/esmalte-gel-d-amp-z1029-olho-de-gato-uv-amp-led-c-ima-magnetico-cartela-bx-c12",
+          "https://dznails.com.br/links/"
+        ],
+        "identity_note": "Consulta individual D&Z Atração 001 12ml: anúncio unitário confirma opção de código, catálogo/kit confirma linha; não comprovados frasco em posse da Luence, par isolado correspondente ou direitos comerciais.",
+        "rights": "not_verified",
+        "bottle_asset": null,
+        "nail_asset": null,
+        "publication": "blocked"
+      }
     },
     {
       "key": "dz-atracao-002",
@@ -197,7 +211,21 @@
       "status": "provisional",
       "import_state": "private_draft_readback",
       "publication_state": "unpublished",
-      "asset_state": "no_assets"
+      "asset_state": "no_assets",
+      "research_v95": {
+        "date": "2026-12-03",
+        "mode": "individual_code_query",
+        "product_page_leads": [
+          "https://www.espacodasdivas.com.br/produtod-z/esmalte-magnetico-colecao-atracao-12ml-sem-tpo-d-amp-z",
+          "https://www.vmbeleza.com.br/unhas/esmalte-gel-uv-led/esmalte-gel-d-amp-z1029-olho-de-gato-uv-amp-led-c-ima-magnetico-cartela-bx-c12",
+          "https://dznails.com.br/links/"
+        ],
+        "identity_note": "Consulta individual D&Z Atração 002 12ml: anúncio unitário confirma opção de código, catálogo/kit confirma linha; não comprovados frasco em posse da Luence, par isolado correspondente ou direitos comerciais.",
+        "rights": "not_verified",
+        "bottle_asset": null,
+        "nail_asset": null,
+        "publication": "blocked"
+      }
     },
     {
       "key": "dz-atracao-003",
@@ -217,7 +245,21 @@
       "status": "provisional",
       "import_state": "private_draft_readback",
       "publication_state": "unpublished",
-      "asset_state": "no_assets"
+      "asset_state": "no_assets",
+      "research_v95": {
+        "date": "2026-12-03",
+        "mode": "individual_code_query",
+        "product_page_leads": [
+          "https://www.espacodasdivas.com.br/produtod-z/esmalte-magnetico-colecao-atracao-12ml-sem-tpo-d-amp-z",
+          "https://www.vmbeleza.com.br/unhas/esmalte-gel-uv-led/esmalte-gel-d-amp-z1029-olho-de-gato-uv-amp-led-c-ima-magnetico-cartela-bx-c12",
+          "https://dznails.com.br/links/"
+        ],
+        "identity_note": "Consulta individual D&Z Atração 003 12ml: anúncio unitário confirma opção de código, catálogo/kit confirma linha; não comprovados frasco em posse da Luence, par isolado correspondente ou direitos comerciais.",
+        "rights": "not_verified",
+        "bottle_asset": null,
+        "nail_asset": null,
+        "publication": "blocked"
+      }
     },
     {
       "key": "dz-atracao-004",
@@ -237,7 +279,21 @@
       "status": "provisional",
       "import_state": "private_draft_readback",
       "publication_state": "unpublished",
-      "asset_state": "no_assets"
+      "asset_state": "no_assets",
+      "research_v95": {
+        "date": "2026-12-03",
+        "mode": "individual_code_query",
+        "product_page_leads": [
+          "https://www.espacodasdivas.com.br/produtod-z/esmalte-magnetico-colecao-atracao-12ml-sem-tpo-d-amp-z",
+          "https://www.vmbeleza.com.br/unhas/esmalte-gel-uv-led/esmalte-gel-d-amp-z1029-olho-de-gato-uv-amp-led-c-ima-magnetico-cartela-bx-c12",
+          "https://dznails.com.br/links/"
+        ],
+        "identity_note": "Consulta individual D&Z Atração 004 12ml: anúncio unitário confirma opção de código, catálogo/kit confirma linha; não comprovados frasco em posse da Luence, par isolado correspondente ou direitos comerciais.",
+        "rights": "not_verified",
+        "bottle_asset": null,
+        "nail_asset": null,
+        "publication": "blocked"
+      }
     },
     {
       "key": "dz-atracao-005",
@@ -257,7 +313,21 @@
       "status": "provisional",
       "import_state": "private_draft_readback",
       "publication_state": "unpublished",
-      "asset_state": "no_assets"
+      "asset_state": "no_assets",
+      "research_v95": {
+        "date": "2026-12-03",
+        "mode": "individual_code_query",
+        "product_page_leads": [
+          "https://www.espacodasdivas.com.br/produtod-z/esmalte-magnetico-colecao-atracao-12ml-sem-tpo-d-amp-z",
+          "https://www.vmbeleza.com.br/unhas/esmalte-gel-uv-led/esmalte-gel-d-amp-z1029-olho-de-gato-uv-amp-led-c-ima-magnetico-cartela-bx-c12",
+          "https://dznails.com.br/links/"
+        ],
+        "identity_note": "Consulta individual D&Z Atração 005 12ml: anúncio unitário confirma opção de código, catálogo/kit confirma linha; não comprovados frasco em posse da Luence, par isolado correspondente ou direitos comerciais.",
+        "rights": "not_verified",
+        "bottle_asset": null,
+        "nail_asset": null,
+        "publication": "blocked"
+      }
     },
     {
       "key": "dz-atracao-006",
@@ -277,7 +347,21 @@
       "status": "provisional",
       "import_state": "private_draft_readback",
       "publication_state": "unpublished",
-      "asset_state": "no_assets"
+      "asset_state": "no_assets",
+      "research_v95": {
+        "date": "2026-12-03",
+        "mode": "individual_code_query",
+        "product_page_leads": [
+          "https://www.espacodasdivas.com.br/produtod-z/esmalte-magnetico-colecao-atracao-12ml-sem-tpo-d-amp-z",
+          "https://www.vmbeleza.com.br/unhas/esmalte-gel-uv-led/esmalte-gel-d-amp-z1029-olho-de-gato-uv-amp-led-c-ima-magnetico-cartela-bx-c12",
+          "https://dznails.com.br/links/"
+        ],
+        "identity_note": "Consulta individual D&Z Atração 006 12ml: anúncio unitário confirma opção de código, catálogo/kit confirma linha; não comprovados frasco em posse da Luence, par isolado correspondente ou direitos comerciais.",
+        "rights": "not_verified",
+        "bottle_asset": null,
+        "nail_asset": null,
+        "publication": "blocked"
+      }
     },
     {
       "key": "dz-atracao-007",
@@ -297,7 +381,21 @@
       "status": "provisional",
       "import_state": "private_draft_readback",
       "publication_state": "unpublished",
-      "asset_state": "no_assets"
+      "asset_state": "no_assets",
+      "research_v95": {
+        "date": "2026-12-03",
+        "mode": "individual_code_query",
+        "product_page_leads": [
+          "https://www.espacodasdivas.com.br/produtod-z/esmalte-magnetico-colecao-atracao-12ml-sem-tpo-d-amp-z",
+          "https://www.vmbeleza.com.br/unhas/esmalte-gel-uv-led/esmalte-gel-d-amp-z1029-olho-de-gato-uv-amp-led-c-ima-magnetico-cartela-bx-c12",
+          "https://dznails.com.br/links/"
+        ],
+        "identity_note": "Consulta individual D&Z Atração 007 12ml: anúncio unitário confirma opção de código, catálogo/kit confirma linha; não comprovados frasco em posse da Luence, par isolado correspondente ou direitos comerciais.",
+        "rights": "not_verified",
+        "bottle_asset": null,
+        "nail_asset": null,
+        "publication": "blocked"
+      }
     },
     {
       "key": "dz-atracao-008",
@@ -317,7 +415,21 @@
       "status": "provisional",
       "import_state": "private_draft_readback",
       "publication_state": "unpublished",
-      "asset_state": "no_assets"
+      "asset_state": "no_assets",
+      "research_v95": {
+        "date": "2026-12-03",
+        "mode": "individual_code_query",
+        "product_page_leads": [
+          "https://www.espacodasdivas.com.br/produtod-z/esmalte-magnetico-colecao-atracao-12ml-sem-tpo-d-amp-z",
+          "https://www.vmbeleza.com.br/unhas/esmalte-gel-uv-led/esmalte-gel-d-amp-z1029-olho-de-gato-uv-amp-led-c-ima-magnetico-cartela-bx-c12",
+          "https://dznails.com.br/links/"
+        ],
+        "identity_note": "Consulta individual D&Z Atração 008 12ml: anúncio unitário confirma opção de código, catálogo/kit confirma linha; não comprovados frasco em posse da Luence, par isolado correspondente ou direitos comerciais.",
+        "rights": "not_verified",
+        "bottle_asset": null,
+        "nail_asset": null,
+        "publication": "blocked"
+      }
     },
     {
       "key": "dz-atracao-009",
@@ -337,7 +449,21 @@
       "status": "provisional",
       "import_state": "private_draft_readback",
       "publication_state": "unpublished",
-      "asset_state": "no_assets"
+      "asset_state": "no_assets",
+      "research_v95": {
+        "date": "2026-12-03",
+        "mode": "individual_code_query",
+        "product_page_leads": [
+          "https://www.espacodasdivas.com.br/produtod-z/esmalte-magnetico-colecao-atracao-12ml-sem-tpo-d-amp-z",
+          "https://www.vmbeleza.com.br/unhas/esmalte-gel-uv-led/esmalte-gel-d-amp-z1029-olho-de-gato-uv-amp-led-c-ima-magnetico-cartela-bx-c12",
+          "https://dznails.com.br/links/"
+        ],
+        "identity_note": "Consulta individual D&Z Atração 009 12ml: anúncio unitário confirma opção de código, catálogo/kit confirma linha; não comprovados frasco em posse da Luence, par isolado correspondente ou direitos comerciais.",
+        "rights": "not_verified",
+        "bottle_asset": null,
+        "nail_asset": null,
+        "publication": "blocked"
+      }
     },
     {
       "key": "dz-atracao-010",
@@ -357,7 +483,21 @@
       "status": "provisional",
       "import_state": "private_draft_readback",
       "publication_state": "unpublished",
-      "asset_state": "no_assets"
+      "asset_state": "no_assets",
+      "research_v95": {
+        "date": "2026-12-03",
+        "mode": "individual_code_query",
+        "product_page_leads": [
+          "https://www.espacodasdivas.com.br/produtod-z/esmalte-magnetico-colecao-atracao-12ml-sem-tpo-d-amp-z",
+          "https://www.vmbeleza.com.br/unhas/esmalte-gel-uv-led/esmalte-gel-d-amp-z1029-olho-de-gato-uv-amp-led-c-ima-magnetico-cartela-bx-c12",
+          "https://dznails.com.br/links/"
+        ],
+        "identity_note": "Consulta individual D&Z Atração 010 12ml: anúncio unitário confirma opção de código, catálogo/kit confirma linha; não comprovados frasco em posse da Luence, par isolado correspondente ou direitos comerciais.",
+        "rights": "not_verified",
+        "bottle_asset": null,
+        "nail_asset": null,
+        "publication": "blocked"
+      }
     },
     {
       "key": "dz-atracao-011",
@@ -377,7 +517,21 @@
       "status": "provisional",
       "import_state": "private_draft_readback",
       "publication_state": "unpublished",
-      "asset_state": "no_assets"
+      "asset_state": "no_assets",
+      "research_v95": {
+        "date": "2026-12-03",
+        "mode": "individual_code_query",
+        "product_page_leads": [
+          "https://www.espacodasdivas.com.br/produtod-z/esmalte-magnetico-colecao-atracao-12ml-sem-tpo-d-amp-z",
+          "https://www.vmbeleza.com.br/unhas/esmalte-gel-uv-led/esmalte-gel-d-amp-z1029-olho-de-gato-uv-amp-led-c-ima-magnetico-cartela-bx-c12",
+          "https://dznails.com.br/links/"
+        ],
+        "identity_note": "Consulta individual D&Z Atração 011 12ml: anúncio unitário confirma opção de código, catálogo/kit confirma linha; não comprovados frasco em posse da Luence, par isolado correspondente ou direitos comerciais.",
+        "rights": "not_verified",
+        "bottle_asset": null,
+        "nail_asset": null,
+        "publication": "blocked"
+      }
     },
     {
       "key": "dz-atracao-012",
@@ -397,7 +551,21 @@
       "status": "provisional",
       "import_state": "private_draft_readback",
       "publication_state": "unpublished",
-      "asset_state": "no_assets"
+      "asset_state": "no_assets",
+      "research_v95": {
+        "date": "2026-12-03",
+        "mode": "individual_code_query",
+        "product_page_leads": [
+          "https://www.espacodasdivas.com.br/produtod-z/esmalte-magnetico-colecao-atracao-12ml-sem-tpo-d-amp-z",
+          "https://www.vmbeleza.com.br/unhas/esmalte-gel-uv-led/esmalte-gel-d-amp-z1029-olho-de-gato-uv-amp-led-c-ima-magnetico-cartela-bx-c12",
+          "https://dznails.com.br/links/"
+        ],
+        "identity_note": "Consulta individual D&Z Atração 012 12ml: anúncio unitário confirma opção de código, catálogo/kit confirma linha; não comprovados frasco em posse da Luence, par isolado correspondente ou direitos comerciais.",
+        "rights": "not_verified",
+        "bottle_asset": null,
+        "nail_asset": null,
+        "publication": "blocked"
+      }
     },
     {
       "key": "shelf-l1-01",
@@ -416,7 +584,19 @@
       "status": "provisional",
       "import_state": "private_draft_readback",
       "publication_state": "unpublished",
-      "asset_state": "no_assets"
+      "asset_state": "no_assets",
+      "research_v95": {
+        "date": "2026-12-03",
+        "mode": "brand_lead_only",
+        "product_page_leads": [
+          "https://atacadonail.com.br/collections/esmalte-em-gel-zem"
+        ],
+        "identity_note": "Marca possui várias linhas; código/coleção e volume não legíveis. Solicitar close-up do frasco individual na posição indicada.",
+        "rights": "not_verified",
+        "bottle_asset": null,
+        "nail_asset": null,
+        "publication": "blocked"
+      }
     },
     {
       "key": "shelf-l1-02",
@@ -435,7 +615,19 @@
       "status": "provisional",
       "import_state": "private_draft_readback",
       "publication_state": "unpublished",
-      "asset_state": "no_assets"
+      "asset_state": "no_assets",
+      "research_v95": {
+        "date": "2026-12-03",
+        "mode": "brand_lead_only",
+        "product_page_leads": [
+          "https://dafuatacado.com.br/collections/esmaltes-em-gel"
+        ],
+        "identity_note": "Sem código/linha legível: não há SKU exato para pesquisar. Solicitar foto individual do rótulo frontal, código e volume na posição indicada.",
+        "rights": "not_verified",
+        "bottle_asset": null,
+        "nail_asset": null,
+        "publication": "blocked"
+      }
     },
     {
       "key": "shelf-l1-03",
@@ -454,7 +646,19 @@
       "status": "provisional",
       "import_state": "private_draft_readback",
       "publication_state": "unpublished",
-      "asset_state": "no_assets"
+      "asset_state": "no_assets",
+      "research_v95": {
+        "date": "2026-12-03",
+        "mode": "brand_lead_only",
+        "product_page_leads": [
+          "https://atacadonail.com.br/collections/esmalte-em-gel-zem"
+        ],
+        "identity_note": "Marca possui várias linhas; código/coleção e volume não legíveis. Solicitar close-up do frasco individual na posição indicada.",
+        "rights": "not_verified",
+        "bottle_asset": null,
+        "nail_asset": null,
+        "publication": "blocked"
+      }
     },
     {
       "key": "shelf-l1-04",
@@ -473,7 +677,19 @@
       "status": "provisional",
       "import_state": "private_draft_readback",
       "publication_state": "unpublished",
-      "asset_state": "no_assets"
+      "asset_state": "no_assets",
+      "research_v95": {
+        "date": "2026-12-03",
+        "mode": "brand_lead_only",
+        "product_page_leads": [
+          "https://atacadonail.com.br/collections/esmalte-em-gel-zem"
+        ],
+        "identity_note": "Marca possui várias linhas; código/coleção e volume não legíveis. Solicitar close-up do frasco individual na posição indicada.",
+        "rights": "not_verified",
+        "bottle_asset": null,
+        "nail_asset": null,
+        "publication": "blocked"
+      }
     },
     {
       "key": "shelf-l2-01",
@@ -492,7 +708,19 @@
       "status": "provisional",
       "import_state": "private_draft_readback",
       "publication_state": "unpublished",
-      "asset_state": "no_assets"
+      "asset_state": "no_assets",
+      "research_v95": {
+        "date": "2026-12-03",
+        "mode": "brand_lead_only",
+        "product_page_leads": [
+          "https://atacadonail.com.br/collections/esmalte-em-gel-zem"
+        ],
+        "identity_note": "Marca possui várias linhas; código/coleção e volume não legíveis. Solicitar close-up do frasco individual na posição indicada.",
+        "rights": "not_verified",
+        "bottle_asset": null,
+        "nail_asset": null,
+        "publication": "blocked"
+      }
     },
     {
       "key": "shelf-l2-02",
@@ -511,7 +739,19 @@
       "status": "provisional",
       "import_state": "private_draft_readback",
       "publication_state": "unpublished",
-      "asset_state": "no_assets"
+      "asset_state": "no_assets",
+      "research_v95": {
+        "date": "2026-12-03",
+        "mode": "brand_lead_only",
+        "product_page_leads": [
+          "https://atacadonail.com.br/collections/esmalte-em-gel-zem"
+        ],
+        "identity_note": "Marca possui várias linhas; código/coleção e volume não legíveis. Solicitar close-up do frasco individual na posição indicada.",
+        "rights": "not_verified",
+        "bottle_asset": null,
+        "nail_asset": null,
+        "publication": "blocked"
+      }
     },
     {
       "key": "shelf-l2-03",
@@ -530,7 +770,19 @@
       "status": "provisional",
       "import_state": "private_draft_readback",
       "publication_state": "unpublished",
-      "asset_state": "no_assets"
+      "asset_state": "no_assets",
+      "research_v95": {
+        "date": "2026-12-03",
+        "mode": "brand_lead_only",
+        "product_page_leads": [
+          "https://atacadonail.com.br/collections/esmalte-em-gel-zem"
+        ],
+        "identity_note": "Marca possui várias linhas; código/coleção e volume não legíveis. Solicitar close-up do frasco individual na posição indicada.",
+        "rights": "not_verified",
+        "bottle_asset": null,
+        "nail_asset": null,
+        "publication": "blocked"
+      }
     },
     {
       "key": "shelf-l2-04",
@@ -549,7 +801,19 @@
       "status": "provisional",
       "import_state": "private_draft_readback",
       "publication_state": "unpublished",
-      "asset_state": "no_assets"
+      "asset_state": "no_assets",
+      "research_v95": {
+        "date": "2026-12-03",
+        "mode": "brand_lead_only",
+        "product_page_leads": [
+          "https://atacadonail.com.br/collections/esmalte-em-gel-zem"
+        ],
+        "identity_note": "Marca possui várias linhas; código/coleção e volume não legíveis. Solicitar close-up do frasco individual na posição indicada.",
+        "rights": "not_verified",
+        "bottle_asset": null,
+        "nail_asset": null,
+        "publication": "blocked"
+      }
     },
     {
       "key": "shelf-r2-03",
@@ -568,7 +832,19 @@
       "status": "provisional",
       "import_state": "private_draft_readback",
       "publication_state": "unpublished",
-      "asset_state": "no_assets"
+      "asset_state": "no_assets",
+      "research_v95": {
+        "date": "2026-12-03",
+        "mode": "brand_lead_only",
+        "product_page_leads": [
+          "https://dafuatacado.com.br/collections/esmaltes-em-gel"
+        ],
+        "identity_note": "Sem código/linha legível: não há SKU exato para pesquisar. Solicitar foto individual do rótulo frontal, código e volume na posição indicada.",
+        "rights": "not_verified",
+        "bottle_asset": null,
+        "nail_asset": null,
+        "publication": "blocked"
+      }
     },
     {
       "key": "shelf-r2-04",
@@ -587,7 +863,19 @@
       "status": "provisional",
       "import_state": "private_draft_readback",
       "publication_state": "unpublished",
-      "asset_state": "no_assets"
+      "asset_state": "no_assets",
+      "research_v95": {
+        "date": "2026-12-03",
+        "mode": "brand_lead_only",
+        "product_page_leads": [
+          "https://atacadonail.com.br/collections/esmalte-em-gel-zem"
+        ],
+        "identity_note": "Marca possui várias linhas; código/coleção e volume não legíveis. Solicitar close-up do frasco individual na posição indicada.",
+        "rights": "not_verified",
+        "bottle_asset": null,
+        "nail_asset": null,
+        "publication": "blocked"
+      }
     },
     {
       "key": "shelf-r2-05",
@@ -606,7 +894,19 @@
       "status": "provisional",
       "import_state": "private_draft_readback",
       "publication_state": "unpublished",
-      "asset_state": "no_assets"
+      "asset_state": "no_assets",
+      "research_v95": {
+        "date": "2026-12-03",
+        "mode": "brand_lead_only",
+        "product_page_leads": [
+          "https://atacadonail.com.br/collections/esmalte-em-gel-zem"
+        ],
+        "identity_note": "Marca possui várias linhas; código/coleção e volume não legíveis. Solicitar close-up do frasco individual na posição indicada.",
+        "rights": "not_verified",
+        "bottle_asset": null,
+        "nail_asset": null,
+        "publication": "blocked"
+      }
     },
     {
       "key": "shelf-l3-01",
@@ -625,7 +925,21 @@
       "status": "provisional",
       "import_state": "private_draft_readback",
       "publication_state": "unpublished",
-      "asset_state": "no_assets"
+      "asset_state": "no_assets",
+      "research_v95": {
+        "date": "2026-12-03",
+        "mode": "individual_code_query",
+        "product_page_leads": [
+          "https://reallove.com.br/collections/esmaltes/products/esmalte-em-gel-10ml-olho-de-gato-real-love",
+          "https://reallove.com.br/collections/produtos-em-promocao/products/esmalte-em-gel-refletivo-glitter-olho-de-gato-real-love",
+          "https://uberlash.com.br/produtos/esmalte-em-gel-olho-de-gato-01-real-love/"
+        ],
+        "identity_note": "Código encontrado em linha magnética e existem variantes refletivas; não confirmado qual variante física. Necessário rótulo/volume e autorização de ambas as fotos.",
+        "rights": "not_verified",
+        "bottle_asset": null,
+        "nail_asset": null,
+        "publication": "blocked"
+      }
     },
     {
       "key": "shelf-l3-02",
@@ -644,7 +958,20 @@
       "status": "provisional",
       "import_state": "private_draft_readback",
       "publication_state": "unpublished",
-      "asset_state": "no_assets"
+      "asset_state": "no_assets",
+      "research_v95": {
+        "date": "2026-12-03",
+        "mode": "individual_code_query",
+        "product_page_leads": [
+          "https://shopdasunhas.com.br/loja/esmaltes/magneticos/esmalte-em-gel-magnetico-cats-eye-gel-15ml-bella-rosa/",
+          "https://shopdasunhas.com.br/loja/esmaltes/em-gel/esmalte-em-gel-cat-eye-18ml-bella-rosa/"
+        ],
+        "identity_note": "Pesquisa por código 037 e Cat's Eye: linhas de 15/18ml e outras variantes encontradas, nenhum par isolado com identidade e licença confirmadas.",
+        "rights": "not_verified",
+        "bottle_asset": null,
+        "nail_asset": null,
+        "publication": "blocked"
+      }
     },
     {
       "key": "shelf-l3-03",
@@ -663,7 +990,21 @@
       "status": "provisional",
       "import_state": "private_draft_readback",
       "publication_state": "unpublished",
-      "asset_state": "no_assets"
+      "asset_state": "no_assets",
+      "research_v95": {
+        "date": "2026-12-03",
+        "mode": "individual_code_query",
+        "product_page_leads": [
+          "https://reallove.com.br/collections/esmaltes/products/esmalte-em-gel-10ml-olho-de-gato-real-love",
+          "https://reallove.com.br/collections/produtos-em-promocao/products/esmalte-em-gel-refletivo-glitter-olho-de-gato-real-love",
+          "https://uberlash.com.br/produtos/esmalte-em-gel-olho-de-gato-03-real-love/"
+        ],
+        "identity_note": "Código encontrado em linha magnética e existem variantes refletivas; não confirmado qual variante física. Necessário rótulo/volume e autorização de ambas as fotos.",
+        "rights": "not_verified",
+        "bottle_asset": null,
+        "nail_asset": null,
+        "publication": "blocked"
+      }
     },
     {
       "key": "shelf-l3-04",
@@ -682,7 +1023,21 @@
       "status": "provisional",
       "import_state": "private_draft_readback",
       "publication_state": "unpublished",
-      "asset_state": "no_assets"
+      "asset_state": "no_assets",
+      "research_v95": {
+        "date": "2026-12-03",
+        "mode": "individual_code_query",
+        "product_page_leads": [
+          "https://reallove.com.br/collections/esmaltes/products/esmalte-em-gel-10ml-olho-de-gato-real-love",
+          "https://reallove.com.br/collections/produtos-em-promocao/products/esmalte-em-gel-refletivo-glitter-olho-de-gato-real-love",
+          "https://uberlash.com.br/produtos/esmalte-em-gel-olho-de-gato-02-real-love/"
+        ],
+        "identity_note": "Código encontrado em linha magnética e existem variantes refletivas; não confirmado qual variante física. Necessário rótulo/volume e autorização de ambas as fotos.",
+        "rights": "not_verified",
+        "bottle_asset": null,
+        "nail_asset": null,
+        "publication": "blocked"
+      }
     },
     {
       "key": "shelf-l3-05",
@@ -701,7 +1056,20 @@
       "status": "provisional",
       "import_state": "private_draft_readback",
       "publication_state": "unpublished",
-      "asset_state": "no_assets"
+      "asset_state": "no_assets",
+      "research_v95": {
+        "date": "2026-12-03",
+        "mode": "individual_code_query",
+        "product_page_leads": [
+          "https://shopdasunhas.com.br/loja/esmaltes/magneticos/esmalte-em-gel-magnetico-cats-eye-gel-15ml-bella-rosa/",
+          "https://shopdasunhas.com.br/loja/esmaltes/em-gel/esmalte-em-gel-cat-eye-18ml-bella-rosa/"
+        ],
+        "identity_note": "Pesquisa por código 023 e Cat's Eye: linhas de 15/18ml e outras variantes encontradas, nenhum par isolado com identidade e licença confirmadas.",
+        "rights": "not_verified",
+        "bottle_asset": null,
+        "nail_asset": null,
+        "publication": "blocked"
+      }
     },
     {
       "key": "shelf-r3-04",
@@ -720,7 +1088,20 @@
       "status": "provisional",
       "import_state": "private_draft_readback",
       "publication_state": "unpublished",
-      "asset_state": "no_assets"
+      "asset_state": "no_assets",
+      "research_v95": {
+        "date": "2026-12-03",
+        "mode": "brand_lead_only",
+        "product_page_leads": [
+          "https://reallove.com.br/collections/esmaltes/products/esmalte-em-gel-10ml-olho-de-gato-real-love",
+          "https://reallove.com.br/collections/produtos-em-promocao/products/esmalte-em-gel-refletivo-glitter-olho-de-gato-real-love"
+        ],
+        "identity_note": "Sem código/linha legível: não há SKU exato para pesquisar. Solicitar foto individual do rótulo frontal, código e volume na posição indicada.",
+        "rights": "not_verified",
+        "bottle_asset": null,
+        "nail_asset": null,
+        "publication": "blocked"
+      }
     },
     {
       "key": "shelf-r3-05",
@@ -739,7 +1120,20 @@
       "status": "provisional",
       "import_state": "private_draft_readback",
       "publication_state": "unpublished",
-      "asset_state": "no_assets"
+      "asset_state": "no_assets",
+      "research_v95": {
+        "date": "2026-12-03",
+        "mode": "brand_lead_only",
+        "product_page_leads": [
+          "https://reallove.com.br/collections/esmaltes/products/esmalte-em-gel-10ml-olho-de-gato-real-love",
+          "https://reallove.com.br/collections/produtos-em-promocao/products/esmalte-em-gel-refletivo-glitter-olho-de-gato-real-love"
+        ],
+        "identity_note": "Sem código/linha legível: não há SKU exato para pesquisar. Solicitar foto individual do rótulo frontal, código e volume na posição indicada.",
+        "rights": "not_verified",
+        "bottle_asset": null,
+        "nail_asset": null,
+        "publication": "blocked"
+      }
     },
     {
       "key": "shelf-r3-06",
@@ -758,7 +1152,20 @@
       "status": "provisional",
       "import_state": "private_draft_readback",
       "publication_state": "unpublished",
-      "asset_state": "no_assets"
+      "asset_state": "no_assets",
+      "research_v95": {
+        "date": "2026-12-03",
+        "mode": "brand_lead_only",
+        "product_page_leads": [
+          "https://reallove.com.br/collections/esmaltes/products/esmalte-em-gel-10ml-olho-de-gato-real-love",
+          "https://reallove.com.br/collections/produtos-em-promocao/products/esmalte-em-gel-refletivo-glitter-olho-de-gato-real-love"
+        ],
+        "identity_note": "Sem código/linha legível: não há SKU exato para pesquisar. Solicitar foto individual do rótulo frontal, código e volume na posição indicada.",
+        "rights": "not_verified",
+        "bottle_asset": null,
+        "nail_asset": null,
+        "publication": "blocked"
+      }
     },
     {
       "key": "shelf-l4-01",
@@ -777,7 +1184,19 @@
       "status": "provisional",
       "import_state": "private_draft_readback",
       "publication_state": "unpublished",
-      "asset_state": "no_assets"
+      "asset_state": "no_assets",
+      "research_v95": {
+        "date": "2026-12-03",
+        "mode": "individual_code_query",
+        "product_page_leads": [
+          "https://dafuatacado.com.br/collections/esmaltes-em-gel"
+        ],
+        "identity_note": "Código pesquisado; várias linhas e volumes reutilizam a numeração. Necessário confirmar linha, SKU e rótulo exatos antes de aceitar foto.",
+        "rights": "not_verified",
+        "bottle_asset": null,
+        "nail_asset": null,
+        "publication": "blocked"
+      }
     },
     {
       "key": "shelf-l4-02",
@@ -796,7 +1215,19 @@
       "status": "provisional",
       "import_state": "private_draft_readback",
       "publication_state": "unpublished",
-      "asset_state": "no_assets"
+      "asset_state": "no_assets",
+      "research_v95": {
+        "date": "2026-12-03",
+        "mode": "brand_lead_only",
+        "product_page_leads": [
+          "https://atacadonail.com.br/collections/esmalte-em-gel-zem"
+        ],
+        "identity_note": "Marca possui várias linhas; código/coleção e volume não legíveis. Solicitar close-up do frasco individual na posição indicada.",
+        "rights": "not_verified",
+        "bottle_asset": null,
+        "nail_asset": null,
+        "publication": "blocked"
+      }
     },
     {
       "key": "shelf-l4-03",
@@ -815,7 +1246,19 @@
       "status": "provisional",
       "import_state": "private_draft_readback",
       "publication_state": "unpublished",
-      "asset_state": "no_assets"
+      "asset_state": "no_assets",
+      "research_v95": {
+        "date": "2026-12-03",
+        "mode": "brand_lead_only",
+        "product_page_leads": [
+          "https://atacadonail.com.br/collections/esmalte-em-gel-zem"
+        ],
+        "identity_note": "Marca possui várias linhas; código/coleção e volume não legíveis. Solicitar close-up do frasco individual na posição indicada.",
+        "rights": "not_verified",
+        "bottle_asset": null,
+        "nail_asset": null,
+        "publication": "blocked"
+      }
     },
     {
       "key": "shelf-l4-04",
@@ -834,7 +1277,20 @@
       "status": "blocked",
       "import_state": "private_draft_readback",
       "publication_state": "unpublished",
-      "asset_state": "no_assets"
+      "asset_state": "no_assets",
+      "research_v95": {
+        "date": "2026-12-03",
+        "mode": "brand_lead_only",
+        "product_page_leads": [
+          "https://reallove.com.br/collections/esmaltes/products/esmalte-em-gel-10ml-olho-de-gato-real-love",
+          "https://reallove.com.br/collections/produtos-em-promocao/products/esmalte-em-gel-refletivo-glitter-olho-de-gato-real-love"
+        ],
+        "identity_note": "Sem código/linha legível: não há SKU exato para pesquisar. Solicitar foto individual do rótulo frontal, código e volume na posição indicada.",
+        "rights": "not_verified",
+        "bottle_asset": null,
+        "nail_asset": null,
+        "publication": "blocked"
+      }
     },
     {
       "key": "shelf-l4-05",
@@ -853,7 +1309,19 @@
       "status": "provisional",
       "import_state": "private_draft_readback",
       "publication_state": "unpublished",
-      "asset_state": "no_assets"
+      "asset_state": "no_assets",
+      "research_v95": {
+        "date": "2026-12-03",
+        "mode": "brand_lead_only",
+        "product_page_leads": [
+          "https://atacadonail.com.br/collections/esmalte-em-gel-zem"
+        ],
+        "identity_note": "Marca possui várias linhas; código/coleção e volume não legíveis. Solicitar close-up do frasco individual na posição indicada.",
+        "rights": "not_verified",
+        "bottle_asset": null,
+        "nail_asset": null,
+        "publication": "blocked"
+      }
     },
     {
       "key": "shelf-l4-06",
@@ -872,7 +1340,19 @@
       "status": "provisional",
       "import_state": "private_draft_readback",
       "publication_state": "unpublished",
-      "asset_state": "no_assets"
+      "asset_state": "no_assets",
+      "research_v95": {
+        "date": "2026-12-03",
+        "mode": "brand_lead_only",
+        "product_page_leads": [
+          "https://atacadonail.com.br/collections/esmalte-em-gel-zem"
+        ],
+        "identity_note": "Marca possui várias linhas; código/coleção e volume não legíveis. Solicitar close-up do frasco individual na posição indicada.",
+        "rights": "not_verified",
+        "bottle_asset": null,
+        "nail_asset": null,
+        "publication": "blocked"
+      }
     },
     {
       "key": "shelf-r4-05",
@@ -891,7 +1371,19 @@
       "status": "provisional",
       "import_state": "private_draft_readback",
       "publication_state": "unpublished",
-      "asset_state": "no_assets"
+      "asset_state": "no_assets",
+      "research_v95": {
+        "date": "2026-12-03",
+        "mode": "brand_lead_only",
+        "product_page_leads": [
+          "https://atacadonail.com.br/collections/esmalte-em-gel-zem"
+        ],
+        "identity_note": "Marca possui várias linhas; código/coleção e volume não legíveis. Solicitar close-up do frasco individual na posição indicada.",
+        "rights": "not_verified",
+        "bottle_asset": null,
+        "nail_asset": null,
+        "publication": "blocked"
+      }
     },
     {
       "key": "shelf-r4-06",
@@ -908,7 +1400,17 @@
       "status": "provisional",
       "import_state": "private_draft_readback",
       "publication_state": "unpublished",
-      "asset_state": "no_assets"
+      "asset_state": "no_assets",
+      "research_v95": {
+        "date": "2026-12-03",
+        "mode": "unidentifiable",
+        "product_page_leads": [],
+        "identity_note": "Marca ou código insuficiente; excluir se auxiliar, confirmar rótulo e uso antes de pesquisar.",
+        "rights": "not_verified",
+        "bottle_asset": null,
+        "nail_asset": null,
+        "publication": "blocked"
+      }
     },
     {
       "key": "shelf-r4-07",
@@ -927,7 +1429,19 @@
       "status": "blocked",
       "import_state": "private_draft_readback",
       "publication_state": "unpublished",
-      "asset_state": "no_assets"
+      "asset_state": "no_assets",
+      "research_v95": {
+        "date": "2026-12-03",
+        "mode": "brand_lead_only",
+        "product_page_leads": [
+          "https://dafuatacado.com.br/collections/esmaltes-em-gel"
+        ],
+        "identity_note": "Sem código/linha legível: não há SKU exato para pesquisar. Solicitar foto individual do rótulo frontal, código e volume na posição indicada.",
+        "rights": "not_verified",
+        "bottle_asset": null,
+        "nail_asset": null,
+        "publication": "blocked"
+      }
     },
     {
       "key": "shelf-r4-08",
@@ -944,7 +1458,17 @@
       "status": "blocked",
       "import_state": "private_draft_readback",
       "publication_state": "unpublished",
-      "asset_state": "no_assets"
+      "asset_state": "no_assets",
+      "research_v95": {
+        "date": "2026-12-03",
+        "mode": "unidentifiable",
+        "product_page_leads": [],
+        "identity_note": "Marca ou código insuficiente; excluir se auxiliar, confirmar rótulo e uso antes de pesquisar.",
+        "rights": "not_verified",
+        "bottle_asset": null,
+        "nail_asset": null,
+        "publication": "blocked"
+      }
     },
     {
       "key": "shelf-l5-01",
@@ -963,7 +1487,20 @@
       "status": "provisional",
       "import_state": "private_draft_readback",
       "publication_state": "unpublished",
-      "asset_state": "no_assets"
+      "asset_state": "no_assets",
+      "research_v95": {
+        "date": "2026-12-03",
+        "mode": "individual_code_query",
+        "product_page_leads": [
+          "https://dafuatacado.com.br/collections/esmaltes-em-gel",
+          "https://dellalunacosmeticos.pedidook.com.br/produtos/todos?categoria=ESMALTE+EM+GEL&marca=DAFU&ordenar=Maior+pre%C3%A7o&order=Nome&page=9"
+        ],
+        "identity_note": "Código pesquisado; várias linhas e volumes reutilizam a numeração. Necessário confirmar linha, SKU e rótulo exatos antes de aceitar foto.",
+        "rights": "not_verified",
+        "bottle_asset": null,
+        "nail_asset": null,
+        "publication": "blocked"
+      }
     },
     {
       "key": "shelf-l5-02",
@@ -980,7 +1517,17 @@
       "status": "provisional",
       "import_state": "private_draft_readback",
       "publication_state": "unpublished",
-      "asset_state": "no_assets"
+      "asset_state": "no_assets",
+      "research_v95": {
+        "date": "2026-12-03",
+        "mode": "unidentifiable",
+        "product_page_leads": [],
+        "identity_note": "Marca ou código insuficiente; excluir se auxiliar, confirmar rótulo e uso antes de pesquisar.",
+        "rights": "not_verified",
+        "bottle_asset": null,
+        "nail_asset": null,
+        "publication": "blocked"
+      }
     },
     {
       "key": "shelf-l5-03",
@@ -999,7 +1546,19 @@
       "status": "provisional",
       "import_state": "private_draft_readback",
       "publication_state": "unpublished",
-      "asset_state": "no_assets"
+      "asset_state": "no_assets",
+      "research_v95": {
+        "date": "2026-12-03",
+        "mode": "brand_lead_only",
+        "product_page_leads": [
+          "https://atacadonail.com.br/collections/esmalte-em-gel-zem"
+        ],
+        "identity_note": "Marca possui várias linhas; código/coleção e volume não legíveis. Solicitar close-up do frasco individual na posição indicada.",
+        "rights": "not_verified",
+        "bottle_asset": null,
+        "nail_asset": null,
+        "publication": "blocked"
+      }
     },
     {
       "key": "shelf-l5-04",
@@ -1018,7 +1577,19 @@
       "status": "provisional",
       "import_state": "private_draft_readback",
       "publication_state": "unpublished",
-      "asset_state": "no_assets"
+      "asset_state": "no_assets",
+      "research_v95": {
+        "date": "2026-12-03",
+        "mode": "brand_lead_only",
+        "product_page_leads": [
+          "https://atacadonail.com.br/collections/esmalte-em-gel-zem"
+        ],
+        "identity_note": "Marca possui várias linhas; código/coleção e volume não legíveis. Solicitar close-up do frasco individual na posição indicada.",
+        "rights": "not_verified",
+        "bottle_asset": null,
+        "nail_asset": null,
+        "publication": "blocked"
+      }
     },
     {
       "key": "shelf-l5-05",
@@ -1037,7 +1608,19 @@
       "status": "provisional",
       "import_state": "private_draft_readback",
       "publication_state": "unpublished",
-      "asset_state": "no_assets"
+      "asset_state": "no_assets",
+      "research_v95": {
+        "date": "2026-12-03",
+        "mode": "brand_lead_only",
+        "product_page_leads": [
+          "https://atacadonail.com.br/collections/esmalte-em-gel-zem"
+        ],
+        "identity_note": "Marca possui várias linhas; código/coleção e volume não legíveis. Solicitar close-up do frasco individual na posição indicada.",
+        "rights": "not_verified",
+        "bottle_asset": null,
+        "nail_asset": null,
+        "publication": "blocked"
+      }
     },
     {
       "key": "shelf-l5-06",
@@ -1056,7 +1639,21 @@
       "status": "provisional",
       "import_state": "private_draft_readback",
       "publication_state": "unpublished",
-      "asset_state": "no_assets"
+      "asset_state": "no_assets",
+      "research_v95": {
+        "date": "2026-12-03",
+        "mode": "individual_code_query",
+        "product_page_leads": [
+          "https://dafuatacado.com.br/collections/esmaltes-em-gel",
+          "https://www.millay.com.br/esmalte-em-gel-dafu-coleo-glamour-cor-23",
+          "https://dellalunacosmeticos.pedidook.com.br/produtos/todos?categoria=ESMALTE+EM+GEL&marca=Dafu&ordenar=Nome"
+        ],
+        "identity_note": "Código pesquisado; várias linhas e volumes reutilizam a numeração. Necessário confirmar linha, SKU e rótulo exatos antes de aceitar foto.",
+        "rights": "not_verified",
+        "bottle_asset": null,
+        "nail_asset": null,
+        "publication": "blocked"
+      }
     },
     {
       "key": "shelf-r5-05",
@@ -1075,7 +1672,19 @@
       "status": "provisional",
       "import_state": "private_draft_readback",
       "publication_state": "unpublished",
-      "asset_state": "no_assets"
+      "asset_state": "no_assets",
+      "research_v95": {
+        "date": "2026-12-03",
+        "mode": "brand_lead_only",
+        "product_page_leads": [
+          "https://dafuatacado.com.br/collections/esmaltes-em-gel"
+        ],
+        "identity_note": "Sem código/linha legível: não há SKU exato para pesquisar. Solicitar foto individual do rótulo frontal, código e volume na posição indicada.",
+        "rights": "not_verified",
+        "bottle_asset": null,
+        "nail_asset": null,
+        "publication": "blocked"
+      }
     },
     {
       "key": "shelf-r5-06",
@@ -1094,7 +1703,19 @@
       "status": "provisional",
       "import_state": "private_draft_readback",
       "publication_state": "unpublished",
-      "asset_state": "no_assets"
+      "asset_state": "no_assets",
+      "research_v95": {
+        "date": "2026-12-03",
+        "mode": "brand_lead_only",
+        "product_page_leads": [
+          "https://dafuatacado.com.br/collections/esmaltes-em-gel"
+        ],
+        "identity_note": "Sem código/linha legível: não há SKU exato para pesquisar. Solicitar foto individual do rótulo frontal, código e volume na posição indicada.",
+        "rights": "not_verified",
+        "bottle_asset": null,
+        "nail_asset": null,
+        "publication": "blocked"
+      }
     },
     {
       "key": "shelf-r5-07",
@@ -1111,7 +1732,17 @@
       "status": "blocked",
       "import_state": "private_draft_readback",
       "publication_state": "unpublished",
-      "asset_state": "no_assets"
+      "asset_state": "no_assets",
+      "research_v95": {
+        "date": "2026-12-03",
+        "mode": "unidentifiable",
+        "product_page_leads": [],
+        "identity_note": "Marca ou código insuficiente; excluir se auxiliar, confirmar rótulo e uso antes de pesquisar.",
+        "rights": "not_verified",
+        "bottle_asset": null,
+        "nail_asset": null,
+        "publication": "blocked"
+      }
     },
     {
       "key": "shelf-r5-08",
@@ -1128,7 +1759,17 @@
       "status": "blocked",
       "import_state": "private_draft_readback",
       "publication_state": "unpublished",
-      "asset_state": "no_assets"
+      "asset_state": "no_assets",
+      "research_v95": {
+        "date": "2026-12-03",
+        "mode": "unidentifiable",
+        "product_page_leads": [],
+        "identity_note": "Marca ou código insuficiente; excluir se auxiliar, confirmar rótulo e uso antes de pesquisar.",
+        "rights": "not_verified",
+        "bottle_asset": null,
+        "nail_asset": null,
+        "publication": "blocked"
+      }
     }
   ],
   "excluded": "Topo das prateleiras: bases, primer ácido, desidratador, top coats; potes e produtos de finalidade indeterminada não são cores públicas. Sobreposição L/R reconciliada visualmente; amostras do leque não deduplicadas por RGB.",
@@ -1161,5 +1802,19 @@
       "published": 0
     },
     "note": "Existing candidate keys and statuses match database readback; no new import or image upload."
+  },
+  "v95": {
+    "drive_reconciled": {
+      "files": 31,
+      "png": 27,
+      "jpeg": 4,
+      "missing_or_different": 0
+    },
+    "research": {
+      "individual_code_queries": 20,
+      "verified_pairs": 0,
+      "licensed_assets": 0
+    },
+    "note": "Links são pistas, não licenças nem confirmação de identidade. Não publicar imagens da pasta."
   }
 }
