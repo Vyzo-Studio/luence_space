@@ -1,0 +1,167 @@
+{
+  "works": [
+    {
+      "id": "francesinha-dourada",
+      "image": "luence-portfolio-01-french-gold.webp",
+      "alt": "Francesinha branca com brilho dourado",
+      "title": "Francesinha Dourada",
+      "caption": "Delicada • Iluminada",
+      "categories": [
+        "francesinhas",
+        "metalizadas"
+      ],
+      "description": "",
+      "featured": true,
+      "visible": true,
+      "archived": false,
+      "order": 1,
+      "service": ""
+    },
+    {
+      "id": "branco-luminoso",
+      "image": "luence-portfolio-02-white-glow.webp",
+      "alt": "Unhas brancas com brilho delicado",
+      "title": "Branco Luminoso",
+      "caption": "Clássica • Clean",
+      "categories": [
+        "classicas"
+      ],
+      "description": "",
+      "featured": false,
+      "visible": true,
+      "archived": false,
+      "order": 2,
+      "service": ""
+    },
+    {
+      "id": "perola-champagne",
+      "image": "luence-portfolio-03-pearl-champagne.webp",
+      "alt": "Unhas peroladas em tom champagne",
+      "title": "Pérola Champagne",
+      "caption": "Metalizada • Elegante",
+      "categories": [
+        "metalizadas",
+        "classicas"
+      ],
+      "description": "",
+      "featured": false,
+      "visible": true,
+      "archived": false,
+      "order": 3,
+      "service": ""
+    },
+    {
+      "id": "taupe-classico",
+      "image": "luence-portfolio-04-taupe-classic.webp",
+      "alt": "Unhas em tom taupe com acabamento brilhante",
+      "title": "Taupe Clássico",
+      "caption": "Minimalista • Sofisticado",
+      "categories": [
+        "classicas"
+      ],
+      "description": "",
+      "featured": false,
+      "visible": true,
+      "archived": false,
+      "order": 4,
+      "service": ""
+    },
+    {
+      "id": "lilas-cromado",
+      "image": "luence-portfolio-05-lilac-chrome.webp",
+      "alt": "Unhas lilás com efeito cromado",
+      "title": "Lilás Cromado",
+      "caption": "Brilho • Efeito pérola",
+      "categories": [
+        "metalizadas"
+      ],
+      "description": "",
+      "featured": false,
+      "visible": true,
+      "archived": false,
+      "order": 5,
+      "service": ""
+    },
+    {
+      "id": "rosa-cristal",
+      "image": "luence-portfolio-06-soft-pink-glitter.webp",
+      "alt": "Unhas rosadas com brilho suave",
+      "title": "Rosa Cristal",
+      "caption": "Delicada • Brilho suave",
+      "categories": [
+        "classicas"
+      ],
+      "description": "",
+      "featured": false,
+      "visible": true,
+      "archived": false,
+      "order": 6,
+      "service": ""
+    },
+    {
+      "id": "nail-art-oceano",
+      "image": "luence-portfolio-07-sea-nail-art.webp",
+      "alt": "Nail art com elementos inspirados no oceano",
+      "title": "Nail Art Oceano",
+      "caption": "Decorada • Criativa",
+      "categories": [
+        "decoradas"
+      ],
+      "description": "",
+      "featured": false,
+      "visible": true,
+      "archived": false,
+      "order": 7,
+      "service": ""
+    },
+    {
+      "id": "rosa-classico",
+      "image": "luence-portfolio-08-soft-pink-clean.webp",
+      "alt": "Unhas rosa clássico com acabamento brilhante",
+      "title": "Rosa Clássico",
+      "caption": "Clean • Elegante",
+      "categories": [
+        "classicas"
+      ],
+      "description": "",
+      "featured": false,
+      "visible": true,
+      "archived": false,
+      "order": 8,
+      "service": ""
+    }
+  ],
+  "categories": [
+    {
+      "id": "francesinhas",
+      "name": "Francesinhas"
+    },
+    {
+      "id": "classicas",
+      "name": "Clássicas"
+    },
+    {
+      "id": "metalizadas",
+      "name": "Metalizadas"
+    },
+    {
+      "id": "decoradas",
+      "name": "Decoradas"
+    }
+  ],
+  "content": {
+    "hero_title": "Elegância em",
+    "hero_em": "cada detalhe.",
+    "hero_description": "Técnicas modernas, acabamento preciso e um atendimento cuidadoso para transformar cada escolha em uma experiência de beleza única.",
+    "hero_cta": "AGENDAR HORÁRIO",
+    "hero_secondary": "CONHECER PORTFÓLIO",
+    "about_title": "Beleza feita com",
+    "about_em": "intenção e cuidado.",
+    "about_1": "Na Luence Space, cada atendimento é pensado para unir cuidado, precisão e um resultado que converse com a personalidade de cada cliente.",
+    "about_2": "O foco está nos detalhes: preparação cuidadosa, técnica bem executada e um acabamento elegante para que você saia se sentindo ainda mais confiante.",
+    "footer": "Elegância, técnica e cuidado em cada detalhe.",
+    "portfolio_title": "Assinatura Luence,",
+    "portfolio_em": "em cada composição.",
+    "portfolio_description": "Uma curadoria de trabalhos que valorizam delicadeza, brilho, técnica e personalidade em diferentes estilos."
+  }
+}
