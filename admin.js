@@ -860,6 +860,8 @@ function renderBookings() {
 
                 ${expires}
 
+                <span>Referência: ${escapeHtml(booking.id)}</span>
+
                 ${payment}
 
                 <span class="booking-status">
@@ -1151,11 +1153,8 @@ async function loadStats() {
   }
 
   if (statReceived) {
-    statReceived.textContent =
-      formatCurrency(
-        data?.received_cents ||
-        0
-      );
+    const membershipReceived = await rpc('luence_membership_admin_receipts',{p_date:date});
+    statReceived.textContent = formatCurrency(Number(data?.received_cents||0)+Number(membershipReceived||0));
   }
 }
 

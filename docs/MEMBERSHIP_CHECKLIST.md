@@ -12,7 +12,9 @@
 - [x] Implementar tela de agendamento do cliente, escolha avulso/crédito e identificação no painel de agenda
 - [ ] Testar essas telas no navegador com usuários autenticados
 - [ ] Teste de concorrência real com duas sessões
-- [ ] Vínculo seguro de clientes antigos, cadastro offline, notificações, renovação, ciclos, cancelamento e estorno
+- [x] Cadastro offline, convite de uso único, vínculo histórico administrativo, renovação, cancelamento/arquivo e restauração (SQL + interface)
+- [ ] Notificações, ciclos recorrentes, estorno, reagendamento atômico e solicitação de cancelamento confirmado
+- [ ] Validar vínculo histórico, cancelamento com reserva ativa e renovação em navegador autenticado
 - [ ] Relatórios detalhados e aprovação de políticas comerciais
 - [ ] Integrar com Luence 2.0 sem sobrescrever alterações
 - [ ] QA dos 36 cenários completos e publicação verificada
