@@ -40,6 +40,7 @@ jobs:
           node tests/signature-visual.cjs
           node tests/signature-browser.cjs
           node tests/motion8-browser.cjs
+          node tests/calendar12-browser.cjs
           node tests/membership-browser.cjs
           if [ -f tests/admin3-browser.cjs ]; then node tests/admin3-browser.cjs; fi
       - uses: actions/upload-artifact@v4
