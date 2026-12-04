@@ -14,3 +14,5 @@ test('portal navigation and privacy safeguards',()=>{const html=fs.readFileSync(
 test('customer change requests and CRM use authorized RPCs',()=>{assert.match(js,/call\('change_request'/);assert.match(js,/call\('admin_decide_change'/);assert.match(js,/call\('admin_change_requests'/);assert.match(fs.readFileSync('membership-admin.html','utf8'),/id="crm-customers"/)});
 
 test('retired color selection preserves historical references',()=>{assert.doesNotMatch(js,/luence_color9_book_member|luence_color7_public/);assert.match(js,/b\.color_reference/);assert.doesNotMatch(fs.readFileSync('membership.html','utf8'),/name="color"|href="cores.html"/)});
+
+test('registration contact normalization matches Brazilian format and rejects invalid contacts',()=>{const fn=js.slice(js.indexOf('function normalizeContactPhone('),js.indexOf('function friendly('));const normalize=vm.runInNewContext(fn+'; normalizeContactPhone');assert.equal(normalize('(61) 99999-0000'),'+5561999990000');assert.equal(normalize('+55 61 99999-0000'),'+5561999990000');assert.throws(()=>normalize('abc'));assert.throws(()=>normalize('+1 9999999999'));assert.throws(()=>normalize('00 99999-0000'))});
