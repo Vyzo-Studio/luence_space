@@ -58,9 +58,10 @@ PARTIAL means only some assertions or read-only evidence available; it is not a 
 | QA-03 | Responsive calendar/admin | Existing Chromium fixture suite | PASS batch 01, no production validation |
 | QA-04 | Financial and credit atomicity | Isolated real RPC concurrency, exact-cent and retry tests | BLOCKED |
 | QA-05 | V11/V12 migrations | Isolated combined migration, rollback and real booking lifecycle | BLOCKED |
-| QA-06 | Privacy preferences | Local opt-out, reload, cache reset without session removal, 320px | Candidate implemented; CI pending at checkpoint |
+| QA-06 | Privacy preferences | Local opt-out, reload, cache reset without session removal, 320px | PASS on run 47273177911; local browser only |
 | QA-07 | LGPD and data inventory | Confirm purposes, controller contact, retention, legal basis, network inventory | NOT RUN |
 | QA-08 | Cross-browser/accessibility/performance | Chromium, Firefox, WebKit, keyboard, contrast, baseline metrics | PARTIAL |
 | QA-09 | Deployment | Verified release commit, passive smoke, no unresolved critical/high blockers | BLOCKED |
+| QA-10 | Portfolio after catalog retirement | Dedicated authorization grants, isolated role tests and real upload | Candidate code/SQL committed; isolated integration NOT RUN |
 
 Batch 01 evidence: https://github.com/Vyzo-Studio/luence_space/actions/runs/47272536800 (checks, browser, provider-readonly passed; mocks are not real E2E). No private account data, exploit detail, or credentials recorded here. Sensitive evidence belongs in restricted channels.
