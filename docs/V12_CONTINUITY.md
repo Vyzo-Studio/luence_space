@@ -14,3 +14,7 @@
 
 ## Lote 04 — integração SQL isolada
 - Fixture de serviço e duas identidades sintéticas somente dentro de transação com rollback. Chamadas reais RPC: cliente sem papel admin negado, dia de folga fechado, abertura 13–17 + bloqueio 14–15 produz quatro horários de 60min, reserva cruzando bloqueio rejeitada, reserva duplicada rejeitada, remoção protegendo hold, confirmação, fechamento rejeitado com reserva confirmada, cancelamento e remoção restauram dia fechado. Não é teste de concorrência simultânea nem de e-mail/OTP. Sem alteração persistente.
+
+## Lote 05 — correção de fixture e fallback digitado
+- CI 47267526149: checks/provider-readonly aprovados; logs PASS signature e motion nas oito larguras. Browser falhou no admin manual: fixture positiva só oferecia 10h/14h, mas teste existente exigia 08h. Ajustada fixture (08h/10h/14h) e mantido teste de criação; tratamento input/change para fallback de data digitada. Acrescentados testes browser do editor novo (criar, editar, remover com mock RPC explícito). CI novo necessário.
+- V11 gate SQL deve ser aplicado ANTES do candidato V12 (não reaplicar V11 depois, pois sobrescreve RPC de disponibilidade). Não revogar API de imagem compartilhada do portfólio. Candidato V12 continua sem aplicação permanente. Próxima ação: consultar QA e corrigir falhas, validar concorrência e backup/rollback, preparar migração versionada após gate; produção não verificada.
