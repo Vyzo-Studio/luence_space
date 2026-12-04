@@ -318,7 +318,7 @@ let bookingServices = [];
 let selectedBookingService = null;
 let selectedBookingDate = '';
 let selectedBookingTime = '';
-let unavailableSlots = new Set();
+let schedule12Days=new Map(),schedule12Data=null,publicCalendar=null;
 let bookingRequestInProgress = false;
 let pendingServiceId = '';
 
@@ -409,13 +409,7 @@ function addDaysToKey(dateKey, amount) {
   return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}-${String(date.getUTCDate()).padStart(2, '0')}`;
 }
 
-function isOpenScheduleDay(dateKey) {
-  const anchor = dateKeyToUtcDate(window.LUENCE_CONFIG?.scheduleAnchor || '2026-10-03');
-  const date = dateKeyToUtcDate(dateKey);
-  const diff = Math.round((date.getTime() - anchor.getTime()) / 86400000);
-
-  return Math.abs(diff % 2) === 0;
-}
+function isOpenScheduleDay(dateKey){return !!schedule12Days.get(dateKey)?.slots?.length}
 
 function getDayLabel(dateKey) {
   const date = dateKeyToUtcDate(dateKey);
@@ -435,27 +429,7 @@ function getDayLabel(dateKey) {
   };
 }
 
-function generateServiceSlots(service) {
-  if (!service) {
-    return [];
-  }
-
-  const start = 8 * 60;
-  const end = 18 * 60 - Number(service.duration_minutes || 0);
-  const slots = [];
-
-  for (let minutes = start; minutes <= end; minutes += 30) {
-    const hour = Math.floor(minutes / 60);
-    const minute = minutes % 60;
-
-    slots.push({
-      value: `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`,
-      minutes
-    });
-  }
-
-  return slots;
-}
+function generateServiceSlots(service,dateKey=selectedBookingDate){return service?(schedule12Days.get(dateKey)?.slots||[]).map(value=>({value,minutes:Number(value.slice(0,2))*60+Number(value.slice(3,5))})):[]}
 
 async function luenceRpc(functionName, payload = {}) {
   const config = window.LUENCE_CONFIG;
@@ -575,7 +549,7 @@ function updateBookingSubmitState() {
 }
 
 function isSlotUnavailable(dateKey, time) {
-  return unavailableSlots.has(`${dateKey}|${time}`);
+  return !schedule12Days.get(dateKey)?.slots.includes(time);
 }
 
 function isPastSlot(dateKey, slotMinutes) {
@@ -588,76 +562,13 @@ function isPastSlot(dateKey, slotMinutes) {
 }
 
 function hasAvailableSlot(dateKey) {
-  return generateServiceSlots(selectedBookingService).some(slot => (
+  return generateServiceSlots(selectedBookingService,dateKey).some(slot => (
     !isSlotUnavailable(dateKey, slot.value) &&
     !isPastSlot(dateKey, slot.minutes)
   ));
 }
 
-function renderBookingDays() {
-  if (!bookingDays) {
-    return;
-  }
-
-  if (!selectedBookingService) {
-    bookingDays.innerHTML =
-      '<div class="booking-empty-state">Escolha um serviço para ver os dias disponíveis.</div>';
-
-    return;
-  }
-
-  const today = getBusinessNowParts().date;
-  const buttons = [];
-  let offset = dayOffset;
-
-  while (buttons.length < 7 && offset <= 30) {
-    const dateKey = addDaysToKey(today, offset);
-
-    if (isOpenScheduleDay(dateKey)) {
-      const label = getDayLabel(dateKey);
-      const available = hasAvailableSlot(dateKey);
-      const selected = selectedBookingDate === dateKey;
-
-      buttons.push(`
-        <button
-          class="booking-day${selected ? ' is-selected' : ''}"
-          type="button"
-          data-date="${dateKey}"
-          aria-pressed="${selected ? 'true' : 'false'}"
-          ${available ? '' : 'disabled'}
-        >
-          <span class="booking-day-week">${label.weekday}</span>
-          <strong class="booking-day-number">${label.day}</strong>
-          <span class="booking-day-month">${label.month}</span>
-        </button>
-      `);
-    }
-
-    offset += 1;
-  }
-
-  document.getElementById('more-days').disabled=!availabilityReady;
-  bookingDays.innerHTML =
-    buttons.join('') ||
-    '<div class="booking-empty-state">Não há dias disponíveis neste período.</div>';
-
-  bookingDays
-    .querySelectorAll('.booking-day:not(:disabled)')
-    .forEach(button => {
-      button.addEventListener('click', () => {
-        selectedBookingDate =
-          button.dataset.date || '';
-
-        selectedBookingTime = '';
-
-        clearBookingMessage();
-        renderBookingDays();
-        renderBookingTimes();
-        updateBookingSummary();
-        updateBookingSubmitState();
-      });
-    });
-}
+function renderBookingDays(){if(!bookingDays)return;if(!selectedBookingService||!schedule12Data||!availabilityReady){bookingDays.replaceChildren();publicCalendar=null;bookingDays.textContent='Escolha um serviço para consultar a agenda.';return}const settings={today:schedule12Data.today,min:schedule12Data.today,max:schedule12Data.horizon,days:schedule12Data.days,selected:selectedBookingDate,onSelect:d=>{selectedBookingDate=d;selectedBookingTime='';clearBookingMessage();renderBookingTimes();updateBookingSummary();updateBookingSubmitState()}};if(!publicCalendar)publicCalendar=window.LuenceCalendar12.mount(bookingDays,settings);else publicCalendar.update(settings);document.getElementById('more-days').disabled=false}
 
 function renderBookingTimes() {
   if (!bookingTimes) {
@@ -728,10 +639,10 @@ function renderBookingTimes() {
 }
 
 async function loadBookingAvailability() {
-  const epoch=++availabilityEpoch, service=selectedBookingService;
+  const epoch=++availabilityEpoch, service=selectedBookingService;publicCalendar=null;
   availabilityReady=false;updateBookingSubmitState();document.getElementById('earliest-slot').disabled=true;document.getElementById('more-days').disabled=true;
   if (!selectedBookingService) {
-    unavailableSlots = new Set();
+    schedule12Days.clear();schedule12Data=null;publicCalendar=null;
     renderBookingDays();
     renderBookingTimes();
     return;
@@ -759,31 +670,21 @@ async function loadBookingAvailability() {
   try {
     const rows =
       await luenceRpc(
-        'luence_get_unavailable_slots',
+        'luence_schedule12_availability',
         {
           p_service_id:
             selectedBookingService.id,
 
-          p_start_date:
+          p_start:
             today,
 
-          p_end_date:
+          p_end:
             end
         }
       );
 
     if(epoch!==availabilityEpoch||selectedBookingService!==service)return;
-    if(!Array.isArray(rows))throw Error('Resposta de disponibilidade inválida.');
-    unavailableSlots =
-      new Set(
-        Array.isArray(rows)
-          ? rows.map(
-              row =>
-                `${row.booking_date}|${String(row.booking_time || '').slice(0, 5)}`
-            )
-          : []
-      );
-
+    schedule12Data=window.LuenceCalendar12.validate(rows);schedule12Days=new Map(schedule12Data.days.map(d=>[d.date,d]));
     if (
       selectedBookingDate &&
       !hasAvailableSlot(
@@ -979,9 +880,9 @@ const ordered=[...bookingServices].sort((a,b)=>{const order=[...serviceTemplates
 
 function renderGuide(){const max=Number(document.getElementById('guide-time').value)||Infinity,box=document.getElementById('guide-results');box.replaceChildren();for(const service of bookingServices.filter(s=>s.duration_minutes<=max)){const b=document.createElement('button');b.type='button';b.className='signature-button';b.textContent=service.name+' · '+formatDuration(service.duration_minutes)+' · '+formatCurrencyFromCents(service.price_cents);b.addEventListener('click',()=>{bookingService.value=service.id;handleBookingServiceChange()});box.append(b)}if(!box.children.length)box.textContent='Nenhum serviço corresponde ao tempo selecionado.'}
 document.getElementById('guide-time').addEventListener('change',renderGuide);
-document.getElementById('more-days').addEventListener('click',()=>{if(!availabilityReady)return;dayOffset=dayOffset>=28?0:Math.min(28,dayOffset+14);selectedBookingDate='';selectedBookingTime='';renderBookingDays();renderBookingTimes();updateBookingSummary();updateBookingSubmitState()});
+document.getElementById('more-days').addEventListener('click',()=>publicCalendar?.next());
 document.getElementById('refresh-slots').addEventListener('click',()=>{if(selectedBookingService)loadBookingAvailability();else{bookingService.disabled=false;loadBookingServices()}});
-document.getElementById('earliest-slot').addEventListener('click',()=>{if(!availabilityReady)return;const today=getBusinessNowParts().date;for(let offset=0;offset<=30;offset++){const d=addDaysToKey(today,offset);if(!isOpenScheduleDay(d))continue;const slot=generateServiceSlots(selectedBookingService).find(s=>!isSlotUnavailable(d,s.value)&&!isPastSlot(d,s.minutes));if(slot){dayOffset=Math.floor(offset/14)*14;selectedBookingDate=d;selectedBookingTime=slot.value;renderBookingDays();renderBookingTimes();updateBookingSummary();updateBookingSubmitState();return}}showBookingMessage('Nenhum horário disponível nos próximos 30 dias. Consulte a Luence pelo WhatsApp.','error')});
+document.getElementById('earliest-slot').addEventListener('click',()=>{if(!availabilityReady)return;const d=schedule12Data.days.find(d=>d.slots.length);if(!d){showBookingMessage('Nenhum horário disponível nos próximos 30 dias. Consulte a Luence pelo WhatsApp.','error');return}selectedBookingDate=d.date;selectedBookingTime=d.slots[0];renderBookingDays();renderBookingTimes();updateBookingSummary();updateBookingSubmitState()});
 document.getElementById('reservation-new').addEventListener('click',()=>{reservationLocked=false;document.getElementById('reservation-result').hidden=true;selectedBookingTime='';loadBookingAvailability();updateBookingSubmitState()});
 bookingForm?.addEventListener('submit',async event=>{
  event.preventDefault();if(bookingRequestInProgress||reservationLocked||!availabilityReady||bookingSubmit.disabled)return;
@@ -1044,3 +945,5 @@ initPremiumMotion();
 setupLuenceBooking();
 updatePortfolioCount();
 if(location.hash.startsWith('#look-')){const item=document.getElementById(location.hash.slice(1));if(item){requestAnimationFrame(()=>item.scrollIntoView({block:'center',inline:'center'}))}}
+
+window.addEventListener('focus',()=>{if(selectedBookingService&&!bookingRequestInProgress&&!reservationLocked)loadBookingAvailability()});
