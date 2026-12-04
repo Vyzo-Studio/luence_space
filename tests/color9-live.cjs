@@ -1,47 +1,5 @@
-const {chromium}=require('playwright');
-const assert=require('node:assert/strict'),fs=require('node:fs');
-const root='https://vyzo-studio.github.io/luence_space/';
-const pause=ms=>new Promise(r=>setTimeout(r,ms));
-(async()=>{
-  fs.mkdirSync('qa-production',{recursive:true});
-  // Pages builds asynchronously after a push. Verify the deployed markup, not the checkout.
-  let ready=false;
-  for(let i=0;i<24;i++){
-    try{
-      const [a,b]=await Promise.all(['','cores.html'].map(p=>fetch(root+p+'?qa='+Date.now(),{headers:{'Cache-Control':'no-cache'},signal:AbortSignal.timeout(12000)})));
-      if(a.ok&&b.ok&&(await a.text()).includes('id="mobile-colors-tab"')&&(await b.text()).includes('id="vitrine-cores"')){ready=true;break;}
-    }catch{}
-    await pause(5000);
-  }
-  assert.ok(ready,'Published site did not expose the expected navigation and reference gallery');
-  const browser=await chromium.launch({headless:true});
-  try{
-    for(const width of [320,390,768,1024,1440,1920]){
-      const p=await browser.newPage({viewport:{width,height:900},reducedMotion:'reduce'});
-      const errors=[];p.on('pageerror',e=>errors.push(String(e)));
-      const response=await p.goto(root+'?qa='+Date.now(),{waitUntil:'domcontentloaded'});
-      assert.equal(response.status(),200);
-      const tab=p.locator(width<=900?'#mobile-colors-tab':'#nav-colors');
-      await tab.waitFor({state:'visible'});
-      const b=await tab.boundingBox();assert.ok(b.x>=0&&b.x+b.width<=width+1,'tab clipped '+width);
-      await p.screenshot({path:'qa-production/'+width+'-home.png'});
-      const rpc=p.waitForResponse(res=>res.url().includes('/rest/v1/rpc/luence_color7_public'),{timeout:25000});
-      await tab.click();
-      await p.waitForURL('**/cores.html');
-      const res=await rpc;assert.equal(res.ok(),true,'real public catalog RPC');
-      const data=await res.json();assert.ok(Array.isArray(data),'catalog response not an array');
-      const gallery=p.locator('#amostras-reais');await gallery.scrollIntoViewIfNeeded();
-      for(const img of await gallery.locator('img').all()){
-        await img.scrollIntoViewIfNeeded();
-        await img.evaluate(async e=>{await e.decode();if(!e.naturalWidth)throw Error('Image did not load')});
-      }
-      assert.equal(await gallery.locator('img').count(),3);assert.equal(await p.locator('.c9-swatch-card').count(),32);assert.equal(await p.locator('.c9-swatch-card[data-collection=dz]').count(),12);await p.locator('#c9-swatch-search').fill('004');assert.equal(await p.locator('.c9-swatch-card:visible').count(),1);await p.locator('#c9-swatch-reset').click();await p.locator('#vitrine-cores').scrollIntoViewIfNeeded();await p.screenshot({path:'qa-production/'+width+'-individual-shades.png'});
-      assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'production horizontal overflow '+width);
-      await gallery.scrollIntoViewIfNeeded();
-      await p.screenshot({path:'qa-production/'+width+'-references.png'});
-      assert.deepEqual(errors,[]);
-      console.log('PASS live',width,'published shades',data.length);
-      await p.close();
-    }
-  }finally{await browser.close()}
-})().catch(e=>{console.error(e);process.exitCode=1});
+// V11 production smoke: read-only, no auth login, no booking/write calls.
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs');
+(async()=>{const base='https://vyzo-studio.github.io/luence_space/',b=await chromium.launch();fs.mkdirSync('qa-production',{recursive:true});try{for(const width of [320,360,390,430,768,1024,1440,1920]){const p=await b.newPage({viewport:{width,height:900},reducedMotion:'no-preference'}),errors=[];p.on('pageerror',e=>errors.push(String(e)));const response=await p.goto(base+'index.html',{waitUntil:'domcontentloaded'});assert.equal(response.status(),200);assert.equal(await p.locator('a[href*="cores.html"]').count(),0);assert.equal(await p.locator('#motion-toggle').count(),0);assert.ok(await p.locator('link[href="public-experience8.css?v=11.0"]').count(),'V11 stylesheet not deployed');
+for(const theme of ['light','dark']){if(theme==='dark')await p.locator('[data-theme-switch]').click();assert.equal(await p.locator('html').getAttribute('data-public-theme'),theme);const sample=()=>p.locator('.ambient8-ribbon').evaluate(e=>({transform:getComputedStyle(e).transform,iteration:getComputedStyle(e).animationIterationCount,play:getComputedStyle(e).animationPlayState}));const a=await sample();await p.screenshot({path:'qa-production/v11-'+width+'-'+theme+'-a.png'});await p.waitForTimeout(1100);const z=await sample();assert.notEqual(a.transform,z.transform);assert.equal(z.iteration,'infinite');assert.equal(z.play,'running');assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'overflow '+width);await p.screenshot({path:'qa-production/v11-'+width+'-'+theme+'-b.png'})}
+await p.emulateMedia({reducedMotion:'reduce'});assert.equal(await p.locator('.ambient8-ribbon').evaluate(e=>getComputedStyle(e).animationName),'none');await p.goto(base+'cores.html');await p.waitForURL('**/index.html');await p.goto(base+'membership.html');assert.equal(await p.locator('a[href*="cores.html"],[name="color"]').count(),0);await p.goto(base+'admin3.html');assert.equal(await p.locator('[data-route="site/colors"],#color7-workspace').count(),0);assert.deepEqual(errors,[]);await p.close();console.log('PASS V11 live read-only '+width)}}finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});
