@@ -1,7 +1,7 @@
 const {test}=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const vm=require('node:vm');const js=fs.readFileSync('membership.js','utf8');const sql=fs.readFileSync('supabase/migrations/20261203042137_luence_membership_foundation.sql','utf8');
 test('JavaScript parse',()=>new vm.Script(js));
 test('currency exact cents',()=>{const fn=js.slice(js.indexOf('function cents('),js.indexOf('function empty('));const cents=vm.runInNewContext(fn+'; cents');assert.equal(cents('160.00'),16000);assert.equal(cents('0.29'),29);assert.throws(()=>cents('0.001'));assert.throws(()=>cents('-1'))});
-test('separate customer/admin routes',()=>{for(const file of ['membership.html','membership-admin.html'])assert.match(fs.readFileSync(file,'utf8'),/membership\.js\?v=9\.2/);assert.match(fs.readFileSync('index.html','utf8'),/href="membership.html"/);assert.match(fs.readFileSync('admin.html','utf8'),/href="membership-admin.html"/)});
+test('separate customer/admin routes',()=>{for(const file of ['membership.html','membership-admin.html'])assert.match(fs.readFileSync(file,'utf8'),/membership\.js\?v=11\.0/);assert.match(fs.readFileSync('index.html','utf8'),/href="membership.html"/);assert.match(fs.readFileSync('admin.html','utf8'),/href="membership-admin.html"/)});
 test('no browser writes directly to tables',()=>{assert.doesNotMatch(js,/\.from\(/);assert.match(js,/client\.rpc/);assert.match(sql,/revoke all on schema luence_membership_private/);assert.match(sql,/luence_membership_private\.require_admin\(\)/)});
 test('snapshot and grant controls',()=>{assert.match(sql,/grant_once_idx/);assert.match(sql,/for update/);assert.match(sql,/original_id uuid unique/);assert.match(sql,/paid\+p_amount_cents=c.price_cents/)});
 
@@ -13,4 +13,4 @@ test('portal navigation and privacy safeguards',()=>{const html=fs.readFileSync(
 
 test('customer change requests and CRM use authorized RPCs',()=>{assert.match(js,/call\('change_request'/);assert.match(js,/call\('admin_decide_change'/);assert.match(js,/call\('admin_change_requests'/);assert.match(fs.readFileSync('membership-admin.html','utf8'),/id="crm-customers"/)});
 
-test('color reference delegates to transactional member RPC',()=>{assert.match(js,/rpc\('luence_color9_book_member'/);assert.match(js,/p_color_id:id/);assert.match(js,/b\.color_reference/);assert.match(fs.readFileSync('membership.html','utf8'),/name="color"/)});
+test('retired color selection preserves historical references',()=>{assert.doesNotMatch(js,/luence_color9_book_member|luence_color7_public/);assert.match(js,/b\.color_reference/);assert.doesNotMatch(fs.readFileSync('membership.html','utf8'),/name="color"|href="cores.html"/)});

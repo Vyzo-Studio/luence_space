@@ -1,7 +1,7 @@
 name: Membership QA
 on:
   push:
-    branches: ['feat/luence-memberships-v1', 'feat/luence-admin-3', 'feat/luence-admin-4', 'feat/luence-customer-v2', 'feat/luence-admin-unified', 'feat/luence-signature-v5', 'feat/luence-admin-cms6', 'feat/luence-color7', 'feat/luence-motion8', 'feat/luence-color9', 'main']
+    branches: ['feat/luence-memberships-v1', 'feat/luence-admin-3', 'feat/luence-admin-4', 'feat/luence-customer-v2', 'feat/luence-admin-unified', 'feat/luence-signature-v5', 'feat/luence-admin-cms6', 'feat/luence-color7', 'feat/luence-motion8', 'feat/luence-color9', 'fix/luence-stability-v11', 'main']
   pull_request:
     branches: ['main']
 permissions:
@@ -28,7 +28,7 @@ jobs:
           node-version: '22'
       - uses: actions/checkout@v4
         with:
-          ref: 00f3068c5fcd7e57f5a37b4894e60928831f3200
+          ref: 446a46c2a6960351f0ced69000f2cd9329d766a2
           path: qa-baseline
       - run: npm install --no-save --no-package-lock playwright@1.56.1
       - run: npx playwright install --with-deps chromium
@@ -39,7 +39,6 @@ jobs:
           for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8080/membership.html >/dev/null && break; sleep 1; done
           node tests/signature-visual.cjs
           node tests/signature-browser.cjs
-          node tests/color7-browser.cjs
           node tests/motion8-browser.cjs
           node tests/membership-browser.cjs
           if [ -f tests/admin3-browser.cjs ]; then node tests/admin3-browser.cjs; fi
