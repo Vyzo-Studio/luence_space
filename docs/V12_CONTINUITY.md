@@ -11,3 +11,6 @@
 
 ## Lote 03 — editor de exceções e reagendamento
 - Admin: edição/remoção de exceções por RPC, seleção de até 31 datas, períodos personalizados, bloqueio integral e prévia textual. Preservado bloqueio legado. Sem simular sucesso. Calendário compartilhado também no reagendamento, com opções de servidor (não reserva até aprovação). Teste de componente com data bissexta, teclado e dois temas em 7 larguras, fixtures explícitas. CI lote 02 47267526149: checks/provider-readonly aprovados; browser ainda não concluído. Produção consultada: tabela/RPC V12 ausentes (rollback confirmado); 51 registros de cor preservados. Pages não acessível por ferramenta web. Falta QA completo, teste administrativo real e concorrência; não promover antes disso.
+
+## Lote 04 — integração SQL isolada
+- Fixture de serviço e duas identidades sintéticas somente dentro de transação com rollback. Chamadas reais RPC: cliente sem papel admin negado, dia de folga fechado, abertura 13–17 + bloqueio 14–15 produz quatro horários de 60min, reserva cruzando bloqueio rejeitada, reserva duplicada rejeitada, remoção protegendo hold, confirmação, fechamento rejeitado com reserva confirmada, cancelamento e remoção restauram dia fechado. Não é teste de concorrência simultânea nem de e-mail/OTP. Sem alteração persistente.
