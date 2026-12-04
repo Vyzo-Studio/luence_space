@@ -12,8 +12,8 @@ Deno.serve(async(req:Request)=>{
  const caller=createClient(url,anon,{global:{headers:{Authorization:token}},auth:{persistSession:false,autoRefreshToken:false}});
  const {data:identity,error:authError}=await caller.auth.getUser(token.slice(7));
  if(authError||!identity.user)return json({error:'Sessão inválida.'},401);
- const {error:denied}=await caller.rpc('luence_color7_admin');
- if(denied)return json({error:'Acesso administrativo obrigatório.'},403);
+ const {data:allowed,error:denied}=await caller.rpc('luence_portfolio_upload_allowed');
+ if(denied||allowed!==true)return json({error:'Acesso administrativo obrigatório.'},403);
  if(req.headers.get('Content-Type')?.split(';')[0]!=='image/jpeg')return json({error:'Formato inválido.'},415);
  const reader=req.body?.getReader();if(!reader)return json({error:'Imagem obrigatória.'},400);
  const chunks:Uint8Array[]=[];let size=0;
