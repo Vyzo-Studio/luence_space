@@ -5,6 +5,12 @@ on:
     paths:
       - '.github/workflows/v13-local-supabase.yml'
       - 'tests/v13-local-supabase.cjs'
+      - 'tests/v14-real-browser.cjs'
+      - 'recovery13.js'
+      - 'membership.js'
+      - 'membership.html'
+      - 'admin3.js'
+      - 'admin3.html'
       - 'docs/V13_3_RECOVERY_EMAIL.html'
       - 'docs/V13_3_PASSWORD_CHANGED_EMAIL.html'
       - 'tests/v13-domain-baseline.sql'
@@ -114,6 +120,21 @@ jobs:
           set +a
           export QA_DB_CONTAINER=$(docker ps --filter name=supabase_db_luence-local-qa --format '{{.ID}}')
           node tests/v13-local-supabase.cjs
+      - name: V14 real browser journey on isolated provider
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --no-save --no-package-lock @supabase/supabase-js@2.49.4 jpeg-js@0.4.4 playwright@1.56.1
+          npx playwright install --with-deps chromium
+          set -a
+          source "$RUNNER_TEMP/luence-local.env"
+          set +a
+          export QA_DB_CONTAINER=$(docker ps --filter name=supabase_db_luence-local-qa --format '{{.ID}}')
+          python3 -m http.server 8080 --bind 127.0.0.1 > /tmp/luence-v14-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8080/membership.html >/dev/null && break; sleep 1; done
+          node tests/v14-real-browser.cjs
       - name: Dispose local stack
         if: always()
         shell: bash

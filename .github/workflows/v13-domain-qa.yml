@@ -15,6 +15,7 @@ on:
       - 'supabase/tests/**'
       - 'tests/V12*sql'
       - 'tests/V13*sql'
+      - 'tests/V14*sql'
   workflow_dispatch:
 permissions:
   contents: read
@@ -78,6 +79,13 @@ jobs:
             db < "supabase/tests/$t.sql"
             echo "PASS synthetic regression $t"
           done
+      - name: V14 finance edge cases and calendar boundaries
+        env:
+          PG_CONTAINER: ${{ job.services.pg.id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker exec -i "$PG_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d luence_qa < tests/V14_FINANCE_BOUNDARIES.sql
       - name: Concurrent guest reservation
         env:
           PG_CONTAINER: ${{ job.services.pg.id }}
