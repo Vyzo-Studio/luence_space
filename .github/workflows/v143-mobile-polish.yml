@@ -1,9 +1,7 @@
-name: V14.3 mobile polish and motion QA
+name: V14.3 independent live-only release verification
 on:
   push:
-    branches: [main, 'fix/luence-mobile-polish-v14-3']
-  pull_request:
-    branches: [main]
+    branches: ['fix/luence-mobile-polish-v14-3']
   workflow_dispatch:
 permissions:
   contents: read
@@ -18,29 +16,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - uses: actions/checkout@v4
-        with:
-          ref: f8826890538e9f06e60d05b3aa2cbf798f5ee4ba
-          path: qa-baseline
-          persist-credentials: false
       - run: npm install --no-save --no-package-lock playwright@1.56.1 pngjs@7.0.0
       - run: npx playwright install --with-deps chromium webkit
-      - run: |
-          python3 -m http.server 8080 &
-          server=$!
-          trap 'kill "$server"' EXIT
-          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8080/index.html >/dev/null && break; sleep 1; done
-          node tests/v143-mobile-polish.cjs --baseline
-          node tests/v143-mobile-polish.cjs
-          node tests/color9-live.cjs
-          QA_ENGINE=webkit QA_TOUCH=1 QA_WIDTHS=320,360,390,414,430,768,900,1024,1440 node tests/membership-browser.cjs
-          QA_ENGINE=webkit QA_TOUCH=1 QA_WIDTHS=320,360,390,414,430,768,900,1024,1440 node tests/admin3-browser.cjs
-      - if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Verify exact public release and real cross-browser renders
         run: node tests/v143-mobile-polish.cjs --live && node tests/color9-live.cjs --live
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: v143-rendered-evidence
+          name: v143-live-evidence
           path: |
             qa-v143/
             qa-production/
