@@ -13,11 +13,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - run: node --check password13.js && node --check recovery13.js && node --check calendar12.js && node --check public-theme8.js && node --check color7-public.js && node --check color7-admin.js && node --check luence-image-upload.js && node --check cms6-admin.js && node --check membership.js && node --check admin.js && node --check admin-auth-v2.js && node --check script.js
       - run: node --test tests/membership.test.cjs tests/signature.test.cjs tests/security-v13.test.cjs
+      - run: node tests/v14-history-scan.cjs
       - run: npm install --no-save --no-package-lock jpeg-js@0.4.4 && node --test tests/color7-decoder.test.cjs
       - if: ${{ hashFiles('admin3.js') != '' }}
         run: node --check admin3.js && node --test tests/admin3.test.cjs
@@ -42,6 +44,7 @@ jobs:
           server=$!
           trap 'kill "$server"' EXIT
           for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8080/membership.html >/dev/null && break; sleep 1; done
+          node tests/v14-passive-metrics.cjs
           node tests/signature-visual.cjs
           node tests/signature-browser.cjs
           node tests/motion8-browser.cjs
