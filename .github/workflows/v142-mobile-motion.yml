@@ -20,9 +20,19 @@ jobs:
           node-version: '22'
       - run: npm install --no-save --no-package-lock playwright@1.56.1 pngjs@7.0.0
       - run: npx playwright install --with-deps chromium webkit
-      - run: node tests/v142-mobile-motion.cjs --baseline
+      - run: |
+          python3 -m http.server 8080 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8080/index.html >/dev/null && break; sleep 1; done
+          node tests/v142-mobile-motion.cjs
+          node tests/color9-live.cjs
+      - if: ${{ github.ref == 'refs/heads/main' }}
+        run: node tests/v142-mobile-motion.cjs --live && node tests/color9-live.cjs --live
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: v142-before
-          path: qa-v142/
+          name: v142-rendered-evidence
+          path: |
+            qa-v142/
+            qa-production/

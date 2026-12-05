@@ -3,7 +3,7 @@
 :root[data-public-theme=dark]{color-scheme:dark;--p-bg:#171416;--p-surface:#211c1e;--p-raised:#302729;--p-ink:#f7f2e9;--p-muted:#d1c3b6;--p-accent:#dfbf79;--p-border:#806b51;--p-cta:#dfbf79;--p-cta-text:#171416;--p-line:#dfbf79;--p-motion-opacity:.57;--p-glow:#98743d}
 .header8-actions{display:flex;align-items:center;gap:10px;flex-shrink:0}.theme8-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 10px;background:transparent;border:1px solid var(--p-border);color:var(--p-ink);font-size:.67rem;font-weight:600;cursor:pointer}.theme8-button[hidden]{display:none!important}.theme8-button .theme8-sun{display:none}html[data-public-theme=dark] .theme8-sun{display:inline}html[data-public-theme=dark] .theme8-moon{display:none}.theme8-button:hover{border-color:var(--p-accent)}.theme8-button:focus-visible{outline:2px solid var(--p-accent);outline-offset:3px}
 @media(prefers-reduced-motion:no-preference){.motion8-enter{animation:luence8-enter .65s cubic-bezier(.2,.7,.25,1) both}@keyframes luence8-enter{from{opacity:.88;transform:translateY(10px)}to{opacity:1;transform:none}}}
-@media(min-width:901px){.header-container{gap:18px}.main-nav{gap:clamp(12px,1.7vw,25px)}}@media(max-width:900px){.header8-actions{gap:8px}.theme8-button{padding:0 9px}}@media(max-width:420px){.theme8-button span{display:none}.theme8-button{width:44px}}
+@media(min-width:901px){.header-container{gap:18px}.main-nav{gap:clamp(12px,1.7vw,25px)}}@media (max-width: 900px), (pointer: coarse) and (max-width: 1200px) and (max-device-width: 600px), (pointer: coarse) and (max-width: 1200px) and (max-aspect-ratio: 2/3){.header8-actions{gap:8px}.theme8-button{padding:0 9px}}
 /* The image pixels are never inverted or filtered. */
 html[data-public-theme=dark] body{background:var(--p-bg);color:var(--p-ink)}
 html[data-public-theme=dark] .site-header,html[data-public-theme=dark] .site-header.is-scrolled{background:rgba(23,20,22,.96);border-color:#806b5166}
@@ -33,7 +33,7 @@ html[data-public-theme=dark] .booking-time:disabled{background:#2e2829;color:#b5
 html[data-public-theme=dark] .booking-form-message{background:var(--p-raised);color:var(--p-ink)}html[data-public-theme=dark] .booking-form-message.is-error{background:#432728;color:#ffd1ce}html[data-public-theme=dark] .booking-form-message.is-success{background:#24372a;color:#d4eccf}
 html[data-public-theme=dark] :is(.service-card p,.booking-intro p,.services-intro-copy,.booking-info span,.footer-links a,.footer-bottom){color:#d1c3b6}
 html[data-public-theme=dark] .signature-skip{background:var(--p-surface);color:var(--p-ink)}html[data-public-theme=dark] .signature-nojs{background:var(--p-bg);color:var(--p-ink)}
-@media(max-width:900px){html[data-public-theme=dark] .main-nav{background:var(--p-bg)}}
+@media (max-width: 900px), (pointer: coarse) and (max-width: 1200px) and (max-device-width: 600px), (pointer: coarse) and (max-width: 1200px) and (max-aspect-ratio: 2/3){html[data-public-theme=dark] .main-nav{background:var(--p-bg)}}
 
 /* Explicit focus and surface contrast, including native select controls. */
 html[data-public-theme=dark] .booking-card :is(input,select):focus{background:var(--p-bg);color:var(--p-ink);border-color:var(--p-accent);box-shadow:0 0 0 3px #dfbf7926}
@@ -43,6 +43,8 @@ html[data-public-theme=dark] .booking-step:not(:last-child){border-color:var(--p
 html[data-public-theme=dark] .portfolio-overlay{background:linear-gradient(to top,#0d0c0de0,rgba(13,12,13,.09) 52%,transparent 78%)}
 html[data-public-theme=dark] .portfolio-meta small{color:#f7f2e9}
 /* Header control remains reachable independently of the mobile menu. */
-@media(max-width:900px){.header8-actions{position:relative;z-index:1002}.main-nav{overflow-y:auto}}
+@media (max-width: 900px), (pointer: coarse) and (max-width: 1200px) and (max-device-width: 600px), (pointer: coarse) and (max-width: 1200px) and (max-aspect-ratio: 2/3){.header8-actions{position:relative;z-index:1002}.main-nav{overflow-y:auto}}
 
 
+
+@media (max-width: 900px), (pointer: coarse) and (max-width: 1200px) and (max-device-width: 600px), (pointer: coarse) and (max-width: 1200px) and (max-aspect-ratio: 2/3){.header-container{gap:.5rem}.header8-actions{gap:.4rem;flex-shrink:0}.theme8-button{min-width:var(--mobile-hit);min-height:var(--mobile-hit);font-size:.875rem;padding:0 .55rem;gap:.35rem}.theme8-button svg{width:1.2rem;height:1.2rem;flex-shrink:0}.main-nav{gap:0}}
