@@ -47,7 +47,7 @@ async function login(p,mail,pw){await p.locator('#email').fill(mail);await p.loc
  const released=ok(await bc.rpc('luence_schedule12_availability',args),'released availability');assert.ok(released.days[0].slots.includes('13:00'));
  stage='schedule:remove exceptions';await ap.screenshot({path:'qa-v14/admin-extra-hours-synthetic.png'});
  const list=ap.locator('#schedule12-list');
- for(const reason of ['Synthetic V14 block','Synthetic V14 extra']){const item=list.locator('.item').filter({hasText:reason});const target=await item.count()?item:list.getByText(reason,{exact:false}).locator('..').locator('..');await target.getByRole('button',{name:'Remover',exact:true}).click();await list.getByText(reason,{exact:false}).waitFor({state:'hidden'})}
+ for(const reason of ['Synthetic V14 block','Synthetic V14 extra']){const target=list.locator('article').filter({hasText:reason});assert.equal(await target.count(),1,'one exception card per synthetic reason');await target.getByRole('button',{name:'Remover',exact:true}).click();await list.getByText(reason,{exact:false}).waitFor({state:'hidden'})}
  assert.equal(ok(await bc.rpc('luence_schedule12_availability',args),'closed off-day').days[0].slots.length,0);
  console.log('PASS REL-03 admin UI extra hours/block, two actual customer API sessions, competition, ownership denial, cancellation releases, original off-day restored');
  }catch(e){extendedFailures.push(stage);console.log('V14 extended failure '+stage+' '+e.name+' '+(/^[A-Za-z0-9 :_-]{1,100}$/.test(e.message)?e.message:'details withheld'))}
