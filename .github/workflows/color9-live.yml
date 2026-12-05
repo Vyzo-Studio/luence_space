@@ -1,34 +1,26 @@
-name: Color9 production verification
+name: Cores retirement regression
 on:
   push:
-    branches: [main]
-    paths:
-      - index.html
-      - cores.html
-      - color7-public.js
-      - color7.css
-      - public-experience8.css
-      - assets/color9/**
-      - tests/color9-live.cjs
-      - .github/workflows/color9-live.yml
+    branches: [main, 'fix/luence-targeted-hotfix-v14-1']
+    paths: ['index.html','cores.html','membership.html','membership.js','admin3.html','admin3.js','script.js','tests/color9-live.cjs','assets/color9/**','.github/workflows/color9-live.yml']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  live:
+  retirement:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - run: npm install --no-save --no-package-lock playwright@1.56.1
       - run: npx playwright install --with-deps chromium
-      - run: node tests/color9-live.cjs
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: luence-color9-production
-          path: qa-production/
-          if-no-files-found: warn
+      - run: |
+          python3 -m http.server 8080 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8080/index.html >/dev/null && break; sleep 1; done
+          node tests/color9-live.cjs
