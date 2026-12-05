@@ -1,0 +1,47 @@
+name: V14.1 scoped database retirement QA
+on:
+  push:
+    branches: [main, 'fix/luence-targeted-hotfix-v14-1']
+    paths: ['docs/V14_1_CATALOG_GATE.sql','tests/V14_1_CATALOG_*.sql','.github/workflows/v14-1-database-qa.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  isolated:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      pg:
+        image: postgres:17.6
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: luence_qa
+        options: >-
+          --health-cmd "pg_isready -U postgres -d luence_qa"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: f31983007b0f7216c5ada71826d39eff2f038a3d
+          path: qa-reference
+          persist-credentials: false
+      - name: Exact production baseline schema and isolated retirement gate
+        env:
+          PG_CONTAINER: ${{ job.services.pg.id }}
+        run: |
+          set -euo pipefail
+          db(){ docker exec -i "$PG_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d luence_qa; }
+          db < qa-reference/tests/v13-domain-auth.sql
+          db < qa-reference/tests/v13-domain-baseline.sql
+          db < qa-reference/tests/v13-domain-seed.sql
+          for m in supabase/migrations/*_luence_*.sql; do db < "$m"; done
+          db < tests/V14_1_CATALOG_BEFORE.sql
+          db < docs/V14_1_CATALOG_GATE.sql
+          db < tests/V14_1_CATALOG_AFTER.sql
+          for t in luence_membership_booking luence_membership_lifecycle luence_admin3_finance luence_customer_v2_identity_portal luence_customer_v2_change_requests luence_customer_v2_crm luence_customer_v2_roles luence_unified_admin_contact luence_cms6_bootstrap luence_cms6_revisions luence_cms6_strict_metadata luence_color7_portfolio_images; do
+            db < "supabase/tests/$t.sql"
+            echo "PASS R01 $t"
+          done
