@@ -16,7 +16,7 @@ html[data-public-theme=dark] :is(.hero-content h1,.section-heading h2,.about-con
 html[data-public-theme=dark] :is(.hero-content h1 em,.section-heading h2 em,.about-content h2 em,.instagram-container h2 em,.section-eyebrow,.about-caption span,.about-features strong,.portfolio-count strong,.signature-journey h2 em,.journey-steps article>span){color:var(--p-accent)}
 html[data-public-theme=dark] :is(.hero-content p,.hero-signature,.hero-bottom-line,.portfolio-heading p,.about-content p,.journey-steps p,.faq-list p,.portfolio-count){color:var(--p-muted)}
 html[data-public-theme=dark] :is(.about-caption,.hero-seal){background:var(--p-surface);border-color:var(--p-border)}html[data-public-theme=dark] .hero-image-secondary{border-color:var(--p-bg)}
-html[data-public-theme=dark] :is(.primary-button,.main-nav .nav-highlight,.mobile-booking-cta,.booking-submit:not(:disabled)){background:var(--p-cta);color:var(--p-cta-text);border-color:var(--p-cta)}
+html[data-public-theme=dark] :is(.primary-button,.main-nav .nav-highlight,.booking-submit:not(:disabled)){background:var(--p-cta);color:var(--p-cta-text);border-color:var(--p-cta)}
 html[data-public-theme=dark] :is(.primary-button,.main-nav .nav-highlight,.booking-submit):hover{background:#f0d59a;color:#171416;border-color:#f0d59a}
 html[data-public-theme=dark] :is(.portfolio-filter,.signature-button,.instagram-button,.text-button,.signature-next){border-color:var(--p-border);color:var(--p-ink)}
 html[data-public-theme=dark] :is(.portfolio-filter.is-active,.portfolio-filter:hover,.signature-button:hover:not(:disabled)){background:var(--p-cta);color:var(--p-cta-text);border-color:var(--p-cta)}

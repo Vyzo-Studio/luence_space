@@ -1,0 +1,2 @@
+# V14.3 focused mobile polish and motion
+Baseline main f882689; security candidate 69f8a9b. Master document read completely; no separate bottom-nav reference image present. Implemented 4-item shared public/customer tabbar, mobile-only styling, compact photo grid, standardized section rhythm, stronger native CSS ornaments and reduced-motion fallback. No Auth/database/config changes. Release gates: isolated cross-browser and regression QA, then passive published asset and visual checks. Pending evidence; no release claim.
