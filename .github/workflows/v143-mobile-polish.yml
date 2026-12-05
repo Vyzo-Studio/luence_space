@@ -1,7 +1,7 @@
 name: V14.3 mobile polish and motion QA
 on:
   push:
-    branches: [main, 'fix/luence-mobile-polish-v14-3']
+    branches: [main, 'fix/luence-mobile-polish-v14-3', 'fix/luence-v143-tab-navigation']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -35,8 +35,6 @@ jobs:
           node tests/color9-live.cjs
           QA_ENGINE=webkit QA_TOUCH=1 QA_WIDTHS=320,360,390,414,430,768,900,1024,1440 node tests/membership-browser.cjs
           QA_ENGINE=webkit QA_TOUCH=1 QA_WIDTHS=320,360,390,414,430,768,900,1024,1440 node tests/admin3-browser.cjs
-      - if: ${{ github.ref == 'refs/heads/main' }}
-        run: node tests/v143-mobile-polish.cjs --live && node tests/color9-live.cjs --live
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -45,3 +43,49 @@ jobs:
             qa-v143/
             qa-production/
             qa-signature/
+  settled:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright@1.56.1
+      - run: npx playwright install --with-deps chromium webkit
+      - run: |
+          python3 -m http.server 8080 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8080/index.html >/dev/null && break; sleep 1; done
+          node tests/v143-nav-settled.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v143-settled-local
+          path: qa-v143-settled/
+  live:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright@1.56.1 pngjs@7.0.0
+      - run: npx playwright install --with-deps chromium webkit
+      - run: node tests/v143-mobile-polish.cjs --live && node tests/color9-live.cjs --live
+      - run: node tests/v143-nav-settled.cjs --live
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v143-final-live
+          path: |
+            qa-v143/
+            qa-production/
+            qa-v143-settled-live/

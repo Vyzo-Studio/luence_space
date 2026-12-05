@@ -1013,7 +1013,21 @@ function updateMobileNavigation(){
   for(const {el,tab} of tabSections)if(el.getBoundingClientRect().top<=top)selected=tab;
   for(const a of mobileTabs)if(a.dataset.mobileTab===selected)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
 }
-mobileTabs.forEach(a=>a.addEventListener('click',()=>{closeMenu();}));
+mobileTabs.forEach(a=>a.addEventListener('click',event=>{
+  closeMenu();
+  // Native links are retained for no-JS, account navigation and modified clicks.
+  if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||!a.hash||a.pathname!==location.pathname)return;
+  const target=document.getElementById(a.hash.slice(1));
+  if(!target)return;
+  event.preventDefault();
+  // Mobile tabs are section destinations, not a long animated scroll.
+  // Explicit instant alignment avoids delayed fragment scrolling in WebKit.
+  if(location.hash!==a.hash)history.pushState(null,'',a.hash);
+  target.scrollIntoView({block:'start',inline:'nearest',behavior:'instant'});
+  updateMobileNavigation();
+  if(event.detail===0){const had=target.hasAttribute('tabindex');if(!had)target.tabIndex=-1;target.focus({preventScroll:true});if(!had)target.addEventListener('blur',()=>target.removeAttribute('tabindex'),{once:true});}
+}));
+addEventListener('popstate',()=>requestAnimationFrame(updateMobileNavigation));
 function updateReading(){if(progressFrame)return;progressFrame=true;requestAnimationFrame(()=>{const total=document.documentElement.scrollHeight-innerHeight;progress.style.transform='scaleX('+Math.max(0,Math.min(1,total>0?scrollY/total:0))+')';updateMobileNavigation();progressFrame=false})}
 addEventListener('scroll',updateReading,{passive:true});addEventListener('resize',updateReading);updateReading();
 async function setupLuenceBooking() {
