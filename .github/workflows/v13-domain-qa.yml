@@ -1,7 +1,7 @@
 name: V13.1 domain SQL QA
 on:
   push:
-    branches: ['feat/luence-security-shield-v13']
+    branches: ['feat/luence-security-shield-v13', 'fix/luence-v14-3-2-integrated-qa']
     paths:
       - '.github/workflows/v13-domain-qa.yml'
       - 'tests/v13-domain-auth.sql'

@@ -1,7 +1,7 @@
 name: V13.1 local Supabase integration
 on:
   push:
-    branches: ['feat/luence-security-shield-v13']
+    branches: ['feat/luence-security-shield-v13', 'fix/luence-v14-3-2-integrated-qa']
     paths:
       - '.github/workflows/v13-local-supabase.yml'
       - 'tests/v13-local-supabase.cjs'
