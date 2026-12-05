@@ -1,0 +1,119 @@
+name: V13.1 domain SQL QA
+on:
+  push:
+    branches: ['feat/luence-security-shield-v13']
+    paths:
+      - '.github/workflows/v13-domain-qa.yml'
+      - 'tests/v13-domain-auth.sql'
+      - 'tests/v13-domain-baseline.sql'
+      - 'tests/v13-domain-seed.sql'
+      - 'docs/V11_DATABASE_GATE.sql'
+      - 'docs/V12_SCHEDULE_CANDIDATE.sql'
+      - 'docs/V13_PORTFOLIO_AUTH_CANDIDATE.sql'
+      - 'supabase/migrations/**'
+      - 'supabase/tests/**'
+      - 'tests/V12*sql'
+      - 'tests/V13*sql'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  domain:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      pg:
+        image: postgres:17.6
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: luence_qa
+        options: >-
+          --health-cmd "pg_isready -U postgres -d luence_qa"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Rebuild scoped booking, membership, finance and customer schemas
+        env:
+          PG_CONTAINER: ${{ job.services.pg.id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$PG_CONTAINER"
+          db() { docker exec -i "$PG_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d luence_qa; }
+          db < tests/v13-domain-auth.sql
+          db < tests/v13-domain-baseline.sql
+          db < tests/v13-domain-seed.sql
+          for m in \
+            20261203042137_luence_membership_foundation \
+            20261203042729_luence_membership_booking \
+            20261203043245_luence_membership_lifecycle \
+            20261203050443_luence_admin3_finance \
+            20261203145446_luence_admin4_interval_integrity \
+            20261203153342_luence_customer_v2_identity_portal \
+            20261203154005_luence_customer_v2_change_requests \
+            20261203154056_luence_customer_v2_crm \
+            20261203163915_luence_unified_admin_contact; do
+            db < "supabase/migrations/$m.sql"
+          done
+          echo 'PASS domain schema replay (no HAUS, no customer data)'
+      - name: V11 scheduling prefix and full V12, then V13 authorization
+        env:
+          PG_CONTAINER: ${{ job.services.pg.id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          db() { docker exec -i "$PG_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d luence_qa; }
+          # Catalog retirement is excluded here because this test domain has no retired catalog schema.
+          python3 - <<'PY'
+          from pathlib import Path
+          source=Path('docs/V11_DATABASE_GATE.sql').read_text()
+          boundary='CREATE OR REPLACE FUNCTION public.luence_color7_image('
+          assert source.count(boundary)==1
+          Path('/tmp/luence-v11-scheduling.sql').write_text(source.split(boundary)[0])
+          PY
+          db < /tmp/luence-v11-scheduling.sql
+          db < docs/V12_SCHEDULE_CANDIDATE.sql
+          db < docs/V13_PORTFOLIO_AUTH_CANDIDATE.sql
+          for t in tests/V12_SCHEDULE_ROLLBACK.sql tests/V12_RPC_LIFECYCLE_ROLLBACK.sql; do
+            { echo 'BEGIN;'; cat "$t"; echo 'ROLLBACK;'; } | db
+          done
+          db < tests/V13_PORTFOLIO_AUTH_ROLLBACK.sql
+          echo 'PASS V12 and V13 scoped domain candidates'
+      - name: Synthetic domain regression
+        env:
+          PG_CONTAINER: ${{ job.services.pg.id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          db() { docker exec -i "$PG_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d luence_qa; }
+          for t in luence_membership_booking luence_membership_lifecycle luence_admin3_finance luence_admin4_interval_integrity luence_customer_v2_identity_portal luence_customer_v2_change_requests luence_customer_v2_crm luence_customer_v2_roles luence_unified_admin_contact; do
+            db < "supabase/tests/$t.sql"
+            echo "PASS synthetic regression $t"
+          done
+      - name: Concurrent guest reservation
+        env:
+          PG_CONTAINER: ${{ job.services.pg.id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          db() { docker exec -i "$PG_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d luence_qa "$@"; }
+          day=$(db -Atc "select d::date from generate_series((timezone('America/Sao_Paulo',now())::date+1)::timestamp,(timezone('America/Sao_Paulo',now())::date+10)::timestamp,interval '1 day') d where public.luence_is_open_day(d::date) limit 1")
+          [[ "$day" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]
+          set +e
+          db -c "BEGIN; SET LOCAL ROLE anon; SELECT public.luence_create_booking_request('Synthetic Race A','61999990000','qa-service-a',date '$day',time '08:00'); SELECT pg_sleep(1); COMMIT;" > /tmp/race-a.log 2>&1 &
+          a=$!
+          sleep 0.2
+          db -c "BEGIN; SET LOCAL ROLE anon; SELECT public.luence_create_booking_request('Synthetic Race B','61999990001','qa-service-a',date '$day',time '08:00'); COMMIT;" > /tmp/race-b.log 2>&1 &
+          b=$!
+          wait "$a"; ra=$?
+          wait "$b"; rb=$?
+          set -e
+          test "$(( (ra==0) + (rb==0) ))" -eq 1
+          count=$(db -Atc "select count(*) from public.luence_bookings where booking_date=date '$day' and booking_time=time '08:00' and status='pending'")
+          test "$count" -eq 1
+          rm -f /tmp/race-a.log /tmp/race-b.log
+          echo 'PASS simultaneous reservation admits one pending booking'
