@@ -1,15 +1,16 @@
-name: Ambient hotfix QA
+name: V14.1 targeted ambient QA
 on:
   push:
+    branches: [main, 'fix/luence-targeted-hotfix-v14-1']
+  pull_request:
     branches: [main]
-    paths: ['index.html','ambient-hotfix-13-3.css','tests/ambient-hotfix.cjs','.github/workflows/ambient-hotfix.yml']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   visual:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
@@ -19,14 +20,21 @@ jobs:
           node-version: '22'
       - run: npm install --no-save --no-package-lock playwright@1.56.1 pngjs@7.0.0
       - run: npx playwright install --with-deps chromium
+      - if: ${{ github.ref != 'refs/heads/main' }}
+        run: node tests/ambient-hotfix.cjs --baseline
       - run: |
           python3 -m http.server 8080 &
           server=$!
           trap 'kill "$server"' EXIT
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8080/index.html >/dev/null && break; sleep 1; done
           node tests/ambient-hotfix.cjs
-      - run: node tests/ambient-hotfix.cjs --live
+          node tests/color9-live.cjs
+      - if: ${{ github.ref == 'refs/heads/main' }}
+        run: node tests/ambient-hotfix.cjs --live && node tests/color9-live.cjs --live
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ambient-hotfix-visual
-          path: qa-ambient-hotfix/
+          name: v14-1-targeted-visual
+          path: |
+            qa-ambient-hotfix/
+            qa-production/
