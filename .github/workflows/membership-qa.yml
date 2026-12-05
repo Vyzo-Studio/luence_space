@@ -16,7 +16,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --check calendar12.js && node --check public-theme8.js && node --check color7-public.js && node --check color7-admin.js && node --check luence-image-upload.js && node --check cms6-admin.js && node --check membership.js && node --check admin.js && node --check admin-auth-v2.js && node --check script.js
+      - run: node --check password13.js && node --check recovery13.js && node --check calendar12.js && node --check public-theme8.js && node --check color7-public.js && node --check color7-admin.js && node --check luence-image-upload.js && node --check cms6-admin.js && node --check membership.js && node --check admin.js && node --check admin-auth-v2.js && node --check script.js
       - run: node --test tests/membership.test.cjs tests/signature.test.cjs tests/security-v13.test.cjs
       - run: npm install --no-save --no-package-lock jpeg-js@0.4.4 && node --test tests/color7-decoder.test.cjs
       - if: ${{ hashFiles('admin3.js') != '' }}
