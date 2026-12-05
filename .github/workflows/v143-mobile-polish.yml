@@ -1,4 +1,4 @@
-name: V14.3 independent live-only release verification
+name: V14.3 settled live navigation and font verification
 on:
   push:
     branches: ['fix/luence-mobile-polish-v14-3']
@@ -19,12 +19,10 @@ jobs:
       - run: npm install --no-save --no-package-lock playwright@1.56.1 pngjs@7.0.0
       - run: npx playwright install --with-deps chromium webkit
       - name: Verify exact public release and real cross-browser renders
-        run: node tests/v143-mobile-polish.cjs --live && node tests/color9-live.cjs --live
+        run: node tests/v143-nav-settled.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: v143-live-evidence
+          name: v143-settled-nav-evidence
           path: |
-            qa-v143/
-            qa-production/
-            qa-signature/
+            qa-v143-settled/
