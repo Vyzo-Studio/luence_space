@@ -41,3 +41,5 @@ test('active pages do not link to the retired color catalog or load HTTP scripts
 });
 
 test('dedicated Luence project configuration and cache revision',()=>{const config=fs.readFileSync('config.js','utf8');assert.match(config,/https:\/\/ftczbzgpezammxnjtyri\.supabase\.co/);assert.match(config,/publishableKey:\s*"sb_publishable_/);assert.doesNotMatch(config,/pmhpgrdeknzbvegkrnxi/);for(const p of ['index.html','admin.html','admin3.html','membership.html','membership-admin.html'])assert.match(fs.readFileSync(p,'utf8'),/config\.js\?v=13\.1-luence/);});
+
+test('active runtime excludes catalog-specific links and RPCs',()=>{for(const p of ['index.html','admin.html','admin3.html','membership.html','membership-admin.html','script.js','admin3.js','membership.js','cms6-admin.js']){const c=fs.readFileSync(p,'utf8');assert.doesNotMatch(c,/cores\.html|color7-(?:public|admin)\.js|luence_color7_(?:public|admin|save|publish)|luence_color9_[a-z_]+/,p)}assert.match(fs.readFileSync('cores.html','utf8'),/descontinuada/)});

@@ -35,7 +35,7 @@ jobs:
           persist-credentials: false
           ref: 446a46c2a6960351f0ced69000f2cd9329d766a2
           path: qa-baseline
-      - run: npm install --no-save --no-package-lock playwright@1.56.1
+      - run: npm install --no-save --no-package-lock playwright@1.56.1 pngjs@7.0.0
       - run: npx playwright install --with-deps chromium
       - run: |
           python3 -m http.server 8080 &
@@ -45,6 +45,7 @@ jobs:
           node tests/signature-visual.cjs
           node tests/signature-browser.cjs
           node tests/motion8-browser.cjs
+          node tests/v13-3-motion-visible.cjs
           node tests/calendar12-browser.cjs
           node tests/privacy-v13-browser.cjs
           node tests/membership-browser.cjs
