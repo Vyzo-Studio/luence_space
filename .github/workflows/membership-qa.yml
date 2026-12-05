@@ -48,6 +48,7 @@ jobs:
           node tests/calendar12-browser.cjs
           node tests/privacy-v13-browser.cjs
           node tests/membership-browser.cjs
+          node tests/v13-3-recovery-browser.cjs
           if [ -f tests/admin3-browser.cjs ]; then node tests/admin3-browser.cjs; fi
       - uses: actions/upload-artifact@v4
         if: always()

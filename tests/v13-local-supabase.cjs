@@ -91,15 +91,52 @@ function totp(secret){
  ok(await signupClient.auth.signInWithPassword({email,password}),'login after email confirmation');
  ok(await signupClient.auth.signOut(),'signup logout');
  ok(await signupClient.auth.resetPasswordForEmail(email,{redirectTo:'http://127.0.0.1:3000'}),'local password recovery request');
- const recovery=await captureMail(email,seen,'recovery');
- assert.ok(recovery.get('access_token')&&recovery.get('refresh_token'),'Recovery session missing');
- ok(await signupClient.auth.setSession({access_token:recovery.get('access_token'),refresh_token:recovery.get('refresh_token')}),'recovery session');
+ async function codeMail(recipient,seen){
+  for(let i=0;i<30;i++){
+   const list=await fetch('http://127.0.0.1:55324/api/v1/messages');assert.ok(list.ok);
+   for(const summary of (await list.json()).messages||[]){
+    if(seen.has(summary.ID)||!(summary.To||[]).some(x=>x.Address===recipient))continue;
+    seen.add(summary.ID);
+    const res=await fetch('http://127.0.0.1:55324/api/v1/message/'+encodeURIComponent(summary.ID));assert.ok(res.ok);
+    const msg=await res.json(),html=String(msg.HTML||'');
+    assert.ok(html.includes('LUENCE SPACE')&&html.includes('10 minutos')&&!html.includes('/auth/v1/verify'));
+    const match=html.match(/>\s*(\d{6})\s*</);assert.ok(match,'numeric code missing');return match[1];
+   }
+   await new Promise(resolve=>setTimeout(resolve,500));
+  }throw Error('Local numeric email not received');
+ }
+ const otp=await codeMail(email,seen);
+ console.log('PASS A01 numeric branded recovery email captured by actual local Mailpit');
+ const other='other-otp@luence-qa.invalid';
+ ok(await service.auth.admin.createUser({email:other,password,email_confirm:true}),'other synthetic account');
+ assert.ok((await signupClient.auth.verifyOtp({email:other,token:otp,type:'recovery'})).error,'Mismatched email accepted');
+ const invalid=otp==='000000'?'000001':'000000';
+ assert.ok((await signupClient.auth.verifyOtp({email,token:invalid,type:'recovery'})).error,'Invalid OTP accepted');
+ const verification=ok(await signupClient.auth.verifyOtp({email,token:otp,type:'recovery'}),'numeric recovery OTP');
+ assert.ok(verification.session);const uid=verification.user.id;
+ const replay=createClient(api,anonKey,opts);
+ assert.ok((await replay.auth.verifyOtp({email,token:otp,type:'recovery'})).error,'Reused OTP accepted');
+ // Direct Auth requests must reject each weak password, not just the browser.
+ const weak=['Ab1!abc','abcdefgh1!','ABCDEFGH1!','Abcdefgh!','Abcdefgh1'];
+ for(const pw of weak){
+  assert.ok((await signupClient.auth.updateUser({password:pw})).error,'Weak reset accepted');
+  const trial=createClient(api,anonKey,opts);
+  const rr=await trial.auth.signUp({email:'weak-'+randomBytes(5).toString('hex')+'@luence-qa.invalid',password:pw});
+  assert.ok(rr.error,'Weak registration accepted');
+ }
+ console.log('PASS A03 direct Auth rejects all five weak password cases in reset and registration');
  const newPassword='Qa!'+randomBytes(24).toString('hex');
  ok(await signupClient.auth.updateUser({password:newPassword}),'password update');
- ok(await signupClient.auth.signOut(),'recovery logout');
+ ok(await signupClient.auth.signOut({scope:'global'}),'recovery logout');
  assert.ok((await signupClient.auth.signInWithPassword({email,password})).error,'Old password accepted after reset');
- ok(await signupClient.auth.signInWithPassword({email,password:newPassword}),'new password login');
- ok(await signupClient.auth.signOut(),'final logout');
- console.log('PASS actual signup confirmation and password recovery through isolated Mailpit, no external email');
+ const login=ok(await signupClient.auth.signInWithPassword({email,password:newPassword}),'new password login');
+ assert.equal(login.user.id,uid);ok(await signupClient.auth.signOut(),'final logout');
+ console.log('PASS A04 same user ID, new password accepted and old password rejected');
+ // Expiry test: backdate only synthetic recovery timestamp in isolated database.
+ ok(await replay.auth.resetPasswordForEmail(other),'second synthetic recovery request');
+ const expired=await codeMail(other,seen);
+ execFileSync('docker',['exec','-i',process.env.QA_DB_CONTAINER,'psql','-X','-v','ON_ERROR_STOP=1','-U','postgres','-d','postgres'],{input:"UPDATE auth.users SET recovery_sent_at=now()-interval '11 minutes' WHERE email='"+other+"';",stdio:['pipe','ignore','pipe']});
+ assert.ok((await replay.auth.verifyOtp({email:other,token:expired,type:'recovery'})).error,'Expired OTP accepted');
+ console.log('PASS A02 invalid, mismatched, replayed and expired OTP rejected in local Auth');
 
 })().catch(e=>{console.error('Local integration assertion failed: '+e.message.replace(/eyJ[A-Za-z0-9_.-]+|sb_(?:secret|publishable)_[A-Za-z0-9_-]+/g,'[redacted]'));process.exitCode=1});
