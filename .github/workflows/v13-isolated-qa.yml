@@ -1,0 +1,70 @@
+name: V13.1 isolated PostgreSQL QA
+on:
+  push:
+    branches: ['feat/luence-security-shield-v13']
+    paths:
+      - '.github/workflows/v13-isolated-qa.yml'
+      - 'tests/v13-fixture.sql'
+      - 'tests/V13_PORTFOLIO_AUTH_ROLLBACK.sql'
+      - 'tests/V12_SCHEDULE_ROLLBACK.sql'
+      - 'docs/V13_PORTFOLIO_AUTH_CANDIDATE.sql'
+      - 'docs/V12_SCHEDULE_CANDIDATE.sql'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  isolated:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      pg:
+        image: postgres:17.6
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: luence_qa
+        options: >-
+          --health-cmd "pg_isready -U postgres -d luence_qa"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Run only in disposable service
+        env:
+          PG_CONTAINER: ${{ job.services.pg.id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$PG_CONTAINER"
+          db() { docker exec -i "$PG_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d "$1"; }
+          db luence_qa < tests/v13-fixture.sql
+          db luence_qa < docs/V13_PORTFOLIO_AUTH_CANDIDATE.sql
+          # Test the exact reviewed scheduling prefix, not a rewritten function.
+          python3 - <<'PY'
+          from pathlib import Path
+          source=Path('docs/V12_SCHEDULE_CANDIDATE.sql').read_text()
+          boundary='CREATE OR REPLACE FUNCTION public.luence_create_booking_request('
+          assert source.count(boundary)==1
+          Path('/tmp/luence-qa-schedule.sql').write_text(source.split(boundary)[0])
+          PY
+          db luence_qa < /tmp/luence-qa-schedule.sql
+          db luence_qa < tests/V13_PORTFOLIO_AUTH_ROLLBACK.sql
+          { echo 'BEGIN;'; cat tests/V12_SCHEDULE_ROLLBACK.sql; echo 'ROLLBACK;'; } | db luence_qa
+          echo 'PASS PostgreSQL subset: real roles, portfolio authorization, scheduling windows and grants'
+      - name: Restore synthetic database and repeat assertions
+        env:
+          PG_CONTAINER: ${{ job.services.pg.id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$PG_CONTAINER"
+          docker exec "$PG_CONTAINER" pg_dump -U postgres -Fc -d luence_qa > /tmp/luence-qa.dump
+          docker exec "$PG_CONTAINER" createdb -U postgres luence_qa_restore
+          docker exec -i "$PG_CONTAINER" pg_restore -U postgres --exit-on-error -d luence_qa_restore < /tmp/luence-qa.dump
+          db() { docker exec -i "$PG_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d luence_qa_restore; }
+          db < tests/V13_PORTFOLIO_AUTH_ROLLBACK.sql
+          { echo 'BEGIN;'; cat tests/V12_SCHEDULE_ROLLBACK.sql; echo 'ROLLBACK;'; } | db
+          rm -f /tmp/luence-qa.dump
+          echo 'PASS synthetic subset restore; not a production backup validation'
