@@ -36,7 +36,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Rebuild scoped booking, membership, finance and customer schemas
+      - name: Rebuild all 18 baseline Luence migrations
         env:
           PG_CONTAINER: ${{ job.services.pg.id }}
         shell: bash
@@ -47,35 +47,18 @@ jobs:
           db < tests/v13-domain-auth.sql
           db < tests/v13-domain-baseline.sql
           db < tests/v13-domain-seed.sql
-          for m in \
-            20261203042137_luence_membership_foundation \
-            20261203042729_luence_membership_booking \
-            20261203043245_luence_membership_lifecycle \
-            20261203050443_luence_admin3_finance \
-            20261203145446_luence_admin4_interval_integrity \
-            20261203153342_luence_customer_v2_identity_portal \
-            20261203154005_luence_customer_v2_change_requests \
-            20261203154056_luence_customer_v2_crm \
-            20261203163915_luence_unified_admin_contact; do
-            db < "supabase/migrations/$m.sql"
+          for m in supabase/migrations/*_luence_*.sql; do
+            db < "$m"
           done
-          echo 'PASS domain schema replay (no HAUS, no customer data)'
-      - name: V11 scheduling prefix and full V12, then V13 authorization
+          echo 'PASS all original Luence migrations (no HAUS, no customer data)'
+      - name: Full V11 retirement, V12 schedule and V13 authorization
         env:
           PG_CONTAINER: ${{ job.services.pg.id }}
         shell: bash
         run: |
           set -euo pipefail
           db() { docker exec -i "$PG_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d luence_qa; }
-          # Catalog retirement is excluded here because this test domain has no retired catalog schema.
-          python3 - <<'PY'
-          from pathlib import Path
-          source=Path('docs/V11_DATABASE_GATE.sql').read_text()
-          boundary='CREATE OR REPLACE FUNCTION public.luence_color7_image('
-          assert source.count(boundary)==1
-          Path('/tmp/luence-v11-scheduling.sql').write_text(source.split(boundary)[0])
-          PY
-          db < /tmp/luence-v11-scheduling.sql
+          db < docs/V11_DATABASE_GATE.sql
           db < docs/V12_SCHEDULE_CANDIDATE.sql
           db < docs/V13_PORTFOLIO_AUTH_CANDIDATE.sql
           for t in tests/V12_SCHEDULE_ROLLBACK.sql tests/V12_RPC_LIFECYCLE_ROLLBACK.sql; do
@@ -90,7 +73,7 @@ jobs:
         run: |
           set -euo pipefail
           db() { docker exec -i "$PG_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d luence_qa; }
-          for t in luence_membership_booking luence_membership_lifecycle luence_admin3_finance luence_admin4_interval_integrity luence_customer_v2_identity_portal luence_customer_v2_change_requests luence_customer_v2_crm luence_customer_v2_roles luence_unified_admin_contact; do
+          for t in luence_membership_booking luence_membership_lifecycle luence_admin3_finance luence_admin4_interval_integrity luence_customer_v2_identity_portal luence_customer_v2_change_requests luence_customer_v2_crm luence_customer_v2_roles luence_unified_admin_contact luence_cms6_bootstrap luence_cms6_revisions luence_cms6_strict_metadata luence_color7_portfolio_images; do
             db < "supabase/tests/$t.sql"
             echo "PASS synthetic regression $t"
           done
@@ -117,3 +100,19 @@ jobs:
           test "$count" -eq 1
           rm -f /tmp/race-a.log /tmp/race-b.log
           echo 'PASS simultaneous reservation admits one pending booking'
+      - name: Complete scoped restore and repeat retirement checks
+        env:
+          PG_CONTAINER: ${{ job.services.pg.id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker exec "$PG_CONTAINER" pg_dump -U postgres -Fc -d luence_qa > /tmp/luence-full-qa.dump
+          docker exec "$PG_CONTAINER" createdb -U postgres luence_qa_restore
+          docker exec -i "$PG_CONTAINER" pg_restore -U postgres --exit-on-error -d luence_qa_restore < /tmp/luence-full-qa.dump
+          db() { docker exec -i "$PG_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d luence_qa_restore; }
+          db < tests/V13_FULL_RESTORE_GATE.sql
+          db < tests/V13_PORTFOLIO_AUTH_ROLLBACK.sql
+          db < supabase/tests/luence_cms6_revisions.sql
+          db < supabase/tests/luence_color7_portfolio_images.sql
+          rm -f /tmp/luence-full-qa.dump
+          echo 'PASS complete scoped synthetic restore, retirement, RLS, CMS and portfolio'
