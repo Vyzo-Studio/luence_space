@@ -1,7 +1,7 @@
 const LUENCE_CONFIG = Object.freeze({
-  supabaseUrl: "https://pmhpgrdeknzbvegkrnxi.supabase.co",
-  publishableKey: "sb_publishable_pTdf3oXkrwazZbligXLmQg_OCc0TEyW",
-  adminEmail: "vyzo.studiodesign@gmail.com",
+  supabaseUrl: "https://ftczbzgpezammxnjtyri.supabase.co",
+  publishableKey: "sb_publishable_0y-wMZCqxjQs9WNDACeryg__Lsu51fr",
+  adminEmail: "luencespacenail@gmail.com",
   whatsappNumber: "556193969031",
   businessName: "Luence Space",
   professionalName: "Larissa Luenda",
