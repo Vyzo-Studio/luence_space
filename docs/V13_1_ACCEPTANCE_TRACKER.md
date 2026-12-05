@@ -75,3 +75,49 @@ Checkpoint: 2026-12-04/05 BRT/UTC. Scope: Luence only; production unchanged. No 
 - Last read-only comparison: all 30 original tables and 110 records on both sides, SHA-256 row-set equality after admin UUID normalization, zero divergence. Source main SHA 446a46c2a6960351f0ced69000f2cd9329d766a2 unchanged; sole dedicated admin has zero previous sign-ins and zero verified TOTP factors. No actual cleanup, merge or production cutover. Do not claim 100% or remove source until these mandatory gates close.
 
 - 2026-12-05: owner recovery email received and hosted application sign-in recorded at 04:31:44 UTC. Auth session metadata: 2 AAL1, 0 AAL2, 0 verified TOTP. Login gate progressed; no password, token or MFA secret collected. No production cutover or source deletion.
+
+
+## Revisão V14 — 05/12/2026
+Os estados históricos são conservados (verificações parciais não promovidas automaticamente). A revisão de evidência abaixo atualiza todos os 39 itens; consulte a [matriz V14](V14_TEST_MATRIX.md). Contagem: {"V":8,"NA":1,"P":24,"PEND":3,"B":3}.
+
+| ID | Estado conservador | Evidência / restante atual |
+|---|---|---|
+| 01 | V | Destino confirmado por leitura; 21 migrações/32 tabelas. |
+| 02 | V | Replay integral e restore QA [47481782630](https://github.com/Vyzo-Studio/luence_space/actions/runs/47481782630). |
+| 03 | V | Auth/Edge/Mailpit reais [47482452708](https://github.com/Vyzo-Studio/luence_space/actions/runs/47482452708). |
+| 04 | V | Replay integral; última comparação de dados é anterior, revalidar no cutover. |
+| 05 | V | Identidades sintéticas, papéis e TOTP local; [47482452708](https://github.com/Vyzo-Studio/luence_space/actions/runs/47482452708). |
+| 06 | V | Identidade declarada; aviso candidato, não confirmação documental. |
+| 07 | NA | Sem necessidade identificada para publicar CPF/CNPJ. |
+| 08 | P | Contato declarado; fluxo de atendimento não validado. |
+| 09 | V | Configuração WhatsApp preservada, sem mensagens. |
+| 10 | P | Inventário inicial e tráfego de 28 navegações; completar fluxos. |
+| 11 | P | Bases legais dependem validação controlador. |
+| 12 | P | Retenção depende definição controlador/contabilidade. |
+| 13 | P | Sem trackers opcionais observados em QA passivo; categorias não integrais. |
+| 14 | V | Nenhuma compra ou tracker novo introduzido. |
+| 15 | P | Privacidade candidata 200; produção 404. |
+| 16 | P | Login hospedado previamente confirmado; zero fator aplicativo verificado. |
+| 17 | P | 2FA GitHub declarado, não revalidável pelo conector. |
+| 18 | P | MFA conta Supabase declarado; distinto do aplicativo. |
+| 19 | P | TOTP local PASS; zero fator aplicativo hospedado. |
+| 20 | P | OTP real Mailpit e reset PASS [47483251565](https://github.com/Vyzo-Studio/luence_space/actions/runs/47483251565); SMTP externo/config hospedada não comprovados. |
+| 21 | P | 32 RLS/zero grants diretos/76 RPCs; scan 173 commits/553 blobs/0; limites/avisos pendentes. |
+| 22 | P | Destino de incidente declarado; alertas automáticos não comprovados. |
+| 23 | P | Reserva real persistida, concorrência e escala PASS; remoção de exceções em reteste. |
+| 24 | P | Cancelamento A/B e liberação real; regra sem estorno automático mantida. |
+| 25 | P | Último crédito concorrente PASS [47482576217](https://github.com/Vyzo-Studio/luence_space/actions/runs/47482576217); casos restantes na matriz. |
+| 26 | P | Caixa/recebimento presencial e troco PASS; estorno novo não aprovado. |
+| 27 | P | Pagamento concorrente único e relatório CSV real PASS. |
+| 28 | P | Snapshot cifrado anterior; custódia e recuperação real pendentes. |
+| 29 | P | Restore sintético PASS [47482576217](https://github.com/Vyzo-Studio/luence_space/actions/runs/47482576217); sem dados reais em QA. |
+| 30 | PEND | RPO/RTO produção não medidos. |
+| 31 | P | HTTPS e 1/5 headers; limitação de hosting continua. |
+| 32 | PEND | Monitoramento persistente não comprovado. |
+| 33 | P | SQL, navegador, Auth e regressões V14 executados; cobertura incompleta. |
+| 34 | P | Navegação publicada passiva mostra hotfix ambiente, Cores antigo e 404 privacidade. |
+| 35 | P | Matriz V14, inventário, runs e checkpoint versionados. |
+| 36 | PEND | Riscos de aceite seguem abertos. |
+| 37 | B | Merge integral bloqueado por gates. |
+| 38 | B | Cutover não realizado; destino exclusivo existente, produção ainda origem. |
+| 39 | B | Não executar cleanup; MFA, SMTP, reconciliação e recuperação pendentes. |

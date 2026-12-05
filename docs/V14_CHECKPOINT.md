@@ -14,3 +14,8 @@ References: https://owasp.org/projects/ASVS (5.0), https://owasp.org/projects/we
 - Added bounded two-connection tests for final available plan credit and concurrent checkout in disposable PostgreSQL. New run required. No active production calls.
 
 - Retest 47482452708 PASS actual browser registration + persisted booking + admin confirmation + customer reload/logout + actual numeric Mailpit email + valid/invalid code + password-change notification + old/new password checks + retained account/booking + customer denied admin UI. 47482576217 PASS final credit and checkout races, no negative credit, exactly one payment. Added independent admin journey for extra/block, two customers, payment, cash, CSV and 24 routes; new run required. Synthetic screenshots only, never capture code or credentials.
+
+
+## Consolidação V14
+- 47483251565: cadastro, OTP real, confirmação e recuperação PASS; isolamento A/B, abertura extra/bloqueio e competição/cancelamento verificados até remoção. Financeiro real (caixa, Pix+dinheiro, despesas, fechamento, CSV) e 24 subrotas PASS. Remoção falhou no seletor do teste; 7f122eb ajusta para article. 47483577158 success; REL-03 etapa de exceções: PASS.
+- Matriz 75 IDs: {"PASS":17,"FAIL":7,"BLOCKED":6,"NOT RUN":45,"NOT APPLICABLE":0}; inventário 433 ocorrências estáticas. Tracker V13.1 revisado 39/39, estados {"V":8,"NA":1,"P":24,"PEND":3,"B":3}. Nenhuma promoção, escrita em produção ou alteração HAUS. Gate fechado. Próximas etapas: completar casos NOT RUN, confirmar configuração Auth hospedada, revisar limites e dependências, recuperação protegida e reconciliar dados antes de qualquer mudança de conexão.
