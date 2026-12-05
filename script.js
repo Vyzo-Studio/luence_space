@@ -135,7 +135,7 @@ document.addEventListener('click', event => {
 });
 
 window.addEventListener('resize', () => {
-  if (window.innerWidth > 900) {
+  if (menuToggle && getComputedStyle(menuToggle).display === 'none') {
     closeMenu();
   }
 });

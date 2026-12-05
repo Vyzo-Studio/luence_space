@@ -1,34 +1,24 @@
-/* V14.1: one authoritative ambient layer. No JS, scroll or stored animation preference. */
-.hero{position:relative;isolation:isolate;overflow:hidden}
+/* V14.2 — local ornaments in CSS pixels, not a stretched full-hero SVG. One motion owner. */
+.hero{isolation:isolate;overflow:hidden}
 .hero-container,.hero-bottom-line{position:relative;z-index:2}
-.hero .ambient8{position:absolute;inset:0;z-index:1;overflow:hidden;pointer-events:none;contain:paint}
-.hero .ambient8-lines{position:absolute;inset:0;width:100%;height:100%;stroke:var(--p-line);stroke-width:1.9;opacity:.88;overflow:visible}
-.ambient8-lines path,.ambient8-lines ellipse{vector-effect:non-scaling-stroke}
-.ambient8-ribbon,.ambient8-arc,.ambient8-points{transform-box:fill-box;transform-origin:center}
-.ambient8-ribbon{animation:luence141-ribbon 12s ease-in-out infinite}
-.ambient8-arc{animation:luence141-arc 12s ease-in-out infinite}
-.ambient8-points{fill:var(--p-line);stroke:none;animation:luence141-points 12s ease-in-out infinite}
-.hero .ambient8::before,.hero .ambient8::after{content:"";position:absolute;pointer-events:none;border:2px solid var(--p-line);border-radius:50%;opacity:.76;width:clamp(160px,25vw,380px);height:clamp(260px,44vw,650px);transform-origin:center;animation:luence141-edge 12s ease-in-out infinite}
-.hero .ambient8::before{left:-11%;top:2%}
-.hero .ambient8::after{right:-12%;top:9%;animation-delay:-6s}
-.hero .ambient8-glow{position:absolute;top:0;right:0;width:62%;height:65%;background:radial-gradient(ellipse,var(--p-glow),transparent 70%);opacity:.28;animation:luence141-glow 12s ease-in-out infinite;pointer-events:none}
+.hero .ambient8{position:absolute;inset:0;z-index:1;overflow:hidden;pointer-events:none}
+.ambient8-ribbon,.ambient8-arc{position:absolute;border:1px solid var(--p-line);border-radius:48% 52% 50% 50%;opacity:.66;pointer-events:none;transform-origin:center;animation-duration:8s;animation-timing-function:ease-in-out;animation-iteration-count:infinite}
+.ambient8-ribbon::after,.ambient8-arc::after{content:"";position:absolute;inset:.65rem;border:1px solid var(--p-line);border-radius:inherit;opacity:.48}
+.ambient8-ribbon{left:-11rem;top:calc(var(--header-height) + .6rem);width:clamp(15rem,35vw,30rem);height:clamp(12rem,25vw,24rem);animation-name:luence142-ribbon;animation-delay:-1.8s}
+.ambient8-arc{right:-9rem;top:calc(var(--header-height) + 1.4rem);width:clamp(15rem,34vw,29rem);height:clamp(14rem,30vw,30rem);animation-name:luence142-arc;animation-delay:-4.2s}
+.ambient8-points{position:absolute;left:7%;top:calc(var(--header-height) + 6rem);width:.28rem;height:.28rem;background:var(--p-line);border-radius:50%;opacity:.7;animation:luence142-points 8s ease-in-out -1s infinite}
+.ambient8-glow{position:absolute;right:-8%;top:0;width:65%;height:min(70%,42rem);background:radial-gradient(ellipse,var(--p-glow),transparent 69%);opacity:.18;animation:luence142-glow 8s ease-in-out -2s infinite;pointer-events:none}
 .hero-content{position:relative}
-.hero-content::before{content:"";position:absolute;inset:-25px -12px;z-index:-1;background:radial-gradient(ellipse at 42% 46%,var(--p-bg) 12%,transparent 77%);pointer-events:none}
-.hero-visual::before{content:"";position:absolute;inset:-20px -22px 24px 12px;border:1px solid var(--p-line);border-radius:48% 48% 4% 4%;opacity:.55;animation:luence141-frame 12s ease-in-out infinite;pointer-events:none;z-index:-1}
-@keyframes luence141-ribbon{0%,100%{transform:translate(-48px,18px) rotate(-6deg)}50%{transform:translate(68px,-42px) rotate(7deg)}}
-@keyframes luence141-arc{0%,100%{transform:translate(-25px,-20px) rotate(-8deg)}50%{transform:translate(50px,28px) rotate(9deg)}}
-@keyframes luence141-points{0%,100%{transform:translate(-16px,12px);opacity:.58}50%{transform:translate(42px,-30px);opacity:.95}}
-@keyframes luence141-edge{0%,100%{transform:translate(-18px,-10px) rotate(-29deg)}50%{transform:translate(47px,30px) rotate(-8deg)}}
-@keyframes luence141-glow{0%,100%{transform:translate(-20%,4%) scale(.92)}50%{transform:translate(16%,-8%) scale(1.15)}}
-@keyframes luence141-frame{0%,100%{transform:translate(-8px,4px) rotate(-2deg)}50%{transform:translate(12px,-12px) rotate(3deg)}}
-@media(max-width:900px){
-.hero .ambient8-lines{stroke-width:1.65;opacity:.82}
-.hero .ambient8::before{left:-25%;top:4%;height:340px}
-.hero .ambient8::after{right:-24%;top:15%;height:400px}
-.hero .ambient8-glow{width:90%;right:-12%;height:58%;opacity:.23}
-.hero-content::before{inset:-10px -8px}
-.hero-visual::before{inset:-12px -6px 20px 4px}
+.hero-content::before{content:"";position:absolute;inset:-1rem -.5rem;z-index:-1;background:radial-gradient(ellipse at 45% 48%,var(--p-bg) 12%,transparent 72%);pointer-events:none}
+@keyframes luence142-ribbon{0%,100%{transform:translate3d(-1.6rem,-.7rem,0) rotate(-27deg)}50%{transform:translate3d(2.6rem,1.2rem,0) rotate(-8deg)}}
+@keyframes luence142-arc{0%,100%{transform:translate3d(1.2rem,-.8rem,0) rotate(21deg)}50%{transform:translate3d(-2.4rem,1.5rem,0) rotate(3deg)}}
+@keyframes luence142-points{0%,100%{transform:translate3d(0,0,0);opacity:.45}50%{transform:translate3d(1.4rem,-1rem,0);opacity:.9}}
+@keyframes luence142-glow{0%,100%{transform:translate3d(-9%,0,0) scale(.94);opacity:.15}50%{transform:translate3d(8%,5%,0) scale(1.08);opacity:.24}}
+@media (max-width: 900px), (pointer: coarse) and (max-width: 1200px) and (max-device-width: 600px), (pointer: coarse) and (max-width: 1200px) and (max-aspect-ratio: 2/3){
+.ambient8-ribbon{left:-12rem;top:calc(var(--header-height) + .8rem);width:15.5rem;height:12.5rem;opacity:.58}
+.ambient8-arc{right:-11rem;top:calc(var(--header-height) + 2rem);width:15.5rem;height:16rem;opacity:.62}
+.ambient8-glow{width:80%;height:min(65%,30rem);right:-16%}
+.ambient8-points{left:4%;top:calc(var(--header-height) + 11rem)}
+.hero-content::before{inset:-.5rem -.35rem;background:radial-gradient(ellipse,var(--p-bg) 20%,transparent 80%)}
 }
-@media(prefers-reduced-motion:reduce){
-.hero .ambient8-ribbon,.hero .ambient8-arc,.hero .ambient8-points,.hero .ambient8-glow,.hero .ambient8::before,.hero .ambient8::after,.hero .hero-visual::before,.motion8-enter{animation:none!important;transform:none!important}
-}
+@media(prefers-reduced-motion:reduce){.ambient8-ribbon,.ambient8-arc,.ambient8-points,.ambient8-glow,.motion8-enter{animation:none!important;transform:none!important}}
