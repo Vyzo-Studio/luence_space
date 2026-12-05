@@ -16,6 +16,7 @@ on:
       - 'tests/V12*sql'
       - 'tests/V13*sql'
       - 'tests/V14*sql'
+      - 'tests/v14-concurrency.sh'
   workflow_dispatch:
 permissions:
   contents: read
@@ -109,6 +110,11 @@ jobs:
           test "$count" -eq 1
           rm -f /tmp/race-a.log /tmp/race-b.log
           echo 'PASS simultaneous reservation admits one pending booking'
+      - name: V14 simultaneous final credit and financial checkout
+        env:
+          PG_CONTAINER: ${{ job.services.pg.id }}
+        shell: bash
+        run: bash tests/v14-concurrency.sh
       - name: Complete scoped restore and repeat retirement checks
         env:
           PG_CONTAINER: ${{ job.services.pg.id }}
