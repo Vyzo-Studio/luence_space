@@ -241,7 +241,6 @@ function renderLightbox(index) {
   if(image.dataset.asset){const requested=item.dataset.look;lightboxImage.removeAttribute('src');loadPortfolioAsset(image).then(src=>{if(src&&getVisiblePortfolioItems()[activeLightboxIndex]?.dataset.look===requested&&!portfolioLightbox.hidden)lightboxImage.src=src})}else lightboxImage.src = image.currentSrc || image.src;
   lightboxImage.alt = image.alt || '';
   lightboxTitle.textContent = title;
-  const related=document.getElementById('lightbox-colors');related.hidden=!colorCatalog.some(c=>c.data.looks.includes(item.dataset.look));related.href='cores.html?look='+encodeURIComponent(item.dataset.look);
   document.getElementById('lightbox-description').textContent=[item.querySelector('.portfolio-meta small')?.textContent,item.dataset.description].filter(Boolean).join(' · ');
   lightboxCounter.textContent = `${String(activeLightboxIndex + 1).padStart(2, '0')} / ${String(visibleItems.length).padStart(2, '0')}`;
 }
@@ -567,7 +566,7 @@ function updateBookingSubmitState() {
   }
 
   bookingSubmit.disabled =
-    bookingRequestInProgress || reservationLocked || colorSelectionPending || !availabilityReady ||
+    bookingRequestInProgress || reservationLocked || !availabilityReady ||
     !selectedBookingService ||
     !selectedBookingDate ||
     !selectedBookingTime ||
@@ -969,7 +968,6 @@ function buildBookingWhatsappMessage() {
     `*Profissional:* ${professional}`,
     `*Data:* ${date}`,
     `*Horário:* ${selectedBookingTime}`,
-    ...(selectedColor?['*Tonalidade de referência:* '+selectedColor.data.title+(selectedColor.code?' · cód. '+selectedColor.code:'')+(selectedColor.data.brand?' · '+selectedColor.data.brand:'')+' — confirme a disponibilidade. '+new URL('cores.html#cor-'+selectedColor.id,location.href).href]:[]),
     ...(activeLook?['*Inspiração:* '+activeLook.title+' — referência visual, confirmar procedimento e tempo com a Luence. '+new URL('#look-'+activeLook.id,location.origin+location.pathname).href]:[]),
     '',
     'Poderia confirmar meu horário, por favor?'
@@ -991,8 +989,7 @@ bookingForm?.addEventListener('submit',async event=>{
  const wa=buildBookingWhatsappMessage(), detail=selectedBookingService.name+' · '+formatBrazilDate(selectedBookingDate)+' às '+selectedBookingTime, label=bookingSubmit.querySelector('span');
  bookingRequestInProgress=true;bookingService.disabled=true;bookingName.readOnly=true;bookingPhone.readOnly=true;updateBookingSubmitState();label.textContent='RESERVANDO HORÁRIO...';clearBookingMessage();
  try{
-  const colorId=selectedColor?.id;
-  const result=colorId?await luenceRpc('luence_color9_book_guest',{...payload,p_color_id:colorId}):await luenceRpc('luence_create_booking_request',payload);
+  const result=await luenceRpc('luence_create_booking_request',payload);
   if(typeof result!=='string'||!(/^[0-9a-f-]{36}$/i.test(result)))throw Error('Retorno não reconhecido. A solicitação pode ter sido registrada; confirme com a Luence antes de repetir.');
   reservationLocked=true;const box=document.getElementById('reservation-result');box.hidden=false;
   document.getElementById('reservation-ref').textContent='Solicitação '+result;
@@ -1038,15 +1035,11 @@ text('.hero-content > p',d.hero_description);text('.hero-actions .primary-button
 const filters=document.querySelector('.portfolio-filters');filters.replaceChildren();for(const c of [{id:'todos',name:'Todos'},...data.categories]){const b=cmsNode('button',c.name.toLocaleUpperCase('pt-BR'),'portfolio-filter');b.type='button';b.dataset.filter=c.id;b.setAttribute('aria-pressed','false');filters.append(b)}portfolioFilters=document.querySelectorAll('.portfolio-filter');wireFilters();lookGrid.replaceChildren();for(const [i,w] of data.works.entries()){const article=cmsNode('article',undefined,'portfolio-item'+(w.featured?' portfolio-item-featured':''));article.id='look-'+w.id;article.dataset.look=w.id;article.dataset.category=w.categories.join(' ');article.dataset.description=w.description||'';article.dataset.service=w.service||'';const b=cmsNode('button',undefined,'portfolio-card');b.type='button';b.setAttribute('aria-label','Abrir '+w.title+' no portfólio');const img=cmsNode('img');if(w.image.startsWith('asset:')){img.dataset.asset=w.image.slice(6);if(portfolioAssetObserver)portfolioAssetObserver.observe(img);else requestAnimationFrame(()=>loadPortfolioAsset(img))}else img.src=w.image;img.alt=w.alt;img.width=1000;img.height=1250;img.loading='lazy';img.decoding='async';const overlay=cmsNode('span',undefined,'portfolio-overlay'),meta=cmsNode('span',undefined,'portfolio-meta');meta.append(cmsNode('strong',w.title),cmsNode('small',w.caption||''));overlay.append(cmsNode('span',String(i+1).padStart(2,'0'),'portfolio-index'),meta,cmsNode('span','↗','portfolio-open'));b.append(img,overlay);const acts=cmsNode('div',undefined,'look-actions');for(const [label,cls] of [['Quero este estilo','look-choose'],['Copiar link','look-share']]){const btn=cmsNode('button',label,cls+' signature-button');btn.type='button';acts.append(btn)}article.append(b,acts);lookGrid.append(article)}portfolioItems=document.querySelectorAll('.portfolio-item');wireLooks();wireLightbox();if(![...portfolioFilters].some(b=>b.dataset.filter===lookFilter))lookFilter='todos';for(const b of portfolioFilters){const active=b.dataset.filter===lookFilter;b.classList.toggle('is-active',active);b.setAttribute('aria-pressed',String(active))}filterLooks();if(location.hash.startsWith('#look-')){const el=document.getElementById(location.hash.slice(1));if(el)requestAnimationFrame(()=>el.scrollIntoView({block:'center',inline:'center'}))}}
 async function loadPublishedCms(){const note=document.getElementById('catalog-status');try{const data=await luenceRpc('luence_cms6_public');if(!validCms(data))throw Error('Catálogo não configurado');applyCms(data);try{localStorage.setItem('luence-cms6-public-v1',JSON.stringify(data))}catch{}note.hidden=true}catch{try{const cached=JSON.parse(localStorage.getItem('luence-cms6-public-v1')||'null');if(validCms(cached)){applyCms(cached);note.textContent='Exibindo a última publicação disponível neste navegador.';note.hidden=false;return}}catch{}note.textContent='Exibindo o acervo inicial; não foi possível consultar a publicação atual.';note.hidden=false}}
 
-let colorCatalog=[],selectedColor=null,colorSelectionPending=!!new URLSearchParams(location.search).get('cor');
-async function loadColorReferences(){const id=new URLSearchParams(location.search).get('cor'),box=document.getElementById('selected-color'),name=document.getElementById('selected-color-name');if(id){box.hidden=false;name.textContent='Validando a tonalidade...'}try{const rows=await luenceRpc('luence_color7_public');if(!Array.isArray(rows))throw Error('Catálogo indisponível');colorCatalog=rows.filter(x=>x&&typeof x.id==='string'&&typeof x.data?.title==='string'&&Array.isArray(x.data.looks));if(id&&new URLSearchParams(location.search).get('cor')===id){selectedColor=colorCatalog.find(x=>x.id===id)||null;name.textContent=selectedColor?selectedColor.data.title+(selectedColor.code?' · '+selectedColor.code:''):'Tonalidade indisponível no catálogo atual — remova para continuar';colorSelectionPending=!selectedColor}if(!portfolioLightbox.hidden)renderLightbox(activeLightboxIndex)}catch{if(id&&new URLSearchParams(location.search).get('cor')===id){name.textContent='Não foi possível validar a tonalidade — remova ou atualize a página';colorSelectionPending=true}}finally{updateBookingSubmitState()}}
 
-document.getElementById('remove-color').addEventListener('click',()=>{selectedColor=null;colorSelectionPending=false;document.getElementById('selected-color').hidden=true;const url=new URL(location.href);url.searchParams.delete('cor');history.replaceState(null,'',url);updateBookingSubmitState();bookingService.focus()});
-function initPremiumMotion(){if(!('IntersectionObserver'in window))return;const io=new IntersectionObserver(entries=>{for(const e of entries){if(e.isIntersecting){e.target.classList.add('motion8-enter');io.unobserve(e.target)}}},{threshold:.12});for(const e of document.querySelectorAll('.services-intro,.service-card,.portfolio-heading,.about-content,.journey-steps article,.color-invitation-inner,.booking-intro,.signature-faq .section-container'))io.observe(e)}
+function initPremiumMotion(){if(!('IntersectionObserver'in window))return;const io=new IntersectionObserver(entries=>{for(const e of entries){if(e.isIntersecting){e.target.classList.add('motion8-enter');io.unobserve(e.target)}}},{threshold:.12});for(const e of document.querySelectorAll('.services-intro,.service-card,.portfolio-heading,.about-content,.journey-steps article,.booking-intro,.signature-faq .section-container'))io.observe(e)}
 
 
 loadPublishedCms();
-loadColorReferences();
 initPremiumMotion();
 setupLuenceBooking();
 updatePortfolioCount();
