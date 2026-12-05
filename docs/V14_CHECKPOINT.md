@@ -23,3 +23,5 @@ References: https://owasp.org/projects/ASVS (5.0), https://owasp.org/projects/we
 - V14.1 production-only hotfix 6782fd6 promoted after local visual, retirement, membership and SQL regressions passed. Selectively integrated new authoritative CSS, retired catalog assets/tests only; V12 calendar, V13 privacy/Auth and V14 fixes retained. Main served verification tracked separately. Source data and dedicated connection not merged to main. No broad release claim.
 
 - V14.1 targeted hotfix actually published on main 6782fd6, Pages run 47485034422 success and live visual/hash/retirement run 47485035386 success. Source Luence-only catalog RPCs revoked after isolated SQL and live frontend verification; 51 historical catalog and 51 review rows unchanged, portfolio preserved. No HAUS/Auth settings modified. Targeted evidence in docs/V14_1_TARGETED_HOTFIX.md. Full candidate gates still separate.
+
+- V14.2: selective visual changes to candidate, keeping V12 calendar, V13.3 recovery, password rules, privacy, security and dedicated config intact. Production hotfix branch distinct; no broad deployment. V14.2 acceptance tracked in docs/V14_2_CHECKPOINT.md.

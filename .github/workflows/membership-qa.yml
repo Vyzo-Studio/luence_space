@@ -63,6 +63,7 @@ jobs:
             qa-signature/
             qa-ambient-hotfix/
             qa-production/
+            qa-v142/
           if-no-files-found: warn
   provider-readonly:
     runs-on: ubuntu-24.04
