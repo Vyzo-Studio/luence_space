@@ -27,3 +27,5 @@ References: https://owasp.org/projects/ASVS (5.0), https://owasp.org/projects/we
 - V14.2: selective visual changes to candidate, keeping V12 calendar, V13.3 recovery, password rules, privacy, security and dedicated config intact. Production hotfix branch distinct; no broad deployment. V14.2 acceptance tracked in docs/V14_2_CHECKPOINT.md.
 
 - V14.3 visual-only integration candidate from 9bafbae: four-tab bottom navigation, mobile image/spacing polish, stronger CSS ornaments. Preserved calendar/recovery/Auth/privacy/finance and dedicated config. No production release or database change by this integration. Separate QA required.
+
+- V14.3.1 tab-navigation patch integrated selectively following real-font WebKit active-state defect. Calendar, Auth, OTP, privacy and data logic preserved. Actual-font and regression QA required before any wider candidate release.
