@@ -1,7 +1,7 @@
 name: V14.3 mobile polish and motion QA
 on:
   push:
-    branches: [main, 'fix/luence-mobile-polish-v14-3', 'fix/luence-v143-tab-navigation']
+    branches: [main, 'fix/luence-mobile-polish-v14-3', 'fix/luence-v143-tab-navigation', 'fix/luence-qa-v14-3-1']
   pull_request:
     branches: [main]
   workflow_dispatch:
