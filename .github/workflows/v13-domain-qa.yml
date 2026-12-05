@@ -8,6 +8,7 @@ on:
       - 'tests/v13-domain-baseline.sql'
       - 'tests/v13-domain-seed.sql'
       - 'docs/V11_DATABASE_GATE.sql'
+      - 'docs/V13_SOURCE_CLEANUP_CANDIDATE.sql'
       - 'docs/V12_SCHEDULE_CANDIDATE.sql'
       - 'docs/V13_PORTFOLIO_AUTH_CANDIDATE.sql'
       - 'supabase/migrations/**'
@@ -116,3 +117,31 @@ jobs:
           db < supabase/tests/luence_color7_portfolio_images.sql
           rm -f /tmp/luence-full-qa.dump
           echo 'PASS complete scoped synthetic restore, retirement, RLS, CMS and portfolio'
+      - name: Test exact source cleanup in separate synthetic database
+        env:
+          PG_CONTAINER: ${{ job.services.pg.id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker exec "$PG_CONTAINER" createdb -U postgres luence_qa_cleanup
+          db() { docker exec -i "$PG_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d luence_qa_cleanup; }
+          # Roles are cluster-wide; recreate only the synthetic auth schema.
+          sed '/^CREATE ROLE /d' tests/v13-domain-auth.sql | db
+          db < tests/v13-domain-baseline.sql
+          db < tests/v13-domain-seed.sql
+          for m in supabase/migrations/*_luence_*.sql; do db < "$m"; done
+          db <<'SQL'
+          CREATE TABLE public.haus_qa_sentinel(id integer PRIMARY KEY);
+          INSERT INTO public.haus_qa_sentinel VALUES(42);
+          CREATE FUNCTION public.haus_qa_sentinel_read() RETURNS integer LANGUAGE sql AS $$ SELECT id FROM public.haus_qa_sentinel $$;
+          SQL
+          db < docs/V13_SOURCE_CLEANUP_CANDIDATE.sql
+          db <<'SQL'
+          DO $qa$ BEGIN
+           IF public.haus_qa_sentinel_read()<>42 THEN RAISE EXCEPTION 'Synthetic HAUS sentinel changed'; END IF;
+           IF to_regnamespace('luence_admin_private') IS NOT NULL OR to_regnamespace('luence_membership_private') IS NOT NULL THEN RAISE EXCEPTION 'Luence private schema remains'; END IF;
+           IF EXISTS(SELECT 1 FROM pg_class WHERE relnamespace='public'::regnamespace AND relname LIKE 'luence_%') OR EXISTS(SELECT 1 FROM pg_proc WHERE pronamespace='public'::regnamespace AND proname LIKE 'luence_%') THEN RAISE EXCEPTION 'Luence public objects remain'; END IF;
+           IF to_regclass('auth.users') IS NULL THEN RAISE EXCEPTION 'Auth affected'; END IF;
+          END;$qa$;
+          SQL
+          echo 'PASS exact old scoped cleanup in synthetic database; HAUS sentinel and Auth intact'
