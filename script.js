@@ -262,7 +262,7 @@ function openLightbox(item) {
   portfolioLightbox.hidden = false;
   portfolioLightbox.setAttribute('aria-hidden', 'false');
   document.body.classList.add('lightbox-open');
-  for(const el of document.querySelectorAll('body > header,body > main,body > footer,body > .mobile-booking-cta,body > .signature-skip'))el.inert=true;
+  for(const el of document.querySelectorAll('body > header,body > main,body > footer,body > .mobile-bottom-nav,body > .signature-skip'))el.inert=true;
   lightboxClose?.focus();
 }
 
@@ -275,7 +275,7 @@ function closeLightbox() {
   portfolioLightbox.setAttribute('aria-hidden', 'true');
   lightboxImage.src = '';
   document.body.classList.remove('lightbox-open');
-  for(const el of document.querySelectorAll('body > header,body > main,body > footer,body > .mobile-booking-cta,body > .signature-skip'))el.inert=false;
+  for(const el of document.querySelectorAll('body > header,body > main,body > footer,body > .mobile-bottom-nav,body > .signature-skip'))el.inert=false;
   returnFocus?.focus({preventScroll:true});
 }
 
@@ -905,9 +905,17 @@ bookingForm?.addEventListener('submit',async event=>{
  finally{bookingRequestInProgress=false;bookingService.disabled=false;bookingName.readOnly=false;bookingPhone.readOnly=false;label.textContent='SOLICITAR HORÁRIO';updateBookingSubmitState()}
 });
 const progress=document.querySelector('.reading-progress');let progressFrame=false;
-const hero=document.getElementById('inicio'),mobileCta=document.querySelector('.mobile-booking-cta');
-function updateMobileCta(){const booking=document.getElementById('agendar'),pastHero=hero.getBoundingClientRect().bottom<=120,inBooking=booking.getBoundingClientRect().top<innerHeight*.6&&booking.getBoundingClientRect().bottom>120;mobileCta.classList.toggle('is-ready',pastHero&&!inBooking)}
-function updateReading(){if(progressFrame)return;progressFrame=true;requestAnimationFrame(()=>{const total=document.documentElement.scrollHeight-innerHeight;progress.style.transform='scaleX('+Math.max(0,Math.min(1,total>0?scrollY/total:0))+')';updateMobileCta();progressFrame=false})}
+const mobileTabs=[...document.querySelectorAll('[data-mobile-tab]')];
+const tabSections=[...document.querySelectorAll('main > section[id],main > section.booking-section')].map(el=>({el,tab:el.id==='inicio'?'inicio':el.id==='agendar'?'agendar':'servicos'}));
+function updateMobileNavigation(){
+  if(!mobileTabs.length)return;
+  const top=(siteHeader?.getBoundingClientRect().bottom||0)+Math.min(100,innerHeight*.18);
+  let selected='inicio';
+  for(const {el,tab} of tabSections)if(el.getBoundingClientRect().top<=top)selected=tab;
+  for(const a of mobileTabs)if(a.dataset.mobileTab===selected)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+}
+mobileTabs.forEach(a=>a.addEventListener('click',()=>{closeMenu();}));
+function updateReading(){if(progressFrame)return;progressFrame=true;requestAnimationFrame(()=>{const total=document.documentElement.scrollHeight-innerHeight;progress.style.transform='scaleX('+Math.max(0,Math.min(1,total>0?scrollY/total:0))+')';updateMobileNavigation();progressFrame=false})}
 addEventListener('scroll',updateReading,{passive:true});addEventListener('resize',updateReading);updateReading();
 async function setupLuenceBooking() {
   if (

@@ -1,2 +1,2 @@
-// V14.2 replaces old frame checks with cross-browser mobile and motion QA.
-process.argv.push('--chromium-only');require('./v142-mobile-motion.cjs');
+// V14.3 supersedes V14.2 visual gates while preserving its coverage.
+process.argv.push('--chromium-only');require('./v143-mobile-polish.cjs');

@@ -1,24 +1,24 @@
-/* V14.2 — local ornaments in CSS pixels, not a stretched full-hero SVG. One motion owner. */
+/* V14.3: one ambient layer, native transform motion. No activation dependency. */
 .hero{isolation:isolate;overflow:hidden}
 .hero-container,.hero-bottom-line{position:relative;z-index:2}
 .hero .ambient8{position:absolute;inset:0;z-index:1;overflow:hidden;pointer-events:none}
-.ambient8-ribbon,.ambient8-arc{position:absolute;border:1px solid var(--p-line);border-radius:48% 52% 50% 50%;opacity:.66;pointer-events:none;transform-origin:center;animation-duration:8s;animation-timing-function:ease-in-out;animation-iteration-count:infinite}
-.ambient8-ribbon::after,.ambient8-arc::after{content:"";position:absolute;inset:.65rem;border:1px solid var(--p-line);border-radius:inherit;opacity:.48}
-.ambient8-ribbon{left:-11rem;top:calc(var(--header-height) + .6rem);width:clamp(15rem,35vw,30rem);height:clamp(12rem,25vw,24rem);animation-name:luence142-ribbon;animation-delay:-1.8s}
-.ambient8-arc{right:-9rem;top:calc(var(--header-height) + 1.4rem);width:clamp(15rem,34vw,29rem);height:clamp(14rem,30vw,30rem);animation-name:luence142-arc;animation-delay:-4.2s}
-.ambient8-points{position:absolute;left:7%;top:calc(var(--header-height) + 6rem);width:.28rem;height:.28rem;background:var(--p-line);border-radius:50%;opacity:.7;animation:luence142-points 8s ease-in-out -1s infinite}
-.ambient8-glow{position:absolute;right:-8%;top:0;width:65%;height:min(70%,42rem);background:radial-gradient(ellipse,var(--p-glow),transparent 69%);opacity:.18;animation:luence142-glow 8s ease-in-out -2s infinite;pointer-events:none}
+.ambient8-ribbon,.ambient8-arc{position:absolute;border:1.7px solid var(--p-line);border-radius:48% 52% 50% 50%;opacity:.82;pointer-events:none;transform-origin:center;animation-duration:8s;animation-timing-function:ease-in-out;animation-iteration-count:infinite}
+.ambient8-ribbon::after,.ambient8-arc::after{content:"";position:absolute;inset:.8rem;border:1.3px solid var(--p-line);border-radius:inherit;opacity:.65}
+.ambient8-ribbon{left:-8rem;top:calc(var(--header-height) + .8rem);width:clamp(17rem,32vw,30rem);height:clamp(16rem,29vw,27rem);animation-name:luence143-ribbon;animation-delay:-1.7s}
+.ambient8-arc{right:-8rem;top:calc(var(--header-height) + 1.1rem);width:clamp(18rem,34vw,32rem);height:clamp(17rem,31vw,30rem);animation-name:luence143-arc;animation-delay:-5s}
+.ambient8-points{position:absolute;left:6%;top:calc(var(--header-height) + 8rem);width:.32rem;height:.32rem;background:var(--p-line);box-shadow:2.7rem -3.7rem 0 -.06rem var(--p-line),8rem 7rem 0 -.04rem var(--p-line);border-radius:50%;opacity:.88;animation:luence143-points 8s ease-in-out -1.5s infinite}
+.ambient8-glow{position:absolute;right:-10%;top:0;width:72%;height:min(72%,38rem);background:radial-gradient(ellipse,var(--p-glow),transparent 70%);opacity:.23;animation:luence143-glow 8s ease-in-out -2s infinite;pointer-events:none}
 .hero-content{position:relative}
-.hero-content::before{content:"";position:absolute;inset:-1rem -.5rem;z-index:-1;background:radial-gradient(ellipse at 45% 48%,var(--p-bg) 12%,transparent 72%);pointer-events:none}
-@keyframes luence142-ribbon{0%,100%{transform:translate3d(-1.6rem,-.7rem,0) rotate(-27deg)}50%{transform:translate3d(2.6rem,1.2rem,0) rotate(-8deg)}}
-@keyframes luence142-arc{0%,100%{transform:translate3d(1.2rem,-.8rem,0) rotate(21deg)}50%{transform:translate3d(-2.4rem,1.5rem,0) rotate(3deg)}}
-@keyframes luence142-points{0%,100%{transform:translate3d(0,0,0);opacity:.45}50%{transform:translate3d(1.4rem,-1rem,0);opacity:.9}}
-@keyframes luence142-glow{0%,100%{transform:translate3d(-9%,0,0) scale(.94);opacity:.15}50%{transform:translate3d(8%,5%,0) scale(1.08);opacity:.24}}
+.hero-content::before{content:"";position:absolute;inset:-1rem -.5rem;z-index:-1;background:radial-gradient(ellipse at 45% 48%,var(--p-bg) 10%,transparent 73%);pointer-events:none}
+@keyframes luence143-ribbon{0%,100%{transform:translate3d(-3.2rem,-1.5rem,0) rotate(-32deg)}50%{transform:translate3d(3.8rem,2.1rem,0) rotate(5deg)}}
+@keyframes luence143-arc{0%,100%{transform:translate3d(3rem,-1.8rem,0) rotate(28deg)}50%{transform:translate3d(-3.7rem,2.6rem,0) rotate(-6deg)}}
+@keyframes luence143-points{0%,100%{transform:translate3d(0,0,0);opacity:.55}50%{transform:translate3d(2.4rem,-1.7rem,0);opacity:1}}
+@keyframes luence143-glow{0%,100%{transform:translate3d(-15%,0,0) scale(.94);opacity:.17}50%{transform:translate3d(13%,7%,0) scale(1.1);opacity:.32}}
 @media (max-width: 900px), (pointer: coarse) and (max-width: 1200px) and (max-device-width: 600px), (pointer: coarse) and (max-width: 1200px) and (max-aspect-ratio: 2/3){
-.ambient8-ribbon{left:-12rem;top:calc(var(--header-height) + .8rem);width:15.5rem;height:12.5rem;opacity:.58}
-.ambient8-arc{right:-11rem;top:calc(var(--header-height) + 2rem);width:15.5rem;height:16rem;opacity:.62}
-.ambient8-glow{width:80%;height:min(65%,30rem);right:-16%}
-.ambient8-points{left:4%;top:calc(var(--header-height) + 11rem)}
-.hero-content::before{inset:-.5rem -.35rem;background:radial-gradient(ellipse,var(--p-bg) 20%,transparent 80%)}
+.ambient8-ribbon{left:-12rem;top:calc(var(--header-height) + .4rem);width:16rem;height:15rem;opacity:.83;border-width:.12rem}
+.ambient8-arc{right:-12rem;top:calc(var(--header-height) + 2rem);width:17rem;height:20rem;opacity:.83;border-width:.12rem}
+.ambient8-glow{width:88%;height:min(75%,27rem);right:-18%}
+.ambient8-points{left:3%;top:calc(var(--header-height) + 12rem)}
+.hero-content::before{inset:-.5rem -.25rem;background:radial-gradient(ellipse,var(--p-bg) 18%,transparent 78%)}
 }
 @media(prefers-reduced-motion:reduce){.ambient8-ribbon,.ambient8-arc,.ambient8-points,.ambient8-glow,.motion8-enter{animation:none!important;transform:none!important}}
