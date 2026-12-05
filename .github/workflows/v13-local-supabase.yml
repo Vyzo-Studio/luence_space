@@ -54,6 +54,96 @@ jobs:
           block='[auth.mfa.totp]\nenroll_enabled = true\nverify_enabled = true\n\n'
           if re.search(pattern,s): s=re.sub(pattern,lambda _: block,s,count=1)
           else: s+='\n'+block
+          s=re.sub(r'(?m)^enable_confirmations\s*=\s*false\s*
+          PY
+          cp -R "$GITHUB_WORKSPACE/supabase/functions" supabase/
+          # Use real Auth, API and Edge. No hosted link, no production data or secrets.
+          supabase start > "$RUNNER_TEMP/luence-start.log" 2>&1 || { echo 'Local stack startup failed'; tail -n 20 "$RUNNER_TEMP/luence-start.log" | sed -E 's/(eyJ[A-Za-z0-9_.-]+|sb_(secret|publishable)_[A-Za-z0-9_-]+)/[redacted]/g'; exit 1; }
+          rm -f "$RUNNER_TEMP/luence-start.log"
+          supabase status -o env > "$RUNNER_TEMP/luence-local.env"
+          echo 'PASS local Supabase services started'
+      - name: Replay full Luence schema inside local stack
+        shell: bash
+        run: |
+          set -euo pipefail
+          dbid=$(docker ps --filter name=supabase_db_luence-local-qa --format '{{.ID}}')
+          test -n "$dbid"
+          db() { docker exec -i "$dbid" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres; }
+          db < tests/v13-domain-baseline.sql
+          db < tests/v13-domain-seed.sql
+          for m in supabase/migrations/*_luence_*.sql; do db < "$m"; done
+          db < docs/V11_DATABASE_GATE.sql
+          db < docs/V12_SCHEDULE_CANDIDATE.sql
+          db < docs/V13_PORTFOLIO_AUTH_CANDIDATE.sql
+          db <<'SQL'
+          NOTIFY pgrst, 'reload schema';
+          SQL
+          echo 'PASS local Supabase schema replay'
+      - name: Actual Auth login, TOTP and Edge authorization
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --no-save --no-package-lock @supabase/supabase-js@2.49.4 jpeg-js@0.4.4
+          set -a
+          source "$RUNNER_TEMP/luence-local.env"
+          set +a
+          export QA_DB_CONTAINER=$(docker ps --filter name=supabase_db_luence-local-qa --format '{{.ID}}')
+          node tests/v13-local-supabase.cjs
+      - name: Dispose local stack
+        if: always()
+        shell: bash
+        run: |
+          if [ -d "$RUNNER_TEMP/luence-local-qa" ]; then
+            cd "$RUNNER_TEMP/luence-local-qa"
+            supabase stop --no-backup >/dev/null 2>&1 || true
+          fi
+          rm -f "$RUNNER_TEMP/luence-local.env" "$RUNNER_TEMP/luence-start.log"
+, 'enable_confirmations = true',s,count=1)
+          assert re.search(r'(?m)^enable_confirmations\s*=\s*true\s*
+          PY
+          cp -R "$GITHUB_WORKSPACE/supabase/functions" supabase/
+          # Use real Auth, API and Edge. No hosted link, no production data or secrets.
+          supabase start > "$RUNNER_TEMP/luence-start.log" 2>&1 || { echo 'Local stack startup failed'; tail -n 20 "$RUNNER_TEMP/luence-start.log" | sed -E 's/(eyJ[A-Za-z0-9_.-]+|sb_(secret|publishable)_[A-Za-z0-9_-]+)/[redacted]/g'; exit 1; }
+          rm -f "$RUNNER_TEMP/luence-start.log"
+          supabase status -o env > "$RUNNER_TEMP/luence-local.env"
+          echo 'PASS local Supabase services started'
+      - name: Replay full Luence schema inside local stack
+        shell: bash
+        run: |
+          set -euo pipefail
+          dbid=$(docker ps --filter name=supabase_db_luence-local-qa --format '{{.ID}}')
+          test -n "$dbid"
+          db() { docker exec -i "$dbid" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres; }
+          db < tests/v13-domain-baseline.sql
+          db < tests/v13-domain-seed.sql
+          for m in supabase/migrations/*_luence_*.sql; do db < "$m"; done
+          db < docs/V11_DATABASE_GATE.sql
+          db < docs/V12_SCHEDULE_CANDIDATE.sql
+          db < docs/V13_PORTFOLIO_AUTH_CANDIDATE.sql
+          db <<'SQL'
+          NOTIFY pgrst, 'reload schema';
+          SQL
+          echo 'PASS local Supabase schema replay'
+      - name: Actual Auth login, TOTP and Edge authorization
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --no-save --no-package-lock @supabase/supabase-js@2.49.4 jpeg-js@0.4.4
+          set -a
+          source "$RUNNER_TEMP/luence-local.env"
+          set +a
+          export QA_DB_CONTAINER=$(docker ps --filter name=supabase_db_luence-local-qa --format '{{.ID}}')
+          node tests/v13-local-supabase.cjs
+      - name: Dispose local stack
+        if: always()
+        shell: bash
+        run: |
+          if [ -d "$RUNNER_TEMP/luence-local-qa" ]; then
+            cd "$RUNNER_TEMP/luence-local-qa"
+            supabase stop --no-backup >/dev/null 2>&1 || true
+          fi
+          rm -f "$RUNNER_TEMP/luence-local.env" "$RUNNER_TEMP/luence-start.log"
+,s)
           p.write_text(s)
           PY
           cp -R "$GITHUB_WORKSPACE/supabase/functions" supabase/

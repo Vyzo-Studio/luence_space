@@ -57,5 +57,49 @@ function totp(secret){
  console.log('PASS actual Edge upload, forbidden customer/anonymous and unpublished image isolation');
  const refreshed=ok(await client.auth.refreshSession(),'session refresh');assert.ok(refreshed.session.access_token);
  ok(await client.auth.signOut(),'logout');assert.equal(ok(await client.auth.getSession(),'logout check').session,null);
- console.log('PASS refresh and logout; no production users, email delivery or credentials used');
+ console.log('PASS refresh and logout; no production users or credentials used');
+ async function captureMail(email,seen,type){
+  const mailBase='http://127.0.0.1:55324';
+  for(let i=0;i<30;i++){
+   const list=await fetch(mailBase+'/api/v1/messages',{signal:AbortSignal.timeout(4000)});
+   if(!list.ok)throw Error('Local Mailpit list failed');
+   const body=await list.json();
+   for(const summary of body.messages||[]){
+    if(seen.has(summary.ID)||!(summary.To||[]).some(x=>x.Address===email))continue;
+    seen.add(summary.ID);
+    const res=await fetch(mailBase+'/api/v1/message/'+encodeURIComponent(summary.ID));
+    if(!res.ok)throw Error('Local Mailpit message failed');
+    const msg=await res.json();
+    const matches=[...String(msg.HTML||'').matchAll(/href=["']([^"']+)["']/gi)].map(m=>m[1].replace(/&amp;/g,'&'));
+    const link=matches.find(x=>{try{const u=new URL(x);return ['localhost','127.0.0.1'].includes(u.hostname)&&u.pathname==='/auth/v1/verify'&&u.searchParams.get('type')===type}catch{return false}});
+    if(!link)throw Error('Expected local '+type+' verification link not present');
+    const verification=await fetch(link,{redirect:'manual',signal:AbortSignal.timeout(10000)});
+    assert.ok([301,302,303,307,308].includes(verification.status),'Local email verification did not redirect');
+    const target=new URL(verification.headers.get('location'));
+    assert.ok(['localhost','127.0.0.1'].includes(target.hostname),'Refuse nonlocal auth redirect');
+    const params=new URLSearchParams(target.hash.slice(1));assert.ok(!params.get('error'),'Verification redirect error');
+    return params;
+   }
+   await new Promise(resolve=>setTimeout(resolve,500));
+  }
+  throw Error('Local test email not received: '+type);
+ }
+ const email='signup-recovery@luence-qa.invalid',signupClient=createClient(api,anonKey,opts),seen=new Set();
+ const first=ok(await signupClient.auth.signUp({email,password,options:{emailRedirectTo:'http://127.0.0.1:3000'}}),'synthetic signup');
+ assert.equal(first.session,null,'Signup must await confirmation');
+ await captureMail(email,seen,'signup');
+ ok(await signupClient.auth.signInWithPassword({email,password}),'login after email confirmation');
+ ok(await signupClient.auth.signOut(),'signup logout');
+ ok(await signupClient.auth.resetPasswordForEmail(email,{redirectTo:'http://127.0.0.1:3000'}),'local password recovery request');
+ const recovery=await captureMail(email,seen,'recovery');
+ assert.ok(recovery.get('access_token')&&recovery.get('refresh_token'),'Recovery session missing');
+ ok(await signupClient.auth.setSession({access_token:recovery.get('access_token'),refresh_token:recovery.get('refresh_token')}),'recovery session');
+ const newPassword='Qa!'+randomBytes(24).toString('hex');
+ ok(await signupClient.auth.updateUser({password:newPassword}),'password update');
+ ok(await signupClient.auth.signOut(),'recovery logout');
+ assert.ok((await signupClient.auth.signInWithPassword({email,password})).error,'Old password accepted after reset');
+ ok(await signupClient.auth.signInWithPassword({email,password:newPassword}),'new password login');
+ ok(await signupClient.auth.signOut(),'final logout');
+ console.log('PASS actual signup confirmation and password recovery through isolated Mailpit, no external email');
+
 })().catch(e=>{console.error('Local integration assertion failed: '+e.message.replace(/eyJ[A-Za-z0-9_.-]+|sb_(?:secret|publishable)_[A-Za-z0-9_-]+/g,'[redacted]'));process.exitCode=1});
