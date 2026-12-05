@@ -1597,7 +1597,7 @@ button {
 @media (min-width: 901px) and (max-width: 1200px) and (pointer: coarse) and (max-device-width: 600px), (min-width: 901px) and (max-width: 1200px) and (pointer: coarse) and (max-aspect-ratio: 2/3) {
   html { font-size: clamp(16px, 4.1vw, 46px); }
 }
-@media (max-width: 900px), (pointer: coarse) and (max-width: 1200px) and (max-device-width: 600px), (pointer: coarse) and (max-width: 1200px) and (max-aspect-ratio: 2/3), (pointer: coarse) and (max-width: 1200px) and (max-device-width: 600px), (pointer: coarse) and (max-width: 1200px) and (max-aspect-ratio: 2/3) {
+@media (max-width: 900px), (pointer: coarse) and (max-width: 1200px) and (max-device-width: 600px), (pointer: coarse) and (max-width: 1200px) and (max-aspect-ratio: 2/3) {
   :root { --header-height: 4.25rem; --mobile-gutter: clamp(1rem, 4vw, 1.5rem); --mobile-hit: 2.875rem; }
   body { font-size: 1rem; }
   .site-header { background: rgba(247,242,233,.97); }
@@ -1745,7 +1745,7 @@ button {
   }
 }
 
-@media (max-width: 640px), (min-width: 901px) and (max-width: 1200px) and (pointer: coarse) and (max-device-width: 600px), (min-width: 901px) and (max-width: 1200px) and (pointer: coarse) and (max-aspect-ratio: 2/3), (min-width: 901px) and (max-width: 1200px) and (pointer: coarse) and (max-device-width: 600px), (min-width: 901px) and (max-width: 1200px) and (pointer: coarse) and (max-aspect-ratio: 2/3) {
+@media (max-width: 640px), (min-width: 901px) and (max-width: 1200px) and (pointer: coarse) and (max-device-width: 600px), (min-width: 901px) and (max-width: 1200px) and (pointer: coarse) and (max-aspect-ratio: 2/3) {
   .services-section,
   .portfolio-section,
   .about-section,
