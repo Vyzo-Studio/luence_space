@@ -2,6 +2,9 @@ begin;
 do $test$
 declare d date:=date '2099-12-28';s text;
 begin
+ -- V12: interval bounds must be exercised on a regular working day.
+ if not public.luence_is_open_day(d) then d:=d+1;end if;
+ if not public.luence_is_open_day(d) then raise exception 'QA regular day not found';end if;
  select id into s from public.luence_services where active order by id limit 1;
  if s is null then raise exception 'QA needs a service';end if;
  if exists(select 1 from public.luence_bookings where booking_date=d) or exists(select 1 from public.luence_blocked_slots where booking_date=d) then raise exception 'QA date occupied';end if;
