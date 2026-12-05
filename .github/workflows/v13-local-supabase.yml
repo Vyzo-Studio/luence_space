@@ -41,6 +41,9 @@ jobs:
           mkdir -p "$RUNNER_TEMP/luence-local-qa"
           cd "$RUNNER_TEMP/luence-local-qa"
           supabase init
+          # Reserve a non-default local port range to avoid runner service collisions.
+          test -f supabase/config.toml
+          sed -i -E 's/5432([0-9])/5532\1/g' supabase/config.toml
           cp -R "$GITHUB_WORKSPACE/supabase/functions" supabase/
           # Use real Auth, API and Edge. No hosted link, no production data or secrets.
           supabase start > "$RUNNER_TEMP/luence-start.log" 2>&1 || { echo 'Local stack startup failed'; tail -n 20 "$RUNNER_TEMP/luence-start.log" | sed -E 's/(eyJ[A-Za-z0-9_.-]+|sb_(secret|publishable)_[A-Za-z0-9_-]+)/[redacted]/g'; exit 1; }
