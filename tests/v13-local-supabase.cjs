@@ -88,7 +88,22 @@ function totp(secret){
  const first=ok(await signupClient.auth.signUp({email,password,options:{emailRedirectTo:'http://127.0.0.1:3000'}}),'synthetic signup');
  assert.equal(first.session,null,'Signup must await confirmation');
  await captureMail(email,seen,'signup');
- ok(await signupClient.auth.signInWithPassword({email,password}),'login after email confirmation');
+ const account=ok(await signupClient.auth.signInWithPassword({email,password}),'login after email confirmation');
+ const originalUid=account.user.id;
+ const profileId=ok(await signupClient.rpc('luence_membership_register_profile',{p_name:'Synthetic recovery QA',p_phone:'61999990012'}),'synthetic profile');
+ assert.match(originalUid,/^[0-9a-f-]{36}$/);assert.match(profileId,/^[0-9a-f-]{36}$/);
+ const fixture="DO $qa$ DECLARE pid uuid; mid uuid; dd date; tm time; svc text:='qa-service-a'; BEGIN "+
+ "PERFORM set_config('request.jwt.claim.sub','"+a.id+"',true); "+
+ "pid:=public.luence_membership_admin_save_plan(null,'Synthetic recovery plan','',10000,30,jsonb_build_array(jsonb_build_object('service_id',svc,'quantity',2)),false,true); "+
+ "mid:=public.luence_membership_admin_assign(gen_random_uuid(),'"+profileId+"'::uuid,pid,timezone('America/Sao_Paulo',now())::date); "+
+ "PERFORM public.luence_membership_admin_pay(gen_random_uuid(),mid,10000,'pix',timezone('America/Sao_Paulo',now())::date); "+
+ "SELECT d::date,time '08:00' INTO dd,tm FROM generate_series(timezone('America/Sao_Paulo',now())::date+1,timezone('America/Sao_Paulo',now())::date+7,interval '1 day') d WHERE public.luence_is_open_day(d::date) LIMIT 1; "+
+ "PERFORM set_config('request.jwt.claim.sub','"+originalUid+"',true); PERFORM public.luence_membership_book(gen_random_uuid(),mid,svc,dd,tm); END;$qa$;";
+ execFileSync('docker',['exec','-i',process.env.QA_DB_CONTAINER,'psql','-X','-v','ON_ERROR_STOP=1','-U','postgres','-d','postgres'],{input:fixture,stdio:['pipe','ignore','pipe']});
+ const before=ok(await signupClient.rpc('luence_membership_me'),'profile snapshot before reset');
+ const bookingsBefore=ok(await signupClient.rpc('luence_membership_my_bookings'),'bookings snapshot before reset');
+ assert.equal(before.profile.id,profileId);assert.ok(before.contracts.length&&before.payments.length&&before.history.length&&bookingsBefore.length);
+
  ok(await signupClient.auth.signOut(),'signup logout');
  ok(await signupClient.auth.resetPasswordForEmail(email,{redirectTo:'http://127.0.0.1:3000'}),'local password recovery request');
  async function codeMail(recipient,seen){
@@ -106,6 +121,15 @@ function totp(secret){
   }throw Error('Local numeric email not received');
  }
  const otp=await codeMail(email,seen);
+ // An immediate resend is subject to the provider's per-user minimum interval.
+ const repeated=await signupClient.auth.resetPasswordForEmail(email);
+ if(repeated.error)assert.ok(repeated.error.status===429||repeated.error.code==='over_email_send_rate_limit');
+ await new Promise(resolve=>setTimeout(resolve,500));
+ const mailList=await fetch('http://127.0.0.1:55324/api/v1/messages');assert.ok(mailList.ok);
+ assert.ok(!(await mailList.json()).messages.some(m=>!seen.has(m.ID)&&(m.To||[]).some(x=>x.Address===email)),'Provider delivered duplicate recovery inside cooldown');
+ const unknown=await signupClient.auth.resetPasswordForEmail('unregistered-'+randomBytes(4).toString('hex')+'@luence-qa.invalid');
+ assert.ok(!unknown.error||unknown.error.status===429,'Unexpected unknown-account recovery response');
+ console.log('PASS provider recovery cooldown blocks duplicate mail; neutral unknown-account response');
  console.log('PASS A01 numeric branded recovery email captured by actual local Mailpit');
  const other='other-otp@luence-qa.invalid';
  ok(await service.auth.admin.createUser({email:other,password,email_confirm:true}),'other synthetic account');
@@ -130,7 +154,13 @@ function totp(secret){
  ok(await signupClient.auth.signOut({scope:'global'}),'recovery logout');
  assert.ok((await signupClient.auth.signInWithPassword({email,password})).error,'Old password accepted after reset');
  const login=ok(await signupClient.auth.signInWithPassword({email,password:newPassword}),'new password login');
- assert.equal(login.user.id,uid);ok(await signupClient.auth.signOut(),'final logout');
+ assert.equal(login.user.id,uid);assert.equal(uid,originalUid);
+ const after=ok(await signupClient.rpc('luence_membership_me'),'profile after reset');
+ const bookingsAfter=ok(await signupClient.rpc('luence_membership_my_bookings'),'bookings after reset');
+ assert.deepEqual(after.profile,before.profile);assert.deepEqual(after.contracts,before.contracts);assert.deepEqual(after.payments,before.payments);assert.deepEqual(after.history,before.history);
+ assert.deepEqual(bookingsAfter.map(x=>x.id),bookingsBefore.map(x=>x.id));
+ console.log('PASS A04 actual linked customer profile, contracts, payments, history and booking IDs survive password recovery');
+ ok(await signupClient.auth.signOut(),'final logout');
  console.log('PASS A04 same user ID, new password accepted and old password rejected');
  // Expiry test: backdate only synthetic recovery timestamp in isolated database.
  ok(await replay.auth.resetPasswordForEmail(other),'second synthetic recovery request');

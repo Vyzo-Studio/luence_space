@@ -6,6 +6,7 @@ on:
       - '.github/workflows/v13-local-supabase.yml'
       - 'tests/v13-local-supabase.cjs'
       - 'docs/V13_3_RECOVERY_EMAIL.html'
+      - 'docs/V13_3_PASSWORD_CHANGED_EMAIL.html'
       - 'tests/v13-domain-baseline.sql'
       - 'tests/v13-domain-seed.sql'
       - 'supabase/migrations/**'
@@ -73,11 +74,13 @@ jobs:
           setting('auth.email','otp_expiry','600')
           setting('auth.email','max_frequency','"60s"')
           s+='\n[auth.email.template.recovery]\nsubject = "Luence Space | Código de recuperação"\ncontent_path = "./supabase/templates/recovery.html"\n'
+          s+='\n[auth.email.notification.password_changed]\nenabled = true\nsubject = "Luence Space | Senha alterada"\ncontent_path = "./supabase/templates/password_changed.html"\n'
           p.write_text(s)
           
           PY
           mkdir -p supabase/templates
           cp "$GITHUB_WORKSPACE/docs/V13_3_RECOVERY_EMAIL.html" supabase/templates/recovery.html
+          cp "$GITHUB_WORKSPACE/docs/V13_3_PASSWORD_CHANGED_EMAIL.html" supabase/templates/password_changed.html
           cp -R "$GITHUB_WORKSPACE/supabase/functions" supabase/
           # Use real Auth, API and Edge. No hosted link, no production data or secrets.
           supabase start > "$RUNNER_TEMP/luence-start.log" 2>&1 || { echo 'Local stack startup failed'; tail -n 20 "$RUNNER_TEMP/luence-start.log" | sed -E 's/(eyJ[A-Za-z0-9_.-]+|sb_(secret|publishable)_[A-Za-z0-9_-]+)/[redacted]/g'; exit 1; }
