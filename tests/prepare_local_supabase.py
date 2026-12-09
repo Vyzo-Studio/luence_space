@@ -22,4 +22,5 @@ set_option("auth.email","otp_expiry","300")
 set_option("auth.mfa.totp","enroll_enabled","true")
 set_option("auth.mfa.totp","verify_enabled","true")
 s+='\n[auth.email.template.confirmation]\nsubject = "Luence - Confirmação"\ncontent_path = "./supabase/templates/confirmation.html"\n[auth.email.template.recovery]\nsubject = "Luence - Recuperação"\ncontent_path = "./supabase/templates/recovery.html"\n'
-s+='\n[functions.luence-media]\nverify_jwt = false\n'\np.write_text(s)
+s+='\n[functions.luence-media]\nverify_jwt = false\n'
+p.write_text(s)
