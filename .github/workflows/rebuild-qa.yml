@@ -37,3 +37,23 @@ jobs:
       - run: psql -v ON_ERROR_STOP=1 -f tests/sql/bootstrap.sql
       - run: psql -v ON_ERROR_STOP=1 -f supabase/candidates/rebuild.sql
       - run: psql -v ON_ERROR_STOP=1 -f tests/sql/acceptance.sql
+  browser-ui:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright==1.56.0
+      - run: python -m playwright install --with-deps chromium webkit
+      - run: |
+          mkdir -p /tmp/luence-qa-www
+          ln -s "$PWD" /tmp/luence-qa-www/luence_space
+          python -m http.server 8000 --directory /tmp/luence-qa-www >/tmp/luence-qa-http.log 2>&1 &
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8000/luence_space/ >/dev/null && break; sleep 1; done
+          python tests/browser_qa.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-ui-evidence
+          path: test-results/
