@@ -1,0 +1,4 @@
+# Decisões iniciais
+O núcleo ES Modules usa valores inteiros em centavos, datas civis ISO e intervalos [início,fim) em minutos locais. A implementação é independente de framework e será reutilizada para feedback de interface e testes, não para autorizar operações. O servidor deve recalcular tudo e usar transações/constraints/locks.
+A aplicação final terá exatamente duas entradas estáticas no mesmo repositório: pública com Conta contextual e admin3.html. A arquitetura de UI ainda será definida após recuperação dos assets e contratos de backend. Base /luence_space/, roteamento estático/hash, uma sessão real, tokens semânticos compartilhados. Nenhum segredo privilegiado no browser. Sem gateway de pagamento, sem catálogo Cores, sem portal independente.
+Não há catálogo paralelo nos módulos. Valores do exemplo de aceite vivem exclusivamente nos testes. Nenhuma configuração comercial desconhecida recebeu default.

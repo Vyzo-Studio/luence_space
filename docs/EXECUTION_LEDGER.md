@@ -1,0 +1,30 @@
+# Luence Space — ledger único
+Estado: PARTIAL / release bloqueado. Inspeção 2026-12-09.
+
+## Checkpoint 01 — descoberta e núcleo de domínio
+- Repositório oficial: Vyzo-Studio/luence_space. Base main: e649074b2e31893025806306ba1aa4f02ef810c2. Branch de integração existente: feat/luence-rebuild. Main continha somente README.md.
+- Supabase dedicado confirmado por nome e conexão: luence spacenail (Postgres 17). Inspeção somente leitura. 4 tabelas públicas reais: luence_admin_users (1), luence_services (3), luence_bookings (1), luence_blocked_slots (1). Auth: 1 usuário; Storage: 0 objetos. Histórico de migrações lista 21 entradas, mas não comprova que objetos correspondentes existem. Não divulgar dados privados.
+- Catálogo real: Molde F1 8500 centavos/150 min; Esmaltação em Gel 5000/90; Cuticulagem Russa 4000/90. Divergente do catálogo aprovado. Duração dos três novos serviços e âncora/horários operacionais não confirmadas. Não deduzir duração de outro serviço.
+- Drive: pesquisa por Luence sem resultados. Imagens e logo originais não recuperados. Página retornada por indexação web tem conteúdo antigo; publicação atual não comprovada. Acesso HTTP direto no ambiente local falhou por DNS. Não declarar backup, restauração, deploy ou identidade visual verificados.
+- Implementado núcleo de domínio sem dependências externas: valores em centavos, orçamento, recibos, troco, paridade de calendário, intervalos, validações de telefone/senha e projeção de créditos. Não é implementação de Auth, banco, transações ou autorização.
+- Testes unitários: 31/31 casos passaram em runtime JavaScript nesta execução, sobre as mesmas funções serializadas neste commit. Reexecução: npm test (Node 22+). Sem teste de navegador, SQL, concorrência, provider ou produção.
+- Nenhuma alteração em banco hospedado. Nenhuma publicação. Sem backup/restore validado e ambiente QA isolado, mudanças em produção permanecem bloqueadas.
+
+## Matriz de aceite (produto completo)
+| ID | Estado | Evidência / lacuna |
+|---|---|---|
+| VIS/THEME/NAV/MOTION | NOT RUN | Interfaces ainda não implementadas |
+| CAT | FAIL | Catálogo real divergente; durações pendentes |
+| AUTH | NOT RUN | Validação local não é Auth; SMTP, OTP e MFA não testados |
+| ACCOUNT | NOT RUN | Conta integrada pendente |
+| CAL/BOOK | PARTIAL | Regras puras testadas; configuração, RPC, corrida e hold pendentes |
+| PLAN/PRICE/FIN | PARTIAL | Caso R$260, R$70, recibos e projeção testados; transações, relatórios, reembolsos e idempotência no servidor pendentes |
+| CMS | NOT RUN | Assets e CMS pendentes |
+| SEC | BLOCKED | Backup/restore e QA isolado não comprovados; RLS/RPC/Storage não testados |
+| DEPLOY | BLOCKED | Sem candidato completo, configuração Pages não confirmada |
+
+## Próximo checkpoint
+1. Recuperar assets originais e dados/configuração verificados; estabelecer backup privado e ambiente QA sem custo novo autorizado.
+2. Comparar esquema e migrações, criar plano aditivo preservando IDs e histórico; confirmar serviços, âncora, SMTP e contato legal. Não tocar HAUS ou outros projetos.
+3. Construir entradas pública (Conta integrada) e admin3.html protegida, compartilhando tema e backend; integrar transações e RLS e executar a matriz do documento mestre.
+4. Só fazer merge seguro para main e publicar quando todos os gates essenciais estiverem aprovados; verificar SHA e assets servidos, registrar rollback.
