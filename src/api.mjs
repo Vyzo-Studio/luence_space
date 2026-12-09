@@ -1,0 +1,36 @@
+import {config} from './config.mjs';
+const KEY='luence.session.v1';let session=null,refreshing=null;
+try{session=JSON.parse(localStorage.getItem(KEY)||'null')}catch{}
+export class ApiError extends Error{constructor(message,status=0){super(message);this.status=status}}
+export const configured=Boolean(/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(config.url)&&/^sb_publishable_/.test(config.publishableKey));
+function store(s){session=s;try{s?localStorage.setItem(KEY,JSON.stringify(s)):localStorage.removeItem(KEY)}catch{}}
+addEventListener('storage',e=>{if(e.key===KEY){try{session=JSON.parse(e.newValue||'null')}catch{session=null}dispatchEvent(new Event('luence-session'))}});
+async function request(path,{method='GET',body,token,write=false,headers={}}={}){
+ if(!configured)throw new ApiError('Ambiente ainda não configurado para acesso ao servidor.');
+ if(write&&!config.writesEnabled)throw new ApiError('Operação indisponível até a homologação do ambiente.');
+ const h={apikey:config.publishableKey,...headers};if(token)h.Authorization='Bearer '+token;if(body!==undefined)h['Content-Type']='application/json';
+ let response;try{response=await fetch(config.url+path,{method,headers:h,body:body===undefined?undefined:JSON.stringify(body),cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(15000)})}catch{throw new ApiError('Não foi possível conectar. Tente novamente.')}
+ if(!response.ok)throw new ApiError(response.status===401?'Sessão ou credenciais inválidas.':response.status===403?'Acesso não autorizado.':response.status===409?'Conflito. Atualize os dados antes de tentar novamente.':response.status===429?'Muitas tentativas. Aguarde e tente novamente.':'Não foi possível concluir a operação.',response.status);
+ const raw=await response.text();return raw?JSON.parse(raw):null
+}
+function accept(data){if(!data?.access_token||!data.refresh_token)throw new ApiError('Sessão não retornada pelo provedor.');store({access_token:data.access_token,refresh_token:data.refresh_token,expires_at:data.expires_at??Math.floor(Date.now()/1000)+(data.expires_in||3600)});return data.user}
+async function token(){if(!session)return null;if(session.expires_at>Date.now()/1000+60)return session.access_token;
+ if(!refreshing)refreshing=(async()=>{try{accept(await request('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:{refresh_token:session.refresh_token}}));return session.access_token}catch(e){if(e.status===400||e.status===401)store(null);throw e}finally{refreshing=null}})();return refreshing}
+export async function user(){const t=await token();if(!t)return null;try{return await request('/auth/v1/user',{token:t})}catch(e){if(e.status===401){store(null);return null}throw e}}
+export async function login(email,password){return accept(await request('/auth/v1/token?grant_type=password',{method:'POST',body:{email,password},write:true}))}
+export async function signup(email,password,name,phone){return request('/auth/v1/signup',{method:'POST',body:{email,password,data:{full_name:name,phone}},write:true})}
+export async function verifyEmail(email,code){return accept(await request('/auth/v1/verify',{method:'POST',body:{email,token:code,type:'signup'},write:true}))}
+export async function recover(email){await request('/auth/v1/recover',{method:'POST',body:{email},write:true})}
+export async function verifyRecovery(email,code){return accept(await request('/auth/v1/verify',{method:'POST',body:{email,token:code,type:'recovery'},write:true}))}
+export async function changePassword(password){const t=await token();if(!t)throw new ApiError('Sessão necessária.');await request('/auth/v1/user',{method:'PUT',token:t,body:{password},write:true});await logout('global')}
+export async function logout(scope='global'){try{const t=await token();if(t)await request('/auth/v1/logout?scope='+scope,{method:'POST',token:t})}finally{store(null)}}
+export async function rpc(name,args={},write=false){if(!/^ls_[a-z_]+$/.test(name))throw new ApiError('Operação inválida.');return request('/rest/v1/rpc/'+name,{method:'POST',body:args,token:await token(),write})}
+export async function catalog(){return rpc('ls_catalog')}
+export async function content(){return rpc('ls_content')}
+export async function account(){return rpc('ls_account')}
+export async function adminAccess(){return rpc('ls_admin_access')}
+export async function adminRead(section){return rpc('ls_admin_read',{p_section:section})}
+export async function adminAction(action,payload){return rpc('ls_admin_action',{p_action:action,p_payload:payload},true)}
+export async function accountAction(action,payload){return rpc('ls_account_action',{p_action:action,p_payload:payload},true)}
+export async function slots(service,date){return rpc('ls_slots',{p_service:service,p_day:date})}
+export async function booking(payload){return rpc('ls_book',{p_payload:payload},true)}

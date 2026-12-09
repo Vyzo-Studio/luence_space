@@ -1,0 +1,1 @@
+(()=>{try{const v=localStorage.getItem('luence.theme');document.documentElement.dataset.theme=v==='dark'||v==='light'?v:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}catch{document.documentElement.dataset.theme='light'}})();
