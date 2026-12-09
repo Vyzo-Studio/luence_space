@@ -1,5 +1,5 @@
 import {config} from './config.mjs';
-const KEY='luence.session.v1';let session=null,refreshing=null;
+const KEY='luence.session.v1.'+config.url;let session=null,refreshing=null;
 try{session=JSON.parse(localStorage.getItem(KEY)||'null')}catch{}
 export class ApiError extends Error{constructor(message,status=0){super(message);this.status=status}}
 export const configured=Boolean(/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(config.url)&&/^sb_publishable_/.test(config.publishableKey));
@@ -34,3 +34,6 @@ export async function adminAction(action,payload){return rpc('ls_admin_action',{
 export async function accountAction(action,payload){return rpc('ls_account_action',{p_action:action,p_payload:payload},true)}
 export async function slots(service,date){return rpc('ls_slots',{p_service:service,p_day:date})}
 export async function booking(payload){return rpc('ls_book',{p_payload:payload},true)}
+
+export async function mfaFactors(){const u=await user();return (u?.factors||[]).filter(f=>f.status==='verified'&&f.factor_type==='totp')}
+export async function mfaVerify(factor,code){const t=await token();const id=encodeURIComponent(factor);const challenge=await request('/auth/v1/factors/'+id+'/challenge',{method:'POST',token:t,body:{},write:true});return accept(await request('/auth/v1/factors/'+id+'/verify',{method:'POST',token:t,body:{challenge_id:challenge.id,code},write:true}))}

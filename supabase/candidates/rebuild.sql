@@ -53,7 +53,7 @@ create unique index ls_one_active_code on public.ls_codes(plan_id) where revoked
 create table public.ls_bookings (
  id uuid primary key default gen_random_uuid(), customer_id uuid references public.ls_customers,
  customer_name text not null check(char_length(customer_name) between 3 and 160), phone text not null check(phone ~ '^\+55[0-9]{10,11}$'),
- service_id text not null references public.ls_services, service_name text not null, price_cents integer not null check(price_cents>0),
+ service_id text not null references public.ls_services, service_name text not null, price_cents integer not null check(price_cents>0), negotiated_cents integer check(negotiated_cents>0 and negotiated_cents<=price_cents),
  duration_minutes integer not null check(duration_minutes between 1 and 720), day date not null, start_time time not null, end_time time not null,
  note text not null default '' check(char_length(note)<=500), status text not null default 'pending' check(status in('pending','confirmed','completed','cancelled','expired')),
  expires_at timestamptz, plan_line_id uuid references public.ls_plan_lines, request_id uuid unique not null,
@@ -185,7 +185,7 @@ begin
  values(p_customer,p->>'customer_name',p->>'phone',s.id,s.name,s.price_cents,s.duration_minutes,d,t,t+make_interval(mins=>s.duration_minutes),coalesce(p->>'note',''),case when p_admin then 'confirmed' else 'pending' end,case when p_admin then null else now()+make_interval(mins=>cfg.hold) end,line,rid) returning * into b;
  if line is not null then insert into public.ls_credit_events(line_id,booking_id,kind) values(line,b.id,'reserve');end if;
  insert into public.ls_audit(actor,action,target) values(auth.uid(),'booking_create',b.id);
- return jsonb_build_object('id',b.id,'status',b.status,'expires_at',b.expires_at);
+ return jsonb_build_object('ok',true,'id',b.id,'status',b.status,'expires_at',b.expires_at);
 end$$;
 
 create function public.ls_catalog() returns jsonb language sql stable security definer set search_path='' as $$
@@ -228,15 +228,16 @@ begin
   if not found or ls_private.plan_received(p.id)<>p.agreed_cents then raise exception 'Invalid code';end if;
   update public.ls_codes set used_at=now() where id=code.id;update public.ls_plans set claimed=true where id=p.id;
  elsif p_action in('cancel','reschedule') then
-  select * into b from public.ls_bookings where id=(p_payload->>'booking_id')::uuid and customer_id=c and status in('pending','confirmed') and (day+start_time) at time zone 'America/Sao_Paulo'>now() for update;
+  select bk.* into b from public.ls_bookings bk where bk.id=(p_payload->>'booking_id')::uuid and bk.customer_id=c and bk.status in('pending','confirmed') and (bk.day+bk.start_time) at time zone 'America/Sao_Paulo'>now() for update;
   if not found then raise exception 'Booking unavailable';end if;
   if p_action='cancel' then
    update public.ls_bookings set status='cancelled' where id=b.id;
    if b.plan_line_id is not null then insert into public.ls_credit_events(line_id,booking_id,kind) values(b.plan_line_id,b.id,'release');end if;
   else
    d:=(p_payload->>'day')::date;t:=(p_payload->>'start_time')::time;
+   if not exists(select 1 from public.ls_services where id=b.service_id and duration_minutes=b.duration_minutes) then raise exception 'Duration changed; administrative review required';end if;
    if p_payload->>'service_id' is distinct from b.service_id or not exists(select 1 from ls_private.available(b.service_id,d,b.id) a where a.start_time=t) then raise exception 'Slot unavailable';end if;
-   if b.plan_line_id is not null and not exists(select 1 from public.ls_plan_lines l join public.ls_plans p on p.id=l.plan_id where l.id=b.plan_line_id and p.valid_until>=d and not p.refunded) then raise exception 'Plan expired';end if;
+   if b.plan_line_id is not null and not exists(select 1 from public.ls_plan_lines l join public.ls_plans pl on pl.id=l.plan_id where l.id=b.plan_line_id and pl.valid_until>=d and not pl.refunded) then raise exception 'Plan expired';end if;
    if t+make_interval(mins=>b.duration_minutes)<=t then raise exception 'Invalid duration';end if;
    update public.ls_bookings set day=d,start_time=t,end_time=t+make_interval(mins=>b.duration_minutes) where id=b.id;
    return jsonb_build_object('ok',true,'id',b.id);
@@ -324,8 +325,8 @@ begin
  if not found then raise exception 'Invalid booking';end if;
  agreed:=(x->>'agreed_cents')::bigint;select coalesce(sum(amount_cents),0) into already from public.ls_receipts where booking_id=b.id;
  if agreed not between 1 and b.price_cents or already+amount>agreed then raise exception 'Invalid balance';end if;
- if already>0 and agreed<>b.price_cents then raise exception 'Additional negotiated receipt requires audited settlement policy';end if;
- if already=0 then update public.ls_bookings set price_cents=agreed where id=b.id;end if;
+ if b.negotiated_cents is not null and agreed<>b.negotiated_cents then raise exception 'Negotiated amount cannot be silently changed';end if;
+ if b.negotiated_cents is null then update public.ls_bookings set negotiated_cents=agreed where id=b.id;end if;
  insert into public.ls_receipts(booking_id,amount_cents,method,cash_id,request_id) values(b.id,amount,kind,cash.id,rid) returning id into v_id;
  end if;
  when 'issue_code' then
