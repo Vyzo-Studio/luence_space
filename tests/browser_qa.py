@@ -95,6 +95,8 @@ def run(browser_type,name):
     page.get_by_label("Senha",exact=True).fill("Qa12345!")
     page.get_by_role("button",name="Entrar",exact=True).first.click()
     expect(page.get_by_role("heading",name="Olá, Cliente QA")).to_be_visible()
+    assert page.locator(".appointment-detail").count()==1
+    expect(page.locator(".appointment-detail")).to_contain_text("Confirmado")
     shot(page,name+"-account",True)
     for route in ["planos","agendamentos","historico","pagamentos","perfil","favoritos"]:
         page.goto(URL+"#conta/"+route)
@@ -112,6 +114,7 @@ def run(browser_type,name):
     assert page.locator("#admin-nav").is_hidden()
     role["admin"]=True;page.reload()
     expect(page.get_by_role("heading",name="Hoje",exact=True)).to_be_visible()
+    assert page.locator(".metrics").evaluate("(e)=>getComputedStyle(e).gridTemplateColumns.split(' ').length")==2
     shot(page,name+"-admin-mobile",True)
     for section in ["agenda","clientes","planos","financeiro","site","configuracoes","materiais","auditoria","mais"]:
         page.goto(URL+"admin3.html#"+section)

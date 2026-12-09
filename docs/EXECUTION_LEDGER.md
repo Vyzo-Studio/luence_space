@@ -45,3 +45,5 @@ Estado: PARTIAL / release bloqueado. Inspeção 2026-12-09.
 
 - Browser run 48236128741: PostgreSQL/source passed; browser setup FAILED because ubuntu-latest changed to 26.04 unsupported by pinned Playwright. Runner fixed to ubuntu-24.04 (commit 7f47831...). Assertions unchanged.
 - Added separate server hold, confirmation and release, real expiration returned by backend, client countdown, waitlist and full unused-plan refund ledger. These changes require rerun. No production writes.
+
+- Retest 48236264175 at 7f47831cb5ddf72d3d755dda98515b06a0399061 succeeded in both browser jobs and PostgreSQL. Browser logs 148072014093 contain screenshots; inspected Chromium public light, account, admin desktop and WebKit public dark/admin mobile. Found account details concatenated, underlined metrics and overly tall one-column ADM mobile; corrected these in CSS/markup, compacted mobile hero, added icons and Portuguese status labels. Synthetic screenshots are not production sign-off; rerun on latest candidate required.
