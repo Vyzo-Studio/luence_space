@@ -28,3 +28,8 @@ Estado: PARTIAL / release bloqueado. Inspeção 2026-12-09.
 2. Comparar esquema e migrações, criar plano aditivo preservando IDs e histórico; confirmar serviços, âncora, SMTP e contato legal. Não tocar HAUS ou outros projetos.
 3. Construir entradas pública (Conta integrada) e admin3.html protegida, compartilhando tema e backend; integrar transações e RLS e executar a matriz do documento mestre.
 4. Só fazer merge seguro para main e publicar quando todos os gates essenciais estiverem aprovados; verificar SHA e assets servidos, registrar rollback.
+
+## Complemento de recuperação (mesma execução)
+- Tentativas de localizar dois commits históricos de Luence (10b1ba89d93c e ef6e84e0753031437215b8a5977688562bedf16d) retornaram HTTP 422: No commit found for SHA no repositório atual. Busca pelo diretório histórico de referências do Drive não retornou arquivos. Não há cópia autenticada dos ativos no checkpoint.
+- Histórico anterior menciona âncora 03/10/2026, 08:00–18:00 e grade de 30 min; trata-se de evidência histórica, ainda não confirmada como configuração operacional autorizada atual. Não ativar reservas usando esses valores sem validação.
+- Commit do núcleo de domínio 14459acee796c5954f5e0540ff5e2f56654a2b54 confirmado na branch por leitura de refs e do arquivo src/domain/rules.mjs. Main permanece e649074b2e31893025806306ba1aa4f02ef810c2. Sem alteração em produção.
