@@ -35,7 +35,9 @@ def install_fixture(page,role):
         elif path.endswith("/ls_content"):data=dict(about="Estúdio — conteúdo sintético de QA",portfolio=[])
         elif path.endswith("/ls_account"):data=dict(profile=PROFILE,bookings=[BOOKING],plans=[],receipts=[],favorites=[])
         elif path.endswith("/ls_slots"):data=[dict(start_time="08:00"),dict(start_time="10:30")]
-        elif path.endswith("/ls_book"):data=dict(id="qa-book",status="pending")
+        elif path.endswith("/ls_hold"):data=dict(id="qa-hold",status="held",expires_at="2099-01-01T00:00:00Z")
+        elif path.endswith("/ls_confirm_hold") or path.endswith("/ls_book"):data=dict(id="qa-book",status="pending")
+        elif path.endswith("/ls_release_hold"):data={"ok":True}
         elif path.endswith("/ls_admin_access"):data=dict(allowed=role["admin"],mfa_required=False)
         elif path.endswith("/ls_admin_read"):
             section=body.get("p_section")

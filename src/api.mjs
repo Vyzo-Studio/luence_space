@@ -37,3 +37,7 @@ export async function booking(payload){return rpc('ls_book',{p_payload:payload},
 
 export async function mfaFactors(){const u=await user();return (u?.factors||[]).filter(f=>f.status==='verified'&&f.factor_type==='totp')}
 export async function mfaVerify(factor,code){const t=await token();const id=encodeURIComponent(factor);const challenge=await request('/auth/v1/factors/'+id+'/challenge',{method:'POST',token:t,body:{},write:true});return accept(await request('/auth/v1/factors/'+id+'/verify',{method:'POST',token:t,body:{challenge_id:challenge.id,code},write:true}))}
+
+export async function hold(payload){return rpc('ls_hold',{p_payload:payload},true)}
+export async function confirmHold(payload){return rpc('ls_confirm_hold',{p_payload:payload},true)}
+export async function releaseHold(id){return rpc('ls_release_hold',{p_id:id},true)}

@@ -42,3 +42,6 @@ Estado: PARTIAL / release bloqueado. Inspeção 2026-12-09.
 
 - CI run 48235857718, commit 6c30508091ae6cdb54c4c418ee1f6ba03856cfe5: SUCCESS. Inspected job 148070659365 logs: Node 31/31, all JS syntax and static contracts pass, candidate DDL applied successfully to PostgreSQL 17.12 container and SQL acceptance subset passed/rolled back. Provider Auth was a synthetic SQL fixture; no real Supabase Auth or production test.
 - Added browser QA for Chromium/WebKit with synthetic HTTP fixtures, screenshots, navigation/geometry/theme/motion checks. Browser workflow result pending until read back. Fixed ISO date formatting and invalid route decoding.
+
+- Browser run 48236128741: PostgreSQL/source passed; browser setup FAILED because ubuntu-latest changed to 26.04 unsupported by pinned Playwright. Runner fixed to ubuntu-24.04 (commit 7f47831...). Assertions unchanged.
+- Added separate server hold, confirmation and release, real expiration returned by backend, client countdown, waitlist and full unused-plan refund ledger. These changes require rerun. No production writes.

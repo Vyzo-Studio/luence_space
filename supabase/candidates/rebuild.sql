@@ -55,7 +55,7 @@ create table public.ls_bookings (
  customer_name text not null check(char_length(customer_name) between 3 and 160), phone text not null check(phone ~ '^\+55[0-9]{10,11}$'),
  service_id text not null references public.ls_services, service_name text not null, price_cents integer not null check(price_cents>0), negotiated_cents integer check(negotiated_cents>0 and negotiated_cents<=price_cents),
  duration_minutes integer not null check(duration_minutes between 1 and 720), day date not null, start_time time not null, end_time time not null,
- note text not null default '' check(char_length(note)<=500), status text not null default 'pending' check(status in('pending','confirmed','completed','cancelled','expired')),
+ note text not null default '' check(char_length(note)<=500), status text not null default 'pending' check(status in('held','pending','confirmed','completed','cancelled','expired')),
  expires_at timestamptz, plan_line_id uuid references public.ls_plan_lines, request_id uuid unique not null,
  created_at timestamptz not null default now(), check(end_time>start_time)
 );
@@ -82,6 +82,18 @@ create table public.ls_expenses (
  id uuid primary key default gen_random_uuid(), description text not null, amount_cents bigint not null check(amount_cents>0),
  method text not null check(method in('cash','pix','card')), cash_id uuid references public.ls_cash,
  request_id uuid unique not null, created_at timestamptz not null default now()
+);
+create table public.ls_refunds (
+ id uuid primary key default gen_random_uuid(), plan_id uuid not null unique references public.ls_plans,
+ amount_cents bigint not null check(amount_cents>0), method text not null check(method in('cash','pix','card')),
+ cash_id uuid references public.ls_cash, reason text not null check(char_length(trim(reason))>0), request_id uuid unique not null,
+ created_at timestamptz not null default now()
+);
+create table public.ls_waitlist (
+ id uuid primary key default gen_random_uuid(), customer_id uuid not null references public.ls_customers, service_id text not null references public.ls_services,
+ first_day date not null, last_day date not null, note text not null default '' check(char_length(note)<=500),
+ status text not null default 'open' check(status in('open','closed')), consent_at timestamptz not null default now(), created_at timestamptz not null default now(),
+ check(last_day>=first_day and last_day-first_day<=90)
 );
 create table public.ls_portfolio (
  id uuid primary key default gen_random_uuid(), title text not null, alt text not null, caption text not null default '',
@@ -138,12 +150,12 @@ begin
 end$$;
 create function ls_private.plan_received(p_id uuid) returns bigint language sql stable set search_path='' as $$select coalesce(sum(amount_cents),0)::bigint from public.ls_receipts where plan_id=p_id$$;
 create function ls_private.line_balance(p_line uuid) returns jsonb language sql stable set search_path='' as $$
- select jsonb_build_object('service_name',l.service_name,'quantity',l.quantity,'available',l.quantity-count(b.id) filter(where b.status in('pending','confirmed','completed') and (b.expires_at is null or b.expires_at>now() or b.status<>'pending')),'reserved',count(b.id) filter(where b.status in('pending','confirmed') and (b.expires_at is null or b.expires_at>now() or b.status<>'pending')),'used',count(b.id) filter(where b.status='completed'))
+ select jsonb_build_object('service_name',l.service_name,'quantity',l.quantity,'available',l.quantity-count(b.id) filter(where b.status in('held','pending','confirmed','completed') and (b.status<>'held' or b.expires_at>now())),'reserved',count(b.id) filter(where b.status in('held','pending','confirmed') and (b.status<>'held' or b.expires_at>now())),'used',count(b.id) filter(where b.status='completed'))
  from public.ls_plan_lines l left join public.ls_bookings b on b.plan_line_id=l.id where l.id=p_line group by l.id
 $$;
 create function ls_private.expire_holds() returns void language plpgsql set search_path='' as $$
 begin
- with expired as (update public.ls_bookings set status='expired' where status='pending' and expires_at<=now() returning id,plan_line_id)
+ with expired as (update public.ls_bookings set status='expired' where status='held' and expires_at<=now() returning id,plan_line_id)
  insert into public.ls_credit_events(line_id,booking_id,kind) select plan_line_id,id,'release' from expired where plan_line_id is not null;
 end$$;
 create function ls_private.available(p_service text,p_day date,p_exclude uuid default null) returns table(start_time time) language sql stable set search_path='' as $$
@@ -157,7 +169,7 @@ create function ls_private.available(p_service text,p_day date,p_exclude uuid de
  and not exists(select 1 from public.ls_exceptions e where e.day=p_day and e.kind='closed')
  and not exists(select 1 from generate_series(x.m,x.m+x.duration_minutes-1) z where not exists(select 1 from windows w where z>=extract(epoch from w.a)/60 and z<extract(epoch from w.b)/60))
  and not exists(select 1 from public.ls_exceptions e where e.day=p_day and e.kind='block' and x.t<e.end_time and e.start_time<x.e)
- and not exists(select 1 from public.ls_bookings b where b.day=p_day and b.id is distinct from p_exclude and b.status in('pending','confirmed','completed') and (b.status<>'pending' or b.expires_at is null or b.expires_at>now()) and x.t<b.end_time and b.start_time<x.e))
+ and not exists(select 1 from public.ls_bookings b where b.day=p_day and b.id is distinct from p_exclude and b.status in('held','pending','confirmed','completed') and (b.status<>'held' or b.expires_at>now()) and x.t<b.end_time and b.start_time<x.e))
  select t from valid order by t
 $$;
 create function ls_private.make_booking(p jsonb,p_customer uuid,p_admin boolean) returns jsonb language plpgsql set search_path='' as $$
@@ -182,7 +194,7 @@ begin
   bal:=ls_private.line_balance(line);if (bal->>'available')::integer<1 then raise exception 'No credits';end if;
  end if;
  insert into public.ls_bookings(customer_id,customer_name,phone,service_id,service_name,price_cents,duration_minutes,day,start_time,end_time,note,status,expires_at,plan_line_id,request_id)
- values(p_customer,p->>'customer_name',p->>'phone',s.id,s.name,s.price_cents,s.duration_minutes,d,t,t+make_interval(mins=>s.duration_minutes),coalesce(p->>'note',''),case when p_admin then 'confirmed' else 'pending' end,case when p_admin then null else now()+make_interval(mins=>cfg.hold) end,line,rid) returning * into b;
+ values(p_customer,p->>'customer_name',p->>'phone',s.id,s.name,s.price_cents,s.duration_minutes,d,t,t+make_interval(mins=>s.duration_minutes),coalesce(p->>'note',''),case when p_admin then 'confirmed' when coalesce((p->>'hold_only')::boolean,false) then 'held' else 'pending' end,case when not p_admin and coalesce((p->>'hold_only')::boolean,false) then now()+make_interval(mins=>cfg.hold) else null end,line,rid) returning * into b;
  if line is not null then insert into public.ls_credit_events(line_id,booking_id,kind) values(line,b.id,'reserve');end if;
  insert into public.ls_audit(actor,action,target) values(auth.uid(),'booking_create',b.id);
  return jsonb_build_object('ok',true,'id',b.id,'status',b.status,'expires_at',b.expires_at);
@@ -203,16 +215,49 @@ $$;
 create function public.ls_book(p_payload jsonb) returns jsonb language plpgsql security definer set search_path='' as $$
 declare c uuid;begin
  if auth.uid() is not null then c:=ls_private.customer();end if;
- return ls_private.make_booking(p_payload,c,false);
+ return ls_private.make_booking(p_payload-'hold_only',c,false);
 end$$;
+create function public.ls_hold(p_payload jsonb) returns jsonb language plpgsql security definer set search_path='' as $
+declare c uuid; customer public.ls_customers%rowtype; old public.ls_bookings%rowtype;
+begin
+ c:=ls_private.customer();perform ls_private.lock_studio();perform ls_private.expire_holds();
+ select * into customer from public.ls_customers where id=c;
+ for old in select * from public.ls_bookings where customer_id=c and status='held' and request_id<>(p_payload->>'request_id')::uuid for update loop
+ update public.ls_bookings set status='cancelled' where id=old.id;
+ if old.plan_line_id is not null then insert into public.ls_credit_events(line_id,booking_id,kind) values(old.plan_line_id,old.id,'release');end if;
+ end loop;
+ return ls_private.make_booking(p_payload||jsonb_build_object('hold_only',true,'customer_name',customer.full_name,'phone',customer.phone,'note',''),c,false);
+end$;
+create function public.ls_confirm_hold(p_payload jsonb) returns jsonb language plpgsql security definer set search_path='' as $
+declare c uuid; b public.ls_bookings%rowtype;
+begin
+ c:=ls_private.customer();perform ls_private.lock_studio();perform ls_private.expire_holds();
+ select * into b from public.ls_bookings where id=(p_payload->>'id')::uuid and customer_id=c for update;
+ if not found then raise exception 'Hold unavailable';end if;
+ if b.status='pending' then return jsonb_build_object('id',b.id,'status',b.status);end if;
+ if b.status<>'held' or b.expires_at<=now() or not exists(select 1 from public.ls_schedule where id and release_ready) then raise exception 'Hold expired or unavailable';end if;
+ if not exists(select 1 from public.ls_services where id=b.service_id and active and duration_minutes=b.duration_minutes and price_cents=b.price_cents) then raise exception 'Service changed; select another slot';end if;
+ update public.ls_bookings set status='pending',expires_at=null,customer_name=p_payload->>'customer_name',phone=p_payload->>'phone',note=coalesce(p_payload->>'note','') where id=b.id;
+ insert into public.ls_audit(actor,action,target) values(auth.uid(),'confirm_hold',b.id);
+ return jsonb_build_object('id',b.id,'status','pending');
+end$;
+create function public.ls_release_hold(p_id uuid) returns jsonb language plpgsql security definer set search_path='' as $
+declare c uuid;b public.ls_bookings%rowtype;begin
+ c:=ls_private.customer();perform ls_private.lock_studio();perform ls_private.expire_holds();
+ update public.ls_bookings set status='cancelled' where id=p_id and customer_id=c and status='held' returning * into b;
+ if found and b.plan_line_id is not null then insert into public.ls_credit_events(line_id,booking_id,kind) values(b.plan_line_id,b.id,'release');end if;
+ return jsonb_build_object('ok',true);
+end$;
 create function public.ls_account() returns jsonb language plpgsql security definer set search_path='' as $$
 declare c uuid;begin
  c:=ls_private.customer();
  return jsonb_build_object(
  'profile',(select jsonb_build_object('full_name',full_name,'phone',phone) from public.ls_customers where id=c),
- 'bookings',(select coalesce(jsonb_agg(to_jsonb(b)-'phone'-'request_id' order by day desc,start_time desc),'[]') from public.ls_bookings b where customer_id=c),
+ 'bookings',(select coalesce(jsonb_agg(to_jsonb(b)-'phone'-'request_id' order by day desc,start_time desc),'[]') from public.ls_bookings b where customer_id=c and status<>'held'),
  'plans',(select coalesce(jsonb_agg(jsonb_build_object('id',p.id,'title',p.title,'valid_until',p.valid_until,'claimed',p.claimed,'agreed_cents',p.agreed_cents,'received_cents',ls_private.plan_received(p.id),'fully_paid',ls_private.plan_received(p.id)=p.agreed_cents,'lines',(select coalesce(jsonb_agg(ls_private.line_balance(l.id)||jsonb_build_object('id',l.id,'service_id',l.service_id)),'[]') from public.ls_plan_lines l where l.plan_id=p.id))),'[]') from public.ls_plans p where p.customer_id=c and not refunded),
  'receipts',(select coalesce(jsonb_agg(jsonb_build_object('amount_cents',r.amount_cents,'method',r.method,'created_at',r.created_at) order by r.created_at desc),'[]') from public.ls_receipts r where exists(select 1 from public.ls_plans p where p.id=r.plan_id and p.customer_id=c) or exists(select 1 from public.ls_bookings b where b.id=r.booking_id and b.customer_id=c)),
+ 'refunds',(select coalesce(jsonb_agg(jsonb_build_object('amount_cents',r.amount_cents,'method',r.method,'created_at',r.created_at)),'[]') from public.ls_refunds r join public.ls_plans p on p.id=r.plan_id where p.customer_id=c),
+ 'waitlist',(select coalesce(jsonb_agg(to_jsonb(w)),'[]') from public.ls_waitlist w where customer_id=c),
  'favorites',(select coalesce(jsonb_agg(jsonb_build_object('id',p.id,'title',p.title)),'[]') from public.ls_favorites f join public.ls_portfolio p on p.id=f.look_id where f.customer_id=c and p.status='published')
  );
 end$$;
@@ -242,6 +287,10 @@ begin
    update public.ls_bookings set day=d,start_time=t,end_time=t+make_interval(mins=>b.duration_minutes) where id=b.id;
    return jsonb_build_object('ok',true,'id',b.id);
   end if;
+ elsif p_action='waitlist' then
+ if p_payload->>'consent' is distinct from 'on' or (p_payload->>'first_day')::date<ls_private.local_day() or not exists(select 1 from public.ls_services where id=p_payload->>'service_id' and active) then raise exception 'Invalid waitlist request';end if;
+ insert into public.ls_waitlist(customer_id,service_id,first_day,last_day,note) values(c,p_payload->>'service_id',(p_payload->>'first_day')::date,(p_payload->>'last_day')::date,coalesce(p_payload->>'note',''));
+ elsif p_action='close_waitlist' then update public.ls_waitlist set status='closed' where id=(p_payload->>'id')::uuid and customer_id=c;
  elsif p_action='remove_favorite' then delete from public.ls_favorites where customer_id=c and look_id=(p_payload->>'id')::uuid;
  elsif p_action='favorite' then insert into public.ls_favorites(customer_id,look_id) select c,id from public.ls_portfolio where id=(p_payload->>'id')::uuid and status='published' on conflict do nothing;
  else raise exception 'Unknown action';end if;
@@ -253,11 +302,11 @@ create function public.ls_admin_read(p_section text) returns jsonb language plpg
 declare d date:=ls_private.local_day();begin
  perform ls_private.require_admin();
  case p_section
- when 'hoje' then return jsonb_build_object('today_count',(select count(*) from public.ls_bookings where day=d and status in('pending','confirmed','completed')),'pending_count',(select count(*) from public.ls_bookings where status='pending' and expires_at>now()),'customer_count',(select count(*) from public.ls_customers),'received_today',(select coalesce(sum(amount_cents),0) from public.ls_receipts where (created_at at time zone 'America/Sao_Paulo')::date=d),'active_plans',(select count(*) from public.ls_plans p where claimed and not refunded and valid_until>=d and ls_private.plan_received(p.id)=agreed_cents),'low_stock',(select count(*) from public.ls_materials where quantity<minimum),'bookings',(select coalesce(jsonb_agg(to_jsonb(b) order by day,start_time),'[]') from (select * from public.ls_bookings where day>=d and status in('pending','confirmed') order by day,start_time limit 20)b));
- when 'agenda' then return jsonb_build_object('bookings',(select coalesce(jsonb_agg(to_jsonb(b) order by day,start_time),'[]') from public.ls_bookings b),'exceptions',(select coalesce(jsonb_agg(to_jsonb(e) order by day),'[]') from public.ls_exceptions e));
+ when 'hoje' then return jsonb_build_object('today_count',(select count(*) from public.ls_bookings where day=d and status in('pending','confirmed','completed')),'pending_count',(select count(*) from public.ls_bookings where status='pending'),'customer_count',(select count(*) from public.ls_customers),'received_today',(select coalesce(sum(amount_cents),0) from public.ls_receipts where (created_at at time zone 'America/Sao_Paulo')::date=d),'active_plans',(select count(*) from public.ls_plans p where claimed and not refunded and valid_until>=d and ls_private.plan_received(p.id)=agreed_cents),'low_stock',(select count(*) from public.ls_materials where quantity<minimum),'bookings',(select coalesce(jsonb_agg(to_jsonb(b) order by day,start_time),'[]') from (select * from public.ls_bookings where day>=d and status in('pending','confirmed') order by day,start_time limit 20)b));
+ when 'agenda' then return jsonb_build_object('bookings',(select coalesce(jsonb_agg(to_jsonb(b) order by day,start_time),'[]') from public.ls_bookings b),'exceptions',(select coalesce(jsonb_agg(to_jsonb(e) order by day),'[]') from public.ls_exceptions e),'waitlist',(select coalesce(jsonb_agg(to_jsonb(w)||jsonb_build_object('customer_name',c.full_name,'phone',c.phone,'service_name',s.name) order by w.first_day),'[]') from public.ls_waitlist w join public.ls_customers c on c.id=w.customer_id join public.ls_services s on s.id=w.service_id where w.status='open'));
  when 'clientes' then return jsonb_build_object('customers',(select coalesce(jsonb_agg(to_jsonb(c) order by full_name),'[]') from public.ls_customers c),'bookings',(select coalesce(jsonb_agg(to_jsonb(b)),'[]') from public.ls_bookings b),'plans',(select coalesce(jsonb_agg(to_jsonb(p)),'[]') from public.ls_plans p));
  when 'planos' then return jsonb_build_object('customers',(select coalesce(jsonb_agg(jsonb_build_object('id',id,'full_name',full_name) order by full_name),'[]') from public.ls_customers),'plans',(select coalesce(jsonb_agg(to_jsonb(p)||jsonb_build_object('customer_name',c.full_name,'received_cents',ls_private.plan_received(p.id)) order by p.created_at desc),'[]') from public.ls_plans p join public.ls_customers c on c.id=p.customer_id));
- when 'financeiro' then return jsonb_build_object('received_total',(select coalesce(sum(amount_cents),0) from public.ls_receipts),'expenses_total',(select coalesce(sum(amount_cents),0) from public.ls_expenses),'receipts',(select coalesce(jsonb_agg(to_jsonb(r) order by created_at desc),'[]') from public.ls_receipts r),'bookings',(select coalesce(jsonb_agg(to_jsonb(b)),'[]') from public.ls_bookings b where plan_line_id is null and status='completed'),'cash',(select to_jsonb(c) from public.ls_cash c order by opened_at desc limit 1));
+ when 'financeiro' then return jsonb_build_object('received_total',(select coalesce(sum(amount_cents),0) from public.ls_receipts),'refunds_total',(select coalesce(sum(amount_cents),0) from public.ls_refunds),'refunds',(select coalesce(jsonb_agg(to_jsonb(r)),'[]') from public.ls_refunds r),'expenses_total',(select coalesce(sum(amount_cents),0) from public.ls_expenses),'receipts',(select coalesce(jsonb_agg(to_jsonb(r) order by created_at desc),'[]') from public.ls_receipts r),'bookings',(select coalesce(jsonb_agg(to_jsonb(b)),'[]') from public.ls_bookings b where plan_line_id is null and status='completed'),'cash',(select to_jsonb(c) from public.ls_cash c order by opened_at desc limit 1));
  when 'site' then return jsonb_build_object('content',(select to_jsonb(s) from public.ls_site s where id),'portfolio',(select coalesce(jsonb_agg(to_jsonb(p) order by sort_order),'[]') from public.ls_portfolio p));
  when 'configuracoes' then return jsonb_build_object('schedule',(select to_jsonb(s)-'release_ready'-'guest_enabled' from public.ls_schedule s where id));
  when 'materiais' then return jsonb_build_object('materials',(select coalesce(jsonb_agg(to_jsonb(m) order by name),'[]') from public.ls_materials m));
@@ -283,15 +332,15 @@ begin
  when 'exception' then
  d:=(x->>'day')::date;kind:=x->>'kind';t:=(x->>'start_time')::time;e:=(x->>'end_time')::time;
  if kind='closed' then t:=time '00:00';e:=time '24:00';end if;
- if kind in('closed','block') and exists(select 1 from public.ls_bookings where day=d and status in('pending','confirmed') and start_time<e and t<end_time) then raise exception 'Conflicting booking';end if;
+ if kind in('closed','block') and exists(select 1 from public.ls_bookings where day=d and status in('held','pending','confirmed') and start_time<e and t<end_time) then raise exception 'Conflicting booking';end if;
  insert into public.ls_exceptions(day,kind,start_time,end_time,reason) values(d,kind,t,e,coalesce(x->>'reason','')) returning id into v_id;
  when 'remove_exception' then
  v_id:=(x->>'id')::uuid;
- if exists(select 1 from public.ls_exceptions a join public.ls_bookings b on a.day=b.day where a.id=v_id and a.kind='open' and b.status in('pending','confirmed') and b.start_time<a.end_time and a.start_time<b.end_time) then raise exception 'Conflicting booking';end if;
+ if exists(select 1 from public.ls_exceptions a join public.ls_bookings b on a.day=b.day where a.id=v_id and a.kind='open' and b.status in('held','pending','confirmed') and b.start_time<a.end_time and a.start_time<b.end_time) then raise exception 'Conflicting booking';end if;
  delete from public.ls_exceptions where id=v_id;
  when 'schedule' then
  if x->>'verified' is distinct from 'on' then raise exception 'Confirmation required';end if;
- if exists(select 1 from public.ls_bookings where day>=ls_private.local_day() and status in('pending','confirmed')) then raise exception 'Reconcile existing bookings before changing schedule';end if;
+ if exists(select 1 from public.ls_bookings where day>=ls_private.local_day() and status in('held','pending','confirmed')) then raise exception 'Reconcile existing bookings before changing schedule';end if;
  update public.ls_schedule set anchor=(x->>'anchor')::date,start_time=(x->>'start_time')::time,end_time=(x->>'end_time')::time,step=(x->>'step')::integer,horizon=(x->>'horizon')::integer,hold=(x->>'hold')::integer where id;
  when 'duration' then update public.ls_services set duration_minutes=(x->>'duration')::integer where id=x->>'service_id';
  when 'create_plan' then
@@ -329,6 +378,18 @@ begin
  if b.negotiated_cents is null then update public.ls_bookings set negotiated_cents=agreed where id=b.id;end if;
  insert into public.ls_receipts(booking_id,amount_cents,method,cash_id,request_id) values(b.id,amount,kind,cash.id,rid) returning id into v_id;
  end if;
+ when 'refund_plan' then
+ rid:=(x->>'request_id')::uuid;
+ if exists(select 1 from public.ls_refunds where request_id=rid) then return jsonb_build_object('ok',true);end if;
+ select * into p from public.ls_plans where id=(x->>'plan_id')::uuid and not refunded for update;
+ if not found or ls_private.plan_received(p.id)<>p.agreed_cents then raise exception 'Only fully paid unused plans may be refunded';end if;
+ if exists(select 1 from public.ls_plan_lines l join public.ls_bookings b on b.plan_line_id=l.id where l.plan_id=p.id and b.status in('held','pending','confirmed','completed')) then raise exception 'Plan has reserved or used credits';end if;
+ select * into cash from public.ls_cash where status='open';if x->>'method'='cash' and not found then raise exception 'Open cash first';end if;
+ insert into public.ls_refunds(plan_id,amount_cents,method,cash_id,reason,request_id) values(p.id,p.agreed_cents,x->>'method',cash.id,x->>'reason',rid) returning id into v_id;
+ update public.ls_plans set refunded=true where id=p.id;
+ update public.ls_codes set revoked_at=now() where plan_id=p.id and used_at is null and revoked_at is null;
+ when 'close_waitlist' then
+ v_id:=(x->>'id')::uuid;update public.ls_waitlist set status='closed' where id=v_id;
  when 'issue_code' then
  select * into p from public.ls_plans where id=(x->>'plan_id')::uuid and not claimed and not refunded and valid_until>=ls_private.local_day() for update;
  if not found or ls_private.plan_received(p.id)<>p.agreed_cents or not exists(select 1 from public.ls_customers where id=p.customer_id and user_id is not null) then raise exception 'Paid verified customer required';end if;
@@ -340,7 +401,7 @@ begin
  when 'cash_open' then insert into public.ls_cash(status,opening_cents) values('open',(x->>'opening_cents')::bigint) returning id into v_id;
  when 'cash_close' then
  select * into cash from public.ls_cash where status='open' for update;if not found then raise exception 'Cash not open';end if;
- expected:=cash.opening_cents+(select coalesce(sum(amount_cents),0) from public.ls_receipts where cash_id=cash.id and method='cash')-(select coalesce(sum(amount_cents),0) from public.ls_expenses where cash_id=cash.id and method='cash');
+ expected:=cash.opening_cents+(select coalesce(sum(amount_cents),0) from public.ls_receipts where cash_id=cash.id and method='cash')-(select coalesce(sum(amount_cents),0) from public.ls_expenses where cash_id=cash.id and method='cash')-(select coalesce(sum(amount_cents),0) from public.ls_refunds where cash_id=cash.id and method='cash');
  amount:=(x->>'counted_cents')::bigint;if amount<>expected and nullif(trim(x->>'reason'),'') is null then raise exception 'Justification required';end if;
  update public.ls_cash set status='closed',counted_cents=amount,expected_cents=expected,reason=x->>'reason',closed_at=now() where id=cash.id;v_id:=cash.id;
  when 'expense' then
@@ -365,8 +426,8 @@ begin
 end$$;
 -- Default deny. The only exposed functions are explicit guarded RPCs.
 revoke all on all functions in schema ls_private from public, anon, authenticated;
-revoke all on function public.ls_catalog(),public.ls_content(),public.ls_slots(text,date),public.ls_admin_access(),public.ls_book(jsonb),public.ls_account(),public.ls_account_action(text,jsonb),public.ls_admin_read(text),public.ls_admin_action(text,jsonb) from public,anon,authenticated;
+revoke all on function public.ls_catalog(),public.ls_content(),public.ls_slots(text,date),public.ls_admin_access(),public.ls_book(jsonb),public.ls_hold(jsonb),public.ls_confirm_hold(jsonb),public.ls_release_hold(uuid),public.ls_account(),public.ls_account_action(text,jsonb),public.ls_admin_read(text),public.ls_admin_action(text,jsonb) from public,anon,authenticated;
 grant execute on function public.ls_catalog(),public.ls_content(),public.ls_slots(text,date) to anon,authenticated;
-grant execute on function public.ls_book(jsonb),public.ls_account(),public.ls_account_action(text,jsonb),public.ls_admin_access(),public.ls_admin_read(text),public.ls_admin_action(text,jsonb) to authenticated;
+grant execute on function public.ls_book(jsonb),public.ls_hold(jsonb),public.ls_confirm_hold(jsonb),public.ls_release_hold(uuid),public.ls_account(),public.ls_account_action(text,jsonb),public.ls_admin_access(),public.ls_admin_read(text),public.ls_admin_action(text,jsonb) to authenticated;
 -- Guest access intentionally not granted pending abuse safeguards. Existing public legacy objects unchanged.
 commit;
