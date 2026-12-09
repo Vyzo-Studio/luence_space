@@ -1,0 +1,40 @@
+name: Isolated Supabase provider QA (no deployment)
+on:
+  push:
+    branches: [feat/luence-rebuild]
+    paths:
+      - 'supabase/**'
+      - 'tests/provider_qa.py'
+      - 'tests/prepare_local_supabase.py'
+      - '.github/workflows/local-provider-qa.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  actual-provider:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.116.0
+      - run: supabase --version
+      - run: |
+          supabase init
+          python3 tests/prepare_local_supabase.py
+          supabase start
+          supabase status -o json >/tmp/luence-supabase-status.json
+          python3 - <<'PY'
+          import json,subprocess
+          from urllib.parse import urlparse
+          s=json.load(open('/tmp/luence-supabase-status.json'))
+          db=s.get('DB_URL','postgresql://postgres:postgres@127.0.0.1:54322/postgres')
+          assert urlparse(db).hostname in ('localhost','127.0.0.1')
+          subprocess.run(['psql',db,'-v','ON_ERROR_STOP=1','-c','create table public.luence_admin_users(user_id uuid primary key references auth.users)'],check=True)
+          subprocess.run(['psql',db,'-v','ON_ERROR_STOP=1','-f','supabase/candidates/rebuild.sql'],check=True)
+          subprocess.run(['psql',db,'-v','ON_ERROR_STOP=1','-c',"notify pgrst, 'reload schema'"],check=True)
+          PY
+      - run: python3 tests/provider_qa.py
+      - if: always()
+        run: supabase stop --no-backup
