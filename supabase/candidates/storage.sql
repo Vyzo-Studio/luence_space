@@ -13,7 +13,7 @@ create function public.ls_media_register(p_actor uuid,p_id uuid,p_kind text,p_or
 language plpgsql security definer set search_path='' as $$
 declare c uuid;look uuid;
 begin
- if auth.role() is distinct from 'service_role' then raise exception 'Service only' using errcode='42501';end if;
+ if (auth.jwt()->>'role') is distinct from 'service_role' then raise exception 'Service only' using errcode='42501';end if;
  if not exists(select 1 from auth.users where id=p_actor and email_confirmed_at is not null) then raise exception 'Verified user required';end if;
  if p_meta->>'consent' is distinct from 'true' then raise exception 'Explicit consent required';end if;
  if p_kind='portfolio' and not exists(select 1 from public.luence_admin_users where user_id=p_actor) then raise exception 'Admin required' using errcode='42501';end if;

@@ -139,4 +139,56 @@ auth("logout?scope=global",{},recovery["access_token"])
 auth("token?grant_type=password",dict(email="a@qa.invalid",password=pwa),ok=False)
 assert auth("token?grant_type=password",dict(email="a@qa.invalid",password=new))["access_token"]
 print("PASS REAL AUTH: delivered recovery OTP, invalid/reused rejection, changed password, old password rejected",flush=True)
+# Real Storage/Edge checks: no direct bucket access, private drafts, publication and archive.
+from PIL import Image
+from io import BytesIO
+def image_bytes(size,fmt):
+    b=BytesIO();Image.new("RGB",(size,size),(180,151,121)).save(b,format=fmt);return b.getvalue()
+original=image_bytes(120,"PNG");derivative=image_bytes(120,"JPEG");thumb=image_bytes(60,"JPEG")
+def media_upload(kind,meta,token,orig=original,ok=True):
+    boundary="qa-"+uuid.uuid4().hex;parts=[]
+    for key,value in [("kind",kind),("meta",json.dumps(meta))]:
+        parts.append(f"--{boundary}\r\nContent-Disposition: form-data; name=\"{key}\"\r\n\r\n{value}\r\n".encode())
+    for name,content,mime,filename in [("original",orig,"image/png","original.png"),("image",derivative,"image/jpeg","image.jpg"),("thumb",thumb,"image/jpeg","thumb.jpg")]:
+        parts.append(f"--{boundary}\r\nContent-Disposition: form-data; name=\"{name}\"; filename=\"{filename}\"\r\nContent-Type: {mime}\r\n\r\n".encode()+content+b"\r\n")
+    data=b"".join(parts)+f"--{boundary}--\r\n".encode()
+    req=urllib.request.Request(URL+"/functions/v1/luence-media",data=data,headers={"apikey":KEY,"Authorization":"Bearer "+token,"Content-Type":"multipart/form-data; boundary="+boundary})
+    try:
+        with urllib.request.urlopen(req,timeout=60) as r:status=r.status;result=json.loads(r.read())
+    except urllib.error.HTTPError as e:status=e.code;result={}
+    if ok:assert 200<=status<300,f"Media upload HTTP {status}"
+    else:assert not 200<=status<300,"Invalid upload accepted"
+    return result
+def image_read(asset,token=None,ok=True,direct=False):
+    path="/storage/v1/object/authenticated/luence-private-media/"+asset+"/image.jpg" if direct else "/functions/v1/luence-media?asset="+asset
+    h={"apikey":KEY}
+    if token:h["Authorization"]="Bearer "+token
+    req=urllib.request.Request(URL+path,headers=h)
+    try:
+        with urllib.request.urlopen(req,timeout=30) as r:status=r.status;content=r.read()
+    except urllib.error.HTTPError as e:status=e.code;content=b""
+    if ok:assert status==200 and content[:2]==b"\xff\xd8",f"Expected JPEG, HTTP {status}"
+    else:assert status!=200,"Private media leaked"
+meta=dict(title="QA Look",alt="Synthetic test square",caption="QA",category="QA",service_id="alongamento",sort_order=0,consent=True)
+media_upload("portfolio",meta,tb,ok=False)
+media_upload("portfolio",meta,tadmin,orig=b"<svg>invalid</svg>",ok=False)
+m=media_upload("portfolio",meta,tadmin)
+image_read(m["media_id"],ok=False)
+image_read(m["media_id"],tb,ok=False)
+image_read(m["media_id"],tadmin)
+image_read(m["media_id"],tadmin,ok=False,direct=True)
+act("portfolio_publish",dict(id=m["id"]),tadmin)
+image_read(m["media_id"])
+assert len(rpc("ls_content")["portfolio"])==1
+act("portfolio_archive",dict(id=m["id"]),tadmin)
+image_read(m["media_id"],ok=False)
+# ta revoked during recovery; obtain a new actual session.
+ta=auth("token?grant_type=password",dict(email="a@qa.invalid",password=new))["access_token"]
+i=media_upload("inspiration",dict(description="QA private",consent=True),ta)
+image_read(i["media_id"],ta)
+image_read(i["media_id"],tb,ok=False)
+image_read(i["media_id"],ok=False)
+account("remove_inspiration",dict(id=i["id"]),ta)
+image_read(i["media_id"],ta,ok=False)
+print("PASS REAL STORAGE: invalid upload, admin access, draft privacy, publication/archive, private inspiration isolation",flush=True)
 print("REAL LOCAL SUPABASE ACCEPTANCE SUBSET PASS",flush=True)
