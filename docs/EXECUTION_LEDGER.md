@@ -52,3 +52,25 @@ Estado: PARTIAL / release bloqueado. Inspeção 2026-12-09.
 - Added media candidate: private Storage bucket, restrictive client policies, server-side authenticated Edge upload, signatures/dimensions/size validation, optimized derivatives, explicit consent, private/public proxy, portfolio edit/archive/restore and private inspiration. Requires isolated Supabase/Edge test; no deployment. Draft replacement currently archives prior published visibility until new publication; verify release requirement for atomic revision publication.
 
 - Retest 48237020215 at c94fd0cedd1e1581f96651eefa9a03ff38318e02: source/PostgreSQL/browser jobs SUCCESS after correcting six SQL dollar-quote delimiters. Latest CMS additions need retest. Provider 48237020465 reached actual Auth signup/verification and failed at MFA enrollment (HTTP 422), corrected local TOTP configuration without weakening MFA. Added real Storage and Edge acceptance scenarios.
+
+## Checkpoint 03 — aplicações, mídia e reteste (2026-12-09)
+- Candidato funcional: 8c6bde9331ff7ba77822df85de866774966cf288. Public index.html e Conta; admin3.html; módulos ES estáticos, adaptador REST real, RPCs e esquema candidato. Não contém backend de produção simulado. Configuração hospedada permanece desabilitada deliberadamente.
+- Última suíte concluída antes da correção de configuração: run 48237597666, commit a2b88d5, jobs source-and-sql e browser-ui SUCCESS. Artefato browser-ui-evidence 16253745075. Cobertura de browser utiliza fixtures sintéticas, não prova autenticação/booking real. PostgreSQL em container e 31 testes unitários aprovados.
+- Run 48237463788: Auth real local chegou ao MFA e falhou HTTP 422. Run 48237597718: falha de sintaxe no script de configuração Python. TOTP habilitado e newline corrigido no commit 8c6bde9; nenhuma redução da segurança para passar testes. Snapshot de retestes no fechamento: [{"run_id":48237956064,"jobs":[{"name":"actual-provider","status":"in_progress","conclusion":null}]},{"run_id":48237956290,"jobs":[{"name":"source-and-sql","status":"completed","conclusion":"success"},{"name":"browser-ui","status":"completed","conclusion":"success"}]}].
+- CMS candidato inclui upload, derivados, bucket privado, proxy de publicação, rascunhos, revisões e inspiração privada. Storage/Edge ainda não certificado enquanto o teste real não terminar com sucesso. Reposição de imagem publicada ainda precisa atomicidade de revisão. Não houve deploy de Edge.
+- Consulta do endereço oficial retornou indexação antiga (2 meses); admin3.html e URLs históricas do logo/portfólio não acessíveis pela ferramenta. Não há evidência de release nova.
+
+### Matriz atual (substitui os estados do checkpoint 01)
+| ID | Estado | Evidência / lacuna |
+|---|---|---|
+| VIS/THEME/NAV/MOTION | PARTIAL | Interface implementada, Chromium/WebKit com fixtures aprovados; ativos reais e revisão visual final pendentes |
+| CAT | PARTIAL | Quatro serviços no candidato; duração de três serviços não verificada |
+| AUTH | PARTIAL | Signup/OTP local atingidos; MFA/recuperação completa e SMTP hospedado não certificados |
+| ACCOUNT | PARTIAL | Conta integrada e telas implementadas; fluxos reais completos pendentes |
+| CAL/BOOK | PARTIAL | Hold/confirm/release, fila, regras e SQL; concorrência real e configuração verificada pendentes |
+| PLAN/PRICE/FIN | PARTIAL | Transações, código, créditos, recibos e estorno elegível implementados; aceite real e relatórios completos pendentes |
+| CMS | PARTIAL | Mídia privada, consentimento, publicação e revisões implementados; aceite real e revisão atômica pendentes |
+| SEC | BLOCKED | RLS/RPC e autorização implementados; Storage/Auth reais, backup privado e restore hospedado não certificados |
+| DEPLOY | BLOCKED | Sem merge/deploy: requisitos mandatórios e gates pendentes |
+
+Lacunas de escopo independentes ainda abertas: calendário completo multi-view, booking guest seguro, templates/renovação de planos, relatórios avançados, preferências e solicitações de privacidade, fornecedores/compras/consumo de estoque, política de retenção, notificações e publicação atômica de revisão CMS. Não confundir presença de UI com aceite completo. Preservar schema e dados reais até backup/restauração e reconciliação verificáveis. Sem alteração de main, banco hospedado ou endereço oficial nesta continuação.
