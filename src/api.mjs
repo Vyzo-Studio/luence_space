@@ -41,3 +41,12 @@ export async function mfaVerify(factor,code){const t=await token();const id=enco
 export async function hold(payload){return rpc('ls_hold',{p_payload:payload},true)}
 export async function confirmHold(payload){return rpc('ls_confirm_hold',{p_payload:payload},true)}
 export async function releaseHold(id){return rpc('ls_release_hold',{p_id:id},true)}
+
+export async function uploadMedia(kind,meta,original,image,thumb){
+ if(!configured||!config.writesEnabled)throw new ApiError('Envio de mídia ainda não homologado.');
+ const t=await token();if(!t)throw new ApiError('Entre na sua conta.');
+ const body=new FormData();body.append('kind',kind);body.append('meta',JSON.stringify(meta));body.append('original',original);body.append('image',image,'image.jpg');body.append('thumb',thumb,'thumb.jpg');
+ const r=await fetch(config.url+'/functions/v1/luence-media',{method:'POST',headers:{apikey:config.publishableKey,Authorization:'Bearer '+t},body,signal:AbortSignal.timeout(60000)});
+ if(!r.ok)throw new ApiError('O servidor não confirmou o envio.',r.status);return r.json();
+}
+export async function privateMedia(id){const t=await token();if(!t||!configured)throw new ApiError('Sessão necessária.');const r=await fetch(config.url+'/functions/v1/luence-media?asset='+encodeURIComponent(id),{headers:{apikey:config.publishableKey,Authorization:'Bearer '+t}});if(!r.ok)throw new ApiError('Imagem indisponível.');return r.blob()}

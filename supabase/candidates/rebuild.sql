@@ -55,7 +55,7 @@ create table public.ls_bookings (
  customer_name text not null check(char_length(customer_name) between 3 and 160), phone text not null check(phone ~ '^\+55[0-9]{10,11}$'),
  service_id text not null references public.ls_services, service_name text not null, price_cents integer not null check(price_cents>0), negotiated_cents integer check(negotiated_cents>0 and negotiated_cents<=price_cents),
  duration_minutes integer not null check(duration_minutes between 1 and 720), day date not null, start_time time not null, end_time time not null,
- note text not null default '' check(char_length(note)<=500), status text not null default 'pending' check(status in('held','pending','confirmed','completed','cancelled','expired')),
+ note text not null default '' check(char_length(note)<=500), look_id uuid, inspiration_id uuid, status text not null default 'pending' check(status in('held','pending','confirmed','completed','cancelled','expired')),
  expires_at timestamptz, plan_line_id uuid references public.ls_plan_lines, request_id uuid unique not null,
  created_at timestamptz not null default now(), check(end_time>start_time)
 );
@@ -95,10 +95,28 @@ create table public.ls_waitlist (
  status text not null default 'open' check(status in('open','closed')), consent_at timestamptz not null default now(), created_at timestamptz not null default now(),
  check(last_day>=first_day and last_day-first_day<=90)
 );
+create table public.ls_media (
+ id uuid primary key, owner_user_id uuid not null references auth.users, kind text not null check(kind in('portfolio','inspiration')),
+ original_path text not null unique, image_path text not null unique, thumb_path text not null unique,
+ original_mime text not null check(original_mime in('image/jpeg','image/png')), original_size bigint not null check(original_size between 1 and 12582912),
+ consent_at timestamptz not null, created_at timestamptz not null default now()
+);
 create table public.ls_portfolio (
  id uuid primary key default gen_random_uuid(), title text not null, alt text not null, caption text not null default '',
- image_url text not null, service_id text references public.ls_services, sort_order integer not null default 0,
+ image_url text not null, media_id uuid references public.ls_media, category text not null default '', service_id text references public.ls_services, sort_order integer not null default 0,
  status text not null default 'draft' check(status in('draft','published','archived')), created_at timestamptz not null default now()
+);
+create table public.ls_portfolio_revisions (
+ id bigint generated always as identity primary key, look_id uuid not null references public.ls_portfolio,
+ payload jsonb not null, actor uuid not null, created_at timestamptz not null default now()
+);
+create table public.ls_inspiration (
+ id uuid primary key default gen_random_uuid(), customer_id uuid not null references public.ls_customers, media_id uuid not null references public.ls_media,
+ description text not null default '' check(char_length(description)<=500), removed_at timestamptz, created_at timestamptz not null default now()
+);
+create table public.ls_legacy_archive (
+ source_table text not null, source_key text not null, record jsonb not null, row_digest text not null,
+ captured_at timestamptz not null default now(), primary key(source_table,source_key)
 );
 create table public.ls_site (
  id boolean primary key default true check(id), about text not null default '', faq text not null default '', contact text not null default ''
@@ -237,7 +255,9 @@ begin
  if b.status='pending' then return jsonb_build_object('id',b.id,'status',b.status);end if;
  if b.status<>'held' or b.expires_at<=now() or not exists(select 1 from public.ls_schedule where id and release_ready) then raise exception 'Hold expired or unavailable';end if;
  if not exists(select 1 from public.ls_services where id=b.service_id and active and duration_minutes=b.duration_minutes and price_cents=b.price_cents) then raise exception 'Service changed; select another slot';end if;
- update public.ls_bookings set status='pending',expires_at=null,customer_name=p_payload->>'customer_name',phone=p_payload->>'phone',note=coalesce(p_payload->>'note','') where id=b.id;
+ if nullif(p_payload->>'look_id','') is not null and not exists(select 1 from public.ls_portfolio where id=(p_payload->>'look_id')::uuid and status='published') then raise exception 'Look unavailable';end if;
+ if nullif(p_payload->>'inspiration_id','') is not null and not exists(select 1 from public.ls_inspiration where id=(p_payload->>'inspiration_id')::uuid and customer_id=c and removed_at is null) then raise exception 'Inspiration unavailable';end if;
+ update public.ls_bookings set status='pending',expires_at=null,customer_name=p_payload->>'customer_name',phone=p_payload->>'phone',note=coalesce(p_payload->>'note',''),look_id=nullif(p_payload->>'look_id','')::uuid,inspiration_id=nullif(p_payload->>'inspiration_id','')::uuid where id=b.id;
  insert into public.ls_audit(actor,action,target) values(auth.uid(),'confirm_hold',b.id);
  return jsonb_build_object('id',b.id,'status','pending');
 end$$;
@@ -258,6 +278,7 @@ declare c uuid;begin
  'receipts',(select coalesce(jsonb_agg(jsonb_build_object('amount_cents',r.amount_cents,'method',r.method,'created_at',r.created_at) order by r.created_at desc),'[]') from public.ls_receipts r where exists(select 1 from public.ls_plans p where p.id=r.plan_id and p.customer_id=c) or exists(select 1 from public.ls_bookings b where b.id=r.booking_id and b.customer_id=c)),
  'refunds',(select coalesce(jsonb_agg(jsonb_build_object('amount_cents',r.amount_cents,'method',r.method,'created_at',r.created_at)),'[]') from public.ls_refunds r join public.ls_plans p on p.id=r.plan_id where p.customer_id=c),
  'waitlist',(select coalesce(jsonb_agg(to_jsonb(w)),'[]') from public.ls_waitlist w where customer_id=c),
+ 'inspiration',(select coalesce(jsonb_agg(jsonb_build_object('id',i.id,'media_id',i.media_id,'description',i.description)),'[]') from public.ls_inspiration i where i.customer_id=c and i.removed_at is null),
  'favorites',(select coalesce(jsonb_agg(jsonb_build_object('id',p.id,'title',p.title)),'[]') from public.ls_favorites f join public.ls_portfolio p on p.id=f.look_id where f.customer_id=c and p.status='published')
  );
 end$$;
@@ -291,6 +312,7 @@ begin
  if p_payload->>'consent' is distinct from 'on' or (p_payload->>'first_day')::date<ls_private.local_day() or not exists(select 1 from public.ls_services where id=p_payload->>'service_id' and active) then raise exception 'Invalid waitlist request';end if;
  insert into public.ls_waitlist(customer_id,service_id,first_day,last_day,note) values(c,p_payload->>'service_id',(p_payload->>'first_day')::date,(p_payload->>'last_day')::date,coalesce(p_payload->>'note',''));
  elsif p_action='close_waitlist' then update public.ls_waitlist set status='closed' where id=(p_payload->>'id')::uuid and customer_id=c;
+ elsif p_action='remove_inspiration' then update public.ls_inspiration set removed_at=now() where id=(p_payload->>'id')::uuid and customer_id=c and removed_at is null;
  elsif p_action='remove_favorite' then delete from public.ls_favorites where customer_id=c and look_id=(p_payload->>'id')::uuid;
  elsif p_action='favorite' then insert into public.ls_favorites(customer_id,look_id) select c,id from public.ls_portfolio where id=(p_payload->>'id')::uuid and status='published' on conflict do nothing;
  else raise exception 'Unknown action';end if;
@@ -310,6 +332,7 @@ declare d date:=ls_private.local_day();begin
  when 'site' then return jsonb_build_object('content',(select to_jsonb(s) from public.ls_site s where id),'portfolio',(select coalesce(jsonb_agg(to_jsonb(p) order by sort_order),'[]') from public.ls_portfolio p));
  when 'configuracoes' then return jsonb_build_object('schedule',(select to_jsonb(s)-'release_ready'-'guest_enabled' from public.ls_schedule s where id));
  when 'materiais' then return jsonb_build_object('materials',(select coalesce(jsonb_agg(to_jsonb(m) order by name),'[]') from public.ls_materials m));
+ when 'legado' then return jsonb_build_object('records',(select coalesce(jsonb_agg(jsonb_build_object('source_table',source_table,'source_key',source_key,'record',record,'captured_at',captured_at) order by source_table),'[]') from public.ls_legacy_archive));
  when 'auditoria' then return jsonb_build_object('audit',(select coalesce(jsonb_agg(to_jsonb(a) order by created_at desc),'[]') from (select * from public.ls_audit order by created_at desc limit 100)a));
  else raise exception 'Unknown section';end case;
 end$$;
@@ -410,11 +433,26 @@ begin
  when 'content' then
  insert into public.ls_site_revisions(payload,actor) select to_jsonb(s),auth.uid() from public.ls_site s where id;
  update public.ls_site set about=coalesce(x->>'about',''),faq=coalesce(x->>'faq',''),contact=coalesce(x->>'contact','') where id;
- when 'portfolio_draft' then
- if x->>'image_url' not like 'https://ftczbzgpezammxnjtyri.supabase.co/storage/v1/object/public/%' then raise exception 'Unapproved media';end if;
- insert into public.ls_portfolio(title,alt,caption,image_url,service_id,sort_order) values(x->>'title',x->>'alt',coalesce(x->>'caption',''),x->>'image_url',x->>'service_id',(x->>'sort_order')::integer) returning id into v_id;
- when 'portfolio_publish' then raise exception 'Publication blocked pending storage validation and consent workflow';
- when 'portfolio_archive' then v_id:=(x->>'id')::uuid;update public.ls_portfolio set status='archived' where id=v_id;
+ when 'portfolio_draft' then raise exception 'Use validated private media upload';
+ when 'portfolio_edit' then
+ v_id:=(x->>'id')::uuid;
+ if not exists(select 1 from public.ls_portfolio where id=v_id) then raise exception 'Look not found';end if;
+ insert into public.ls_portfolio_revisions(look_id,payload,actor) select id,to_jsonb(p),auth.uid() from public.ls_portfolio p where id=v_id;
+ update public.ls_portfolio set title=x->>'title',alt=x->>'alt',caption=coalesce(x->>'caption',''),category=coalesce(x->>'category',''),service_id=nullif(x->>'service_id',''),sort_order=(x->>'sort_order')::integer where id=v_id;
+ when 'portfolio_publish' then
+ v_id:=(x->>'id')::uuid;
+ if not exists(select 1 from public.ls_portfolio p join public.ls_media m on m.id=p.media_id where p.id=v_id and m.kind='portfolio' and m.consent_at is not null) then raise exception 'Validated consented media required';end if;
+ insert into public.ls_portfolio_revisions(look_id,payload,actor) select id,to_jsonb(p),auth.uid() from public.ls_portfolio p where id=v_id;
+ update public.ls_portfolio set status='published' where id=v_id;
+ when 'portfolio_archive' then
+ v_id:=(x->>'id')::uuid;
+ insert into public.ls_portfolio_revisions(look_id,payload,actor) select id,to_jsonb(p),auth.uid() from public.ls_portfolio p where id=v_id;
+ update public.ls_portfolio set status='archived' where id=v_id;
+ when 'portfolio_restore' then
+ v_id:=(x->>'id')::uuid;
+ if not exists(select 1 from public.ls_portfolio_revisions where look_id=v_id) then raise exception 'Revision not found';end if;
+ select payload into line from public.ls_portfolio_revisions where look_id=v_id order by id desc limit 1;
+ update public.ls_portfolio set title=line->>'title',alt=line->>'alt',caption=line->>'caption',category=coalesce(line->>'category',''),media_id=(line->>'media_id')::uuid,image_url=line->>'image_url',service_id=line->>'service_id',sort_order=(line->>'sort_order')::integer,status='draft' where id=v_id;
  when 'material' then insert into public.ls_materials(name,unit,minimum) values(x->>'name',x->>'unit',(x->>'minimum')::numeric) returning id into v_id;
  when 'stock_adjust' then
  v_id:=(x->>'id')::uuid;update public.ls_materials set quantity=quantity+(x->>'delta')::numeric where id=v_id;
