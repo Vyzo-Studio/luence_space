@@ -217,7 +217,7 @@ declare c uuid;begin
  if auth.uid() is not null then c:=ls_private.customer();end if;
  return ls_private.make_booking(p_payload-'hold_only',c,false);
 end$$;
-create function public.ls_hold(p_payload jsonb) returns jsonb language plpgsql security definer set search_path='' as $
+create function public.ls_hold(p_payload jsonb) returns jsonb language plpgsql security definer set search_path='' as $$
 declare c uuid; customer public.ls_customers%rowtype; old public.ls_bookings%rowtype;
 begin
  c:=ls_private.customer();perform ls_private.lock_studio();perform ls_private.expire_holds();
@@ -227,8 +227,8 @@ begin
  if old.plan_line_id is not null then insert into public.ls_credit_events(line_id,booking_id,kind) values(old.plan_line_id,old.id,'release');end if;
  end loop;
  return ls_private.make_booking(p_payload||jsonb_build_object('hold_only',true,'customer_name',customer.full_name,'phone',customer.phone,'note',''),c,false);
-end$;
-create function public.ls_confirm_hold(p_payload jsonb) returns jsonb language plpgsql security definer set search_path='' as $
+end$$;
+create function public.ls_confirm_hold(p_payload jsonb) returns jsonb language plpgsql security definer set search_path='' as $$
 declare c uuid; b public.ls_bookings%rowtype;
 begin
  c:=ls_private.customer();perform ls_private.lock_studio();perform ls_private.expire_holds();
@@ -240,14 +240,14 @@ begin
  update public.ls_bookings set status='pending',expires_at=null,customer_name=p_payload->>'customer_name',phone=p_payload->>'phone',note=coalesce(p_payload->>'note','') where id=b.id;
  insert into public.ls_audit(actor,action,target) values(auth.uid(),'confirm_hold',b.id);
  return jsonb_build_object('id',b.id,'status','pending');
-end$;
-create function public.ls_release_hold(p_id uuid) returns jsonb language plpgsql security definer set search_path='' as $
+end$$;
+create function public.ls_release_hold(p_id uuid) returns jsonb language plpgsql security definer set search_path='' as $$
 declare c uuid;b public.ls_bookings%rowtype;begin
  c:=ls_private.customer();perform ls_private.lock_studio();perform ls_private.expire_holds();
  update public.ls_bookings set status='cancelled' where id=p_id and customer_id=c and status='held' returning * into b;
  if found and b.plan_line_id is not null then insert into public.ls_credit_events(line_id,booking_id,kind) values(b.plan_line_id,b.id,'release');end if;
  return jsonb_build_object('ok',true);
-end$;
+end$$;
 create function public.ls_account() returns jsonb language plpgsql security definer set search_path='' as $$
 declare c uuid;begin
  c:=ls_private.customer();
