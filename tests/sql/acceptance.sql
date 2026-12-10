@@ -14,7 +14,7 @@ do $$begin
 end$$;
 reset role;
 -- Verify all server gates default closed before opening isolated synthetic fixture.
-do $begin if exists(select 1 from public.ls_release_flags where account_enabled or admin_enabled or booking_enabled or commercial_enabled or media_enabled or stock_enabled) then raise exception 'Unsafe initial release flags';end if;end$;
+do $$begin if exists(select 1 from public.ls_release_flags where account_enabled or admin_enabled or booking_enabled or commercial_enabled or media_enabled or stock_enabled) then raise exception 'Unsafe initial release flags';end if;end$$;
 update public.ls_release_flags set account_enabled=true,admin_enabled=true,booking_enabled=true,commercial_enabled=true,media_enabled=true,stock_enabled=true where id;
 -- Synthetic QA only, never apply these dates/durations to production.
 update public.ls_schedule set anchor=ls_private.local_day()+1,start_time='08:00',end_time='18:00',step=30,horizon=30,hold=5,release_ready=true;
