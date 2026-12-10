@@ -1,2 +1,2 @@
-// Deliberately unconfigured until QA and migration gates pass. Only publishable keys allowed.
-export const config = Object.freeze({url:"",publishableKey:"",writesEnabled:false});
+// Public browser credentials only. Server release and operational QA must pass before enabling RPCs.
+export const config = Object.freeze({url:"https://ftczbzgpezammxnjtyri.supabase.co",publishableKey:"sb_publishable_0y-wMZCqxjQs9WNDACeryg__Lsu51fr",publicApiReady:false,writesEnabled:false});

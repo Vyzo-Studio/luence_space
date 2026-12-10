@@ -106,6 +106,10 @@ create table public.ls_portfolio (
  image_url text not null, media_id uuid references public.ls_media, category text not null default '', service_id text references public.ls_services, sort_order integer not null default 0,
  status text not null default 'draft' check(status in('draft','published','archived')), created_at timestamptz not null default now()
 );
+create table public.ls_portfolio_pending (
+ look_id uuid primary key references public.ls_portfolio, payload jsonb not null,
+ actor uuid not null references auth.users, updated_at timestamptz not null default now()
+);
 create table public.ls_portfolio_revisions (
  id bigint generated always as identity primary key, look_id uuid not null references public.ls_portfolio,
  payload jsonb not null, actor uuid not null, created_at timestamptz not null default now()
@@ -329,7 +333,7 @@ declare d date:=ls_private.local_day();begin
  when 'clientes' then return jsonb_build_object('customers',(select coalesce(jsonb_agg(to_jsonb(c) order by full_name),'[]') from public.ls_customers c),'bookings',(select coalesce(jsonb_agg(to_jsonb(b)),'[]') from public.ls_bookings b),'plans',(select coalesce(jsonb_agg(to_jsonb(p)),'[]') from public.ls_plans p));
  when 'planos' then return jsonb_build_object('customers',(select coalesce(jsonb_agg(jsonb_build_object('id',id,'full_name',full_name) order by full_name),'[]') from public.ls_customers),'plans',(select coalesce(jsonb_agg(to_jsonb(p)||jsonb_build_object('customer_name',c.full_name,'received_cents',ls_private.plan_received(p.id)) order by p.created_at desc),'[]') from public.ls_plans p join public.ls_customers c on c.id=p.customer_id));
  when 'financeiro' then return jsonb_build_object('received_total',(select coalesce(sum(amount_cents),0) from public.ls_receipts),'refunds_total',(select coalesce(sum(amount_cents),0) from public.ls_refunds),'refunds',(select coalesce(jsonb_agg(to_jsonb(r)),'[]') from public.ls_refunds r),'expenses_total',(select coalesce(sum(amount_cents),0) from public.ls_expenses),'receipts',(select coalesce(jsonb_agg(to_jsonb(r) order by created_at desc),'[]') from public.ls_receipts r),'bookings',(select coalesce(jsonb_agg(to_jsonb(b)),'[]') from public.ls_bookings b where plan_line_id is null and status='completed'),'cash',(select to_jsonb(c) from public.ls_cash c order by opened_at desc limit 1));
- when 'site' then return jsonb_build_object('content',(select to_jsonb(s) from public.ls_site s where id),'portfolio',(select coalesce(jsonb_agg(to_jsonb(p) order by sort_order),'[]') from public.ls_portfolio p));
+ when 'site' then return jsonb_build_object('content',(select to_jsonb(s) from public.ls_site s where id),'portfolio',(select coalesce(jsonb_agg(to_jsonb(pf)||coalesce(pd.payload,'{}'::jsonb)||jsonb_build_object('id',pf.id,'status',pf.status,'has_draft',pd.look_id is not null) order by pf.sort_order),'[]') from public.ls_portfolio pf left join public.ls_portfolio_pending pd on pd.look_id=pf.id));
  when 'configuracoes' then return jsonb_build_object('schedule',(select to_jsonb(s)-'release_ready'-'guest_enabled' from public.ls_schedule s where id));
  when 'materiais' then return jsonb_build_object('materials',(select coalesce(jsonb_agg(to_jsonb(m) order by name),'[]') from public.ls_materials m));
  when 'legado' then return jsonb_build_object('records',(select coalesce(jsonb_agg(jsonb_build_object('source_table',source_table,'source_key',source_key,'record',record,'captured_at',captured_at) order by source_table),'[]') from public.ls_legacy_archive));
@@ -436,23 +440,40 @@ begin
  when 'portfolio_draft' then raise exception 'Use validated private media upload';
  when 'portfolio_edit' then
  v_id:=(x->>'id')::uuid;
- if not exists(select 1 from public.ls_portfolio where id=v_id) then raise exception 'Look not found';end if;
- insert into public.ls_portfolio_revisions(look_id,payload,actor) select pf.id,to_jsonb(pf),auth.uid() from public.ls_portfolio pf where pf.id=v_id;
+ if nullif(trim(x->>'title'),'') is null or nullif(trim(x->>'alt'),'') is null or (x->>'sort_order')::integer<0 then raise exception 'Invalid portfolio metadata';end if;
+ select to_jsonb(pf) into line from public.ls_portfolio pf where pf.id=v_id for update;
+ if not found then raise exception 'Look not found';end if;
+ if nullif(x->>'service_id','') is not null and not exists(select 1 from public.ls_services where id=x->>'service_id' and active) then raise exception 'Service not available';end if;
+ if line->>'status'='published' then
+ insert into public.ls_portfolio_pending(look_id,payload,actor)
+ values(v_id,jsonb_build_object('title',x->>'title','alt',x->>'alt','caption',coalesce(x->>'caption',''),'category',coalesce(x->>'category',''),'service_id',nullif(x->>'service_id',''),'sort_order',(x->>'sort_order')::integer),auth.uid())
+ on conflict(look_id) do update set payload=public.ls_portfolio_pending.payload||excluded.payload,actor=excluded.actor,updated_at=now();
+ else
+ insert into public.ls_portfolio_revisions(look_id,payload,actor) values(v_id,line,auth.uid());
  update public.ls_portfolio set title=x->>'title',alt=x->>'alt',caption=coalesce(x->>'caption',''),category=coalesce(x->>'category',''),service_id=nullif(x->>'service_id',''),sort_order=(x->>'sort_order')::integer where id=v_id;
+ end if;
  when 'portfolio_publish' then
  v_id:=(x->>'id')::uuid;
- if not exists(select 1 from public.ls_portfolio pf join public.ls_media m on m.id=pf.media_id where pf.id=v_id and m.kind='portfolio' and m.consent_at is not null) then raise exception 'Validated consented media required';end if;
+ select to_jsonb(pf) into line from public.ls_portfolio pf where pf.id=v_id for update;
+ if not found then raise exception 'Look not found';end if;
+ line:=line||coalesce((select payload from public.ls_portfolio_pending where look_id=v_id),'{}'::jsonb);
+ if not exists(select 1 from public.ls_media m where m.id=(line->>'media_id')::uuid and m.kind='portfolio' and m.consent_at is not null) then raise exception 'Validated consented media required';end if;
+ if nullif(trim(line->>'title'),'') is null or nullif(trim(line->>'alt'),'') is null then raise exception 'Missing required metadata';end if;
  insert into public.ls_portfolio_revisions(look_id,payload,actor) select pf.id,to_jsonb(pf),auth.uid() from public.ls_portfolio pf where pf.id=v_id;
- update public.ls_portfolio set status='published' where id=v_id;
+ update public.ls_portfolio set title=line->>'title',alt=line->>'alt',caption=coalesce(line->>'caption',''),category=coalesce(line->>'category',''),media_id=(line->>'media_id')::uuid,image_url=line->>'image_url',service_id=line->>'service_id',sort_order=(line->>'sort_order')::integer,status='published' where id=v_id;
+ delete from public.ls_portfolio_pending where look_id=v_id;
  when 'portfolio_archive' then
  v_id:=(x->>'id')::uuid;
  insert into public.ls_portfolio_revisions(look_id,payload,actor) select pf.id,to_jsonb(pf),auth.uid() from public.ls_portfolio pf where pf.id=v_id;
  update public.ls_portfolio set status='archived' where id=v_id;
  when 'portfolio_restore' then
  v_id:=(x->>'id')::uuid;
- if not exists(select 1 from public.ls_portfolio_revisions where look_id=v_id) then raise exception 'Revision not found';end if;
  select payload into line from public.ls_portfolio_revisions where look_id=v_id order by id desc limit 1;
- update public.ls_portfolio set title=line->>'title',alt=line->>'alt',caption=line->>'caption',category=coalesce(line->>'category',''),media_id=(line->>'media_id')::uuid,image_url=line->>'image_url',service_id=line->>'service_id',sort_order=(line->>'sort_order')::integer,status='draft' where id=v_id;
+ if not found then raise exception 'Revision not found';end if;
+ -- A restore is a draft; never disrupt the currently published revision.
+ insert into public.ls_portfolio_pending(look_id,payload,actor)
+ values(v_id,line-'id'-'status'-'created_at',auth.uid())
+ on conflict(look_id) do update set payload=excluded.payload,actor=excluded.actor,updated_at=now();
  when 'material' then insert into public.ls_materials(name,unit,minimum) values(x->>'name',x->>'unit',(x->>'minimum')::numeric) returning id into v_id;
  when 'stock_adjust' then
  v_id:=(x->>'id')::uuid;update public.ls_materials set quantity=quantity+(x->>'delta')::numeric where id=v_id;

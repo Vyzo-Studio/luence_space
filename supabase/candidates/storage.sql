@@ -16,6 +16,7 @@ begin
  if (auth.jwt()->>'role') is distinct from 'service_role' then raise exception 'Service only' using errcode='42501';end if;
  if not exists(select 1 from auth.users where id=p_actor and email_confirmed_at is not null) then raise exception 'Verified user required';end if;
  if p_meta->>'consent' is distinct from 'true' then raise exception 'Explicit consent required';end if;
+ perform ls_private.lock_studio();
  if p_kind='portfolio' and not exists(select 1 from public.luence_admin_users where user_id=p_actor) then raise exception 'Admin required' using errcode='42501';end if;
  insert into public.ls_media(id,owner_user_id,kind,original_path,image_path,thumb_path,original_mime,original_size,consent_at)
  values(p_id,p_actor,p_kind,p_id::text||'/original.'||case when p_original_mime='image/png' then 'png' else 'jpg' end,p_id::text||'/image.jpg',p_id::text||'/thumb.jpg',p_original_mime,p_original_size,now());
@@ -25,7 +26,14 @@ begin
    look:=(p_meta->>'replace_id')::uuid;
    if not exists(select 1 from public.ls_portfolio where id=look) then raise exception 'Look not found';end if;
    insert into public.ls_portfolio_revisions(look_id,payload,actor) select id,to_jsonb(p),p_actor from public.ls_portfolio p where id=look;
-   update public.ls_portfolio set media_id=p_id,image_url=p_public_url,title=p_meta->>'title',alt=p_meta->>'alt',caption=coalesce(p_meta->>'caption',''),category=coalesce(p_meta->>'category',''),service_id=nullif(p_meta->>'service_id',''),sort_order=coalesce((p_meta->>'sort_order')::integer,0),status='draft' where id=look;
+   if exists(select 1 from public.ls_portfolio where id=look and status='published') then
+    insert into public.ls_portfolio_pending(look_id,payload,actor)
+    values(look,jsonb_build_object('media_id',p_id,'image_url',p_public_url,'title',p_meta->>'title','alt',p_meta->>'alt','caption',coalesce(p_meta->>'caption',''),'category',coalesce(p_meta->>'category',''),'service_id',nullif(p_meta->>'service_id',''),'sort_order',coalesce((p_meta->>'sort_order')::integer,0)),p_actor)
+    on conflict(look_id) do update set payload=excluded.payload,actor=excluded.actor,updated_at=now();
+   else
+    update public.ls_portfolio set media_id=p_id,image_url=p_public_url,title=p_meta->>'title',alt=p_meta->>'alt',caption=coalesce(p_meta->>'caption',''),category=coalesce(p_meta->>'category',''),service_id=nullif(p_meta->>'service_id',''),sort_order=coalesce((p_meta->>'sort_order')::integer,0),status='draft' where id=look;
+    delete from public.ls_portfolio_pending where look_id=look;
+   end if;
   else
    insert into public.ls_portfolio(title,alt,caption,category,image_url,media_id,service_id,sort_order) values(p_meta->>'title',p_meta->>'alt',coalesce(p_meta->>'caption',''),coalesce(p_meta->>'category',''),p_public_url,p_id,nullif(p_meta->>'service_id',''),coalesce((p_meta->>'sort_order')::integer,0)) returning id into look;
   end if;

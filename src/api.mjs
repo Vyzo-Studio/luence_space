@@ -25,7 +25,7 @@ export async function recover(email){await request('/auth/v1/recover',{method:'P
 export async function verifyRecovery(email,code){return accept(await request('/auth/v1/verify',{method:'POST',body:{email,token:code,type:'recovery'},write:true}))}
 export async function changePassword(password){const t=await token();if(!t)throw new ApiError('Sessão necessária.');await request('/auth/v1/user',{method:'PUT',token:t,body:{password},write:true});await logout('global')}
 export async function logout(scope='global'){try{const t=await token();if(t)await request('/auth/v1/logout?scope='+scope,{method:'POST',token:t})}finally{store(null)}}
-export async function rpc(name,args={},write=false){if(!/^ls_[a-z_]+$/.test(name))throw new ApiError('Operação inválida.');return request('/rest/v1/rpc/'+name,{method:'POST',body:args,token:await token(),write})}
+export async function rpc(name,args={},write=false){if(config.publicApiReady===false)throw new ApiError('Integração de dados ainda não liberada.');if(!/^ls_[a-z_]+$/.test(name))throw new ApiError('Operação inválida.');return request('/rest/v1/rpc/'+name,{method:'POST',body:args,token:await token(),write})}
 export async function catalog(){return rpc('ls_catalog')}
 export async function content(){return rpc('ls_content')}
 export async function account(){return rpc('ls_account')}

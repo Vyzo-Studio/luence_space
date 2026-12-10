@@ -180,6 +180,27 @@ image_read(m["media_id"],tadmin,ok=False,direct=True)
 act("portfolio_publish",dict(id=m["id"]),tadmin)
 image_read(m["media_id"])
 assert len(rpc("ls_content")["portfolio"])==1
+# Editing and replacing a published look must leave the old published revision visible.
+replacement=media_upload("portfolio",dict(meta,replace_id=m["id"],title="QA replacement"),tadmin)
+assert replacement["id"]==m["id"] and replacement["media_id"]!=m["media_id"]
+assert rpc("ls_content")["portfolio"][0]["title"]=="QA Look"
+image_read(m["media_id"])
+image_read(replacement["media_id"],ok=False)
+image_read(replacement["media_id"],tadmin)
+draft=rpc("ls_admin_read",dict(p_section="site"),tadmin)["portfolio"][0]
+assert draft["has_draft"] is True and draft["title"]=="QA replacement"
+act("portfolio_edit",dict(id=m["id"],title="QA edited replacement",alt="QA test square",caption="QA new caption",category="QA",service_id="alongamento",sort_order=2),tadmin)
+assert rpc("ls_content")["portfolio"][0]["title"]=="QA Look"
+act("portfolio_publish",dict(id=m["id"]),tadmin)
+assert rpc("ls_content")["portfolio"][0]["title"]=="QA edited replacement"
+image_read(m["media_id"],ok=False)
+image_read(replacement["media_id"])
+act("portfolio_restore",dict(id=m["id"]),tadmin)
+assert rpc("ls_content")["portfolio"][0]["title"]=="QA edited replacement"
+act("portfolio_publish",dict(id=m["id"]),tadmin)
+assert rpc("ls_content")["portfolio"][0]["title"]=="QA Look"
+image_read(m["media_id"])
+image_read(replacement["media_id"],ok=False)
 act("portfolio_archive",dict(id=m["id"]),tadmin)
 image_read(m["media_id"],ok=False)
 # ta revoked during recovery; obtain a new actual session.

@@ -26,6 +26,10 @@ jobs:
             sha256sum "$path"
           done
           echo "VERIFIED_PUBLISHED_SHA=${GITHUB_SHA}"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tests/hosted-readonly.mjs
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
