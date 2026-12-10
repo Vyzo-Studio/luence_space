@@ -74,3 +74,7 @@ Estado: PARTIAL / release bloqueado. Inspeção 2026-12-09.
 | DEPLOY | BLOCKED | Sem merge/deploy: requisitos mandatórios e gates pendentes |
 
 Lacunas de escopo independentes ainda abertas: calendário completo multi-view, booking guest seguro, templates/renovação de planos, relatórios avançados, preferências e solicitações de privacidade, fornecedores/compras/consumo de estoque, política de retenção, notificações e publicação atômica de revisão CMS. Não confundir presença de UI com aceite completo. Preservar schema e dados reais até backup/restauração e reconciliação verificáveis. Sem alteração de main, banco hospedado ou endereço oficial nesta continuação.
+
+## Production recovery — explicit partial-release authorization
+- Master 11 pages read. ZIP referenced but not attached/mounted, no exact-title result in conversation/Library. No substitute/generated photos. Approved catalog snapshot generated from candidate SQL seed solely for read-only browsing, never used for booking, plans or money. Static HTML also contains approved content for no-JS fallback. Sensitive sections explicitly unavailable until hosted gates. Added nojekyll for root Pages output and actual-config public browser test.
+- Provider run 48237956064 log: PASS real signup/OTP/MFA; concurrent hold, cancellation/isolation; R$260, claim and consume once/no duplicate revenue; recovery OTP/password. Failure at portfolio_publish 42703; qualified revision SELECT identifiers and rerun required. No hosted DB mutation.

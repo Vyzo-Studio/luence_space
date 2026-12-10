@@ -52,6 +52,7 @@ jobs:
           python -m http.server 8000 --directory /tmp/luence-qa-www >/tmp/luence-qa-http.log 2>&1 &
           for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8000/luence_space/ >/dev/null && break; sleep 1; done
           python tests/browser_qa.py
+          python tests/public-release.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:

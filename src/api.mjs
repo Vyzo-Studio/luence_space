@@ -3,6 +3,7 @@ const KEY='luence.session.v1.'+config.url;let session=null,refreshing=null;
 try{session=JSON.parse(localStorage.getItem(KEY)||'null')}catch{}
 export class ApiError extends Error{constructor(message,status=0){super(message);this.status=status}}
 export const configured=Boolean(/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(config.url)&&/^sb_publishable_/.test(config.publishableKey));
+export const operational=configured&&config.writesEnabled;
 function store(s){session=s;try{s?localStorage.setItem(KEY,JSON.stringify(s)):localStorage.removeItem(KEY)}catch{}}
 addEventListener('storage',e=>{if(e.key===KEY){try{session=JSON.parse(e.newValue||'null')}catch{session=null}dispatchEvent(new Event('luence-session'))}});
 async function request(path,{method='GET',body,token,write=false,headers={}}={}){
