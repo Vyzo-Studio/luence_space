@@ -24,7 +24,7 @@ def request(path,body=None,token=None,method=None,ok=True,base=URL,auth=True):
         code=e.code
         try:result=json.loads(e.read())
         except:result={}
-    if ok and not 200<=code<300:raise AssertionError(f"{path}: HTTP {code}, code={result.get('code',result.get('error_code','unknown'))}")
+    if ok and not 200<=code<300:raise AssertionError(f"{path}: HTTP {code}, code={result.get('code',result.get('error_code','unknown'))}, message={result.get('message','')[:300] if path.startswith('/rest/v1/rpc/') else ''}")
     if not ok and 200<=code<300:raise AssertionError(path+" unexpectedly accepted")
     return result
 def auth(path,body,token=None,method=None,ok=True):return request("/auth/v1/"+path,body,token,method,ok)

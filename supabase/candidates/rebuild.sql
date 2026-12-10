@@ -437,16 +437,16 @@ begin
  when 'portfolio_edit' then
  v_id:=(x->>'id')::uuid;
  if not exists(select 1 from public.ls_portfolio where id=v_id) then raise exception 'Look not found';end if;
- insert into public.ls_portfolio_revisions(look_id,payload,actor) select p.id,to_jsonb(p),auth.uid() from public.ls_portfolio p where p.id=v_id;
+ insert into public.ls_portfolio_revisions(look_id,payload,actor) select pf.id,to_jsonb(pf),auth.uid() from public.ls_portfolio pf where pf.id=v_id;
  update public.ls_portfolio set title=x->>'title',alt=x->>'alt',caption=coalesce(x->>'caption',''),category=coalesce(x->>'category',''),service_id=nullif(x->>'service_id',''),sort_order=(x->>'sort_order')::integer where id=v_id;
  when 'portfolio_publish' then
  v_id:=(x->>'id')::uuid;
- if not exists(select 1 from public.ls_portfolio p join public.ls_media m on m.id=p.media_id where p.id=v_id and m.kind='portfolio' and m.consent_at is not null) then raise exception 'Validated consented media required';end if;
- insert into public.ls_portfolio_revisions(look_id,payload,actor) select p.id,to_jsonb(p),auth.uid() from public.ls_portfolio p where p.id=v_id;
+ if not exists(select 1 from public.ls_portfolio pf join public.ls_media m on m.id=pf.media_id where pf.id=v_id and m.kind='portfolio' and m.consent_at is not null) then raise exception 'Validated consented media required';end if;
+ insert into public.ls_portfolio_revisions(look_id,payload,actor) select pf.id,to_jsonb(pf),auth.uid() from public.ls_portfolio pf where pf.id=v_id;
  update public.ls_portfolio set status='published' where id=v_id;
  when 'portfolio_archive' then
  v_id:=(x->>'id')::uuid;
- insert into public.ls_portfolio_revisions(look_id,payload,actor) select p.id,to_jsonb(p),auth.uid() from public.ls_portfolio p where p.id=v_id;
+ insert into public.ls_portfolio_revisions(look_id,payload,actor) select pf.id,to_jsonb(pf),auth.uid() from public.ls_portfolio pf where pf.id=v_id;
  update public.ls_portfolio set status='archived' where id=v_id;
  when 'portfolio_restore' then
  v_id:=(x->>'id')::uuid;
