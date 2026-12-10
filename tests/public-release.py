@@ -12,6 +12,11 @@ with sync_playwright() as p:
   expect(page.get_by_role("heading",name="Detalhes que fazem a diferença.")).to_be_visible()
   for n in ["Alongamento","Molde F1","Blindagem","Banho de gel"]:expect(page.get_by_role("heading",name=n,exact=True)).to_be_visible()
   expect(page.locator(".service-card")).to_have_count(4)
+  expect(page.locator(".hero-main")).to_be_visible()
+  expect(page.locator(".hero-detail")).to_be_visible()
+  assert page.locator(".brand-logo").first.evaluate("(e)=>e.complete && e.naturalWidth>0")
+  page.locator(".hero-main").evaluate("(e)=>e.decode()")
+  page.locator(".hero-detail").evaluate("(e)=>e.decode()")
   for width in [320,360,390,414,430,768,1024,1440,1920]:
    page.set_viewport_size({"width":width,"height":844 if width<768 else 1000})
    for mode in ["light","dark"]:
@@ -27,6 +32,18 @@ with sync_playwright() as p:
   before=page.locator(".silk").evaluate("(e)=>getComputedStyle(e).transform");page.wait_for_timeout(1600)
   after=page.locator(".silk").evaluate("(e)=>getComputedStyle(e).transform");assert before!=after
   page.emulate_media(reduced_motion="reduce");assert page.locator(".silk").evaluate("(e)=>getComputedStyle(e).animationName")=="none"
+  page.goto(URL+"#portfolio");expect(page.locator(".look")).to_have_count(8)
+  for img in page.locator(".look img").all():img.evaluate("(e)=>{e.loading=\"eager\";return e.decode()}")
+  page.get_by_role("button",name="Delicado",exact=True).click();expect(page.locator(".look")).to_have_count(3)
+  page.get_by_role("button",name="Todos",exact=True).click();expect(page.locator(".look")).to_have_count(8)
+  page.locator("[data-lightbox]").first.click();expect(page.locator("dialog")).to_be_visible()
+  page.get_by_role("button",name="Próxima imagem").click();expect(page.locator("dialog h2")).to_have_text("Branco luminoso")
+  page.get_by_role("button",name="Fechar",exact=True).click()
+  page.locator("[data-favorite]").first.click();expect(page.locator("[data-favorite]").first).to_have_attribute("aria-pressed","true")
+  page.reload();expect(page.locator("[data-favorite]").first).to_have_attribute("aria-pressed","true")
+  page.get_by_role("button",name="Explorar formas em 3D").click();expect(page.locator("#style-form")).to_be_visible()
+  page.locator("[name=shape]").select_option("quadrada");page.locator("[name=finish]").select_option("brilho")
+  page.get_by_role("button",name="Usar como referência").click();expect(page.get_by_text("Preferências: quadrada · brilho")).to_be_visible()
   page.goto(URL+"#agendar");expect(page.get_by_text("A agenda online ainda não está disponível.",exact=False)).to_be_visible()
   page.goto(URL+"#conta");expect(page.get_by_role("heading",name="Conta Luence")).to_be_visible();assert page.locator("input[type=password]").count()==0
   page.goto(URL+"admin3.html");expect(page.get_by_role("heading",name="Administração")).to_be_visible();assert page.locator("#admin-nav").is_hidden()

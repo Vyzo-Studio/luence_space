@@ -15,7 +15,8 @@ jobs:
         run: |
           set -eu
           BASE=https://vyzo-studio.github.io/luence_space/
-          paths='index.html admin3.html membership.html src/public.mjs src/admin.mjs src/api.mjs src/ui.mjs src/media.mjs src/theme-init.js src/theme.css src/domain/rules.mjs src/public-catalog.mjs src/config.mjs'
+          paths='index.html admin3.html membership.html src/public.mjs src/admin.mjs src/api.mjs src/ui.mjs src/media.mjs src/theme-init.js src/theme.css src/domain/rules.mjs src/public-catalog.mjs src/config.mjs src/looks.mjs src/atelier.mjs src/sculpture.mjs'
+          paths="$paths $(find assets -type f | sort | tr '\n' ' ')"
           matched=false
           for n in $(seq 1 36); do
             matched=true
