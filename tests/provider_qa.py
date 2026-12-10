@@ -218,4 +218,25 @@ image_read(i["media_id"],ok=False)
 account("remove_inspiration",dict(id=i["id"]),ta)
 image_read(i["media_id"],ta,ok=False)
 print("PASS REAL STORAGE: invalid upload, admin access, draft privacy, publication/archive, private inspiration isolation",flush=True)
+# Additional actual authenticated PostgREST operations, no production credentials.
+assert rpc("ls_operational_status")["account_ready"] is True
+rpc("ls_admin_ops",dict(p_action="list",p_payload={}),ta,False)
+rpc("ls_customer_options",dict(p_action="save",p_payload=dict(shape="oval",finish="brilho",notes="QA",reminders=False)),ta)
+rpc("ls_customer_options",dict(p_action="privacy",p_payload=dict(kind="correction",detail="QA request")),ta)
+assert rpc("ls_customer_options",dict(p_action="read",p_payload={}),ta)["preferences"]["shape"]=="oval"
+assert rpc("ls_customer_options",dict(p_action="read",p_payload={}),tb)["requests"]==[]
+m=act("material",dict(name="QA material",unit="un",minimum=1),tadmin)["id"]
+s=rpc("ls_admin_ops",dict(p_action="supplier",p_payload=dict(name="QA fornecedor")),tadmin)["id"]
+purchase=dict(supplier_id=s,material_id=m,quantity=3,amount_cents=1234,method="pix",request_id=rid())
+rpc("ls_admin_ops",dict(p_action="purchase",p_payload=purchase),tadmin)
+rpc("ls_admin_ops",dict(p_action="purchase",p_payload=purchase),tadmin)
+report=rpc("ls_reports",dict(p_from=today.isoformat(),p_to=today.isoformat()),tadmin)
+assert report["expenses"]==1234
+rpc("ls_admin_ops",dict(p_action="template",p_payload=dict(title="QA template",terms="",lines=lines,package_discount=1000)),tadmin)
+assert len(rpc("ls_admin_ops",dict(p_action="list",p_payload={}),tadmin)["templates"])==1
+rpc("ls_schedule_control",dict(p_ready=False),tadmin)
+assert not rpc("ls_operational_status")["booking_ready"]
+rpc("ls_schedule_control",dict(p_ready=True),tadmin)
+assert rpc("ls_operational_status")["booking_ready"]
+print("PASS REAL OPERATIONS: schedule control, supplier purchase idempotency, reports, template and privacy isolation",flush=True)
 print("REAL LOCAL SUPABASE ACCEPTANCE SUBSET PASS",flush=True)

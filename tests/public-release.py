@@ -60,8 +60,8 @@ with sync_playwright() as p:
   page.screenshot(path=str(OUT/(name+"-atelier.jpg")),type="jpeg",quality=80,full_page=True)
   page.get_by_role("button",name="Usar como referência").click();expect(page.get_by_text("Preferências: quadrada · brilho")).to_be_visible()
   page.goto(URL+"#agendar");expect(page.get_by_text("A agenda online ainda não está disponível.",exact=False)).to_be_visible()
-  page.goto(URL+"#conta");expect(page.get_by_role("heading",name="Conta Luence")).to_be_visible();assert page.locator("input[type=password]").count()==0
+  page.goto(URL+"#conta");expect(page.get_by_role("heading",name="Acesse sua conta")).to_be_visible();assert page.locator("input[type=password]").count()==1;expect(page.get_by_text("Novos cadastros: validação de e-mail pendente.")).to_be_visible()
   page.goto(URL+"admin3.html");expect(page.get_by_role("heading",name="Administração")).to_be_visible();assert page.locator("#admin-nav").is_hidden()
-  page.goto(URL+"membership.html");expect(page.get_by_role("heading",name="Conta Luence")).to_be_visible()
+  page.goto(URL+"membership.html");expect(page.get_by_role("heading",name="Acesse sua conta")).to_be_visible()
   assert not errors,errors
   browser.close();print("PUBLIC RELEASE PASS "+name,flush=True)

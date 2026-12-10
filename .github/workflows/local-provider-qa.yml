@@ -34,6 +34,7 @@ jobs:
           subprocess.run(['psql',db,'-v','ON_ERROR_STOP=1','-c','create table public.luence_admin_users(user_id uuid primary key references auth.users)'],check=True)
           subprocess.run(['psql',db,'-v','ON_ERROR_STOP=1','-f','supabase/candidates/rebuild.sql'],check=True)
           subprocess.run(['psql',db,'-v','ON_ERROR_STOP=1','-f','supabase/candidates/storage.sql'],check=True)
+          subprocess.run(['psql',db,'-v','ON_ERROR_STOP=1','-f','supabase/candidates/operations.sql'],check=True)
           subprocess.run(['psql',db,'-v','ON_ERROR_STOP=1','-c',"notify pgrst, 'reload schema'"],check=True)
           PY
       - run: pip install Pillow==11.3.0

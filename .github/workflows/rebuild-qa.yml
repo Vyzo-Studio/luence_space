@@ -36,7 +36,9 @@ jobs:
       - run: node tests/check-source.mjs
       - run: psql -v ON_ERROR_STOP=1 -f tests/sql/bootstrap.sql
       - run: psql -v ON_ERROR_STOP=1 -f supabase/candidates/rebuild.sql
+      - run: psql -v ON_ERROR_STOP=1 -f supabase/candidates/operations.sql
       - run: psql -v ON_ERROR_STOP=1 -f tests/sql/acceptance.sql
+      - run: psql -v ON_ERROR_STOP=1 -f tests/sql/operations.sql
   browser-ui:
     runs-on: ubuntu-24.04
     steps:

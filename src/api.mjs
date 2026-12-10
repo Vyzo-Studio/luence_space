@@ -3,7 +3,10 @@ const KEY='luence.session.v1.'+config.url;let session=null,refreshing=null;
 try{session=JSON.parse(localStorage.getItem(KEY)||'null')}catch{}
 export class ApiError extends Error{constructor(message,status=0){super(message);this.status=status}}
 export const configured=Boolean(/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(config.url)&&/^sb_publishable_/.test(config.publishableKey));
-export const operational=configured&&config.writesEnabled;
+export const operational=configured&&(config.accountEnabled??config.writesEnabled);
+export const adminOperational=configured&&(config.adminEnabled??config.writesEnabled);
+export const signupOperational=configured&&(config.signupEnabled??config.writesEnabled);
+export const recoveryOperational=configured&&(config.recoveryEnabled??config.writesEnabled);
 function store(s){session=s;try{s?localStorage.setItem(KEY,JSON.stringify(s)):localStorage.removeItem(KEY)}catch{}}
 addEventListener('storage',e=>{if(e.key===KEY){try{session=JSON.parse(e.newValue||'null')}catch{session=null}dispatchEvent(new Event('luence-session'))}});
 async function request(path,{method='GET',body,token,write=false,headers={}}={}){
@@ -19,9 +22,9 @@ async function token(){if(!session)return null;if(session.expires_at>Date.now()/
  if(!refreshing)refreshing=(async()=>{try{accept(await request('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:{refresh_token:session.refresh_token}}));return session.access_token}catch(e){if(e.status===400||e.status===401)store(null);throw e}finally{refreshing=null}})();return refreshing}
 export async function user(){const t=await token();if(!t)return null;try{return await request('/auth/v1/user',{token:t})}catch(e){if(e.status===401){store(null);return null}throw e}}
 export async function login(email,password){return accept(await request('/auth/v1/token?grant_type=password',{method:'POST',body:{email,password},write:true}))}
-export async function signup(email,password,name,phone){return request('/auth/v1/signup',{method:'POST',body:{email,password,data:{full_name:name,phone}},write:true})}
+export async function signup(email,password,name,phone){if(!signupOperational)throw new ApiError('Cadastro aguardando validação do e-mail.');return request('/auth/v1/signup',{method:'POST',body:{email,password,data:{full_name:name,phone}},write:true})}
 export async function verifyEmail(email,code){return accept(await request('/auth/v1/verify',{method:'POST',body:{email,token:code,type:'signup'},write:true}))}
-export async function recover(email){await request('/auth/v1/recover',{method:'POST',body:{email},write:true})}
+export async function recover(email){if(!recoveryOperational)throw new ApiError('Recuperação aguardando validação do e-mail.');await request('/auth/v1/recover',{method:'POST',body:{email},write:true})}
 export async function verifyRecovery(email,code){return accept(await request('/auth/v1/verify',{method:'POST',body:{email,token:code,type:'recovery'},write:true}))}
 export async function changePassword(password){const t=await token();if(!t)throw new ApiError('Sessão necessária.');await request('/auth/v1/user',{method:'PUT',token:t,body:{password},write:true});await logout('global')}
 export async function logout(scope='global'){try{const t=await token();if(t)await request('/auth/v1/logout?scope='+scope,{method:'POST',token:t})}finally{store(null)}}
@@ -54,3 +57,9 @@ export async function privateMedia(id){const t=await token();if(!t||!configured)
 
 export async function mfaEnroll(){const t=await token();if(!t)throw new ApiError('Sessão necessária.');return request('/auth/v1/factors',{method:'POST',token:t,body:{factor_type:'totp',friendly_name:'Luence Space'},write:true})}
 export async function mfaRemoveUnverified(id){const t=await token();if(!t)throw new ApiError('Sessão necessária.');return request('/auth/v1/factors/'+encodeURIComponent(id),{method:'DELETE',token:t,write:true})}
+
+export async function releaseStatus(){return rpc('ls_operational_status')}
+export async function scheduleControl(ready){return rpc('ls_schedule_control',{p_ready:ready},true)}
+export async function adminOps(action,payload={}){return rpc('ls_admin_ops',{p_action:action,p_payload:payload},action!=='list'&&action!=='renewal_draft')}
+export async function reports(from,to){return rpc('ls_reports',{p_from:from,p_to:to})}
+export async function customerOptions(action,payload={}){return rpc('ls_customer_options',{p_action:action,p_payload:payload},action!=='read')}
