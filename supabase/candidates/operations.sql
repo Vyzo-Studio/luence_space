@@ -61,7 +61,7 @@ begin
  perform ls_private.require_admin();perform ls_private.require_feature('admin');
  if p_action='list' then return jsonb_build_object('templates',(select coalesce(jsonb_agg(to_jsonb(t) order by created_at desc),'[]') from public.ls_plan_templates t where active),
  'suppliers',(select coalesce(jsonb_agg(to_jsonb(t) order by name),'[]') from public.ls_suppliers t where active),
- 'purchases',(select coalesce(jsonb_agg(to_jsonb(p)||jsonb_build_object('material_name',m.name,'supplier_name',s.name) order by p.created_at desc),'[]') from public.ls_purchases p join public.ls_materials m on m.id=p.material_id join public.ls_suppliers s on s.id=p.supplier_id),
+ 'purchases',(select coalesce(jsonb_agg(to_jsonb(p)||jsonb_build_object('material_name',m.name,'supplier_name',sp.name) order by p.created_at desc),'[]') from public.ls_purchases p join public.ls_materials m on m.id=p.material_id join public.ls_suppliers sp on sp.id=p.supplier_id),
  'privacy',(select coalesce(jsonb_agg(to_jsonb(r)||jsonb_build_object('customer_name',c.full_name) order by r.created_at desc),'[]') from public.ls_privacy_requests r join public.ls_customers c on c.id=r.customer_id));end if;
  perform ls_private.lock_studio();
  case p_action
@@ -81,7 +81,7 @@ begin
   perform ls_private.require_feature('commercial');
   select * into plan from public.ls_plans where id=(x->>'plan_id')::uuid;
   if not found then raise exception 'Contrato não localizado';end if;
-  return jsonb_build_object('title',plan.title,'terms',plan.terms,'customer_id',plan.customer_id,'package_discount',plan.package_discount,'lines',(select jsonb_agg(jsonb_build_object('serviceId',l.service_id,'quantity',l.quantity,'catalogUnit',s.price_cents,'unit',least(l.agreed_unit,s.price_cents))) from public.ls_plan_lines l join public.ls_services s on s.id=l.service_id where l.plan_id=plan.id and s.active));
+  return jsonb_build_object('title',plan.title,'terms',plan.terms,'customer_id',plan.customer_id,'package_discount',plan.package_discount,'lines',(select jsonb_agg(jsonb_build_object('serviceId',ln.service_id,'quantity',ln.quantity,'catalogUnit',sv.price_cents,'unit',least(ln.agreed_unit,sv.price_cents))) from public.ls_plan_lines ln join public.ls_services sv on sv.id=ln.service_id where ln.plan_id=plan.id and sv.active));
  when 'supplier' then
   perform ls_private.require_feature('stock');
   insert into public.ls_suppliers(name,contact,note) values(trim(x->>'name'),coalesce(x->>'contact',''),coalesce(x->>'note','')) returning id into v_id;
