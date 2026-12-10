@@ -1,0 +1,41 @@
+name: Verify official Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  published-readonly:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify exact served files
+        run: |
+          set -eu
+          BASE=https://vyzo-studio.github.io/luence_space/
+          for n in $(seq 1 36); do
+            if curl -fsSL --max-time 15 "${BASE}?rev=${GITHUB_SHA}" -o /tmp/luence-index && cmp -s /tmp/luence-index index.html; then break; fi
+            sleep 10
+          done
+          cmp /tmp/luence-index index.html
+          for path in index.html admin3.html membership.html src/public.mjs src/admin.mjs src/theme.css src/public-catalog.mjs src/config.mjs; do
+            curl -fsSL --max-time 20 "${BASE}${path}?rev=${GITHUB_SHA}" -o /tmp/luence-served
+            cmp /tmp/luence-served "$path"
+            sha256sum "$path"
+          done
+          echo "VERIFIED_PUBLISHED_SHA=${GITHUB_SHA}"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright==1.56.0
+      - run: python -m playwright install --with-deps chromium webkit
+      - run: python tests/public-release.py
+        env:
+          LUENCE_TEST_URL: https://vyzo-studio.github.io/luence_space/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: official-pages-screenshots
+          path: test-results/

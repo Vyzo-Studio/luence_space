@@ -10,7 +10,7 @@ do $$begin
  if jsonb_array_length(public.ls_catalog())<>4 then raise exception 'Catalog mismatch';end if;
  if has_table_privilege(current_user,'public.ls_customers','select') then raise exception 'Anon direct data access';end if;
  if has_function_privilege(current_user,'public.ls_admin_read(text)','execute') then raise exception 'Anon admin access';end if;
- if jsonb_array_length(public.ls_slots('molde-f1',current_date+1))<>0 then raise exception 'Unsafe default';end if;
+ if jsonb_array_length(public.ls_slots('molde-f1',(now() at time zone 'America/Sao_Paulo')::date+1))<>0 then raise exception 'Unsafe default';end if;
 end$$;
 reset role;
 -- Synthetic QA only, never apply these dates/durations to production.
@@ -36,7 +36,7 @@ set local role authenticated;
 do $$declare c uuid;p uuid;r jsonb; begin
  if not (public.ls_admin_access()->>'allowed')::boolean then raise exception 'Admin denied';end if;
  c:=(public.ls_admin_read('clientes')->'customers'->0->>'id')::uuid;
- r:=public.ls_admin_action('create_plan',jsonb_build_object('customer_id',c,'title','QA 260','terms','QA','valid_until',current_date+30,'request_id','20000000-0000-4000-8000-000000000001','package_discount',1000,'expected_total',26000,'lines',jsonb_build_array(jsonb_build_object('serviceId','alongamento','quantity',2,'catalogUnit',8500,'unit',7000),jsonb_build_object('serviceId','banho-de-gel','quantity',2,'catalogUnit',7500,'unit',6500))));
+ r:=public.ls_admin_action('create_plan',jsonb_build_object('customer_id',c,'title','QA 260','terms','QA','valid_until',(now() at time zone 'America/Sao_Paulo')::date+30,'request_id','20000000-0000-4000-8000-000000000001','package_discount',1000,'expected_total',26000,'lines',jsonb_build_array(jsonb_build_object('serviceId','alongamento','quantity',2,'catalogUnit',8500,'unit',7000),jsonb_build_object('serviceId','banho-de-gel','quantity',2,'catalogUnit',7500,'unit',6500))));
  p:=(r->>'id')::uuid;
  perform public.ls_admin_action('plan_receipt',jsonb_build_object('plan_id',p,'amount_cents',10000,'method','pix','request_id','20000000-0000-4000-8000-000000000002'));
  begin perform public.ls_admin_action('issue_code',jsonb_build_object('plan_id',p));raise exception 'Premature issue allowed';exception when raise_exception then if sqlerrm='Premature issue allowed' then raise;end if;end;
@@ -50,7 +50,7 @@ reset role;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true);
 select set_config('request.jwt.claims','{"aal":"aal1"}',true);
 set local role authenticated;
-do $$declare r jsonb;b uuid;line_id uuid;dd date:=current_date+1;begin
+do $$declare r jsonb;b uuid;line_id uuid;dd date:=(now() at time zone 'America/Sao_Paulo')::date+1;begin
  r:=public.ls_account();
  if jsonb_array_length(r->'plans')<>1 then raise exception 'Expected owned plan';end if;
  perform public.ls_account_action('claim',jsonb_build_object('code',current_setting('qa.code')));
