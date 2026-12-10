@@ -14,7 +14,8 @@ with sync_playwright() as p:
   expect(page.locator(".service-card")).to_have_count(4)
   expect(page.locator(".hero-main")).to_be_visible()
   expect(page.locator(".hero-detail")).to_be_visible()
-  assert page.locator(".brand-logo").first.evaluate("(e)=>e.complete && e.naturalWidth>0")
+  page.locator(".brand-logo:visible").first.evaluate("(e)=>e.decode()")
+  assert page.locator(".brand-logo:visible").first.evaluate("(e)=>e.complete && e.naturalWidth>0")
   page.locator(".hero-main").evaluate("(e)=>e.decode()")
   page.locator(".hero-detail").evaluate("(e)=>e.decode()")
   for width in [320,360,390,414,430,768,1024,1440,1920]:
@@ -29,6 +30,13 @@ with sync_playwright() as p:
     fn=f"{name}-{width}-{mode}"
     page.screenshot(path=str(OUT/(fn+".jpg")),full_page=True,type="jpeg",quality=75)
     print("QA_IMAGE "+fn+" "+base64.b64encode(page.screenshot(type="jpeg",quality=40)).decode(),flush=True)
+  canvas=page.locator(".silk-canvas")
+  if canvas.get_attribute("data-webgl")=="active":
+   assert int(canvas.get_attribute("data-vertices"))>1000
+   f=int(canvas.get_attribute("data-frame"));rot=canvas.get_attribute("data-rotation");page.wait_for_timeout(1600)
+   assert int(canvas.get_attribute("data-frame"))>f and canvas.get_attribute("data-rotation")!=rot
+   print("REAL WEBGL SILK PASS "+name,flush=True)
+  else: print("WEBGL UNAVAILABLE: SVG fallback only "+name,flush=True)
   before=page.locator(".silk").evaluate("(e)=>getComputedStyle(e).transform");page.wait_for_timeout(1600)
   after=page.locator(".silk").evaluate("(e)=>getComputedStyle(e).transform");assert before!=after
   page.emulate_media(reduced_motion="reduce");assert page.locator(".silk").evaluate("(e)=>getComputedStyle(e).animationName")=="none"
@@ -43,6 +51,13 @@ with sync_playwright() as p:
   page.reload();expect(page.locator("[data-favorite]").first).to_have_attribute("aria-pressed","true")
   page.get_by_role("button",name="Explorar formas em 3D").click();expect(page.locator("#style-form")).to_be_visible()
   page.locator("[name=shape]").select_option("quadrada");page.locator("[name=finish]").select_option("brilho")
+  viewer=page.locator("#shape-canvas")
+  if viewer.get_attribute("data-webgl")=="active":
+   expect(viewer).to_have_attribute("data-shape","quadrada");expect(viewer).to_have_attribute("data-finish","brilho")
+   rot=viewer.get_attribute("data-rotation");page.get_by_role("button",name="Girar à direita").click();assert viewer.get_attribute("data-rotation")!=rot
+   print("REAL WEBGL NAIL PASS "+name,flush=True)
+  else:expect(page.locator(".shape-fallback")).to_be_visible()
+  page.screenshot(path=str(OUT/(name+"-atelier.jpg")),type="jpeg",quality=80,full_page=True)
   page.get_by_role("button",name="Usar como referência").click();expect(page.get_by_text("Preferências: quadrada · brilho")).to_be_visible()
   page.goto(URL+"#agendar");expect(page.get_by_text("A agenda online ainda não está disponível.",exact=False)).to_be_visible()
   page.goto(URL+"#conta");expect(page.get_by_role("heading",name="Conta Luence")).to_be_visible();assert page.locator("input[type=password]").count()==0

@@ -45,7 +45,9 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install playwright==1.56.0
-      - run: python -m playwright install --with-deps chromium webkit
+      - run: |
+          sudo apt-get update
+          python -m playwright install --with-deps chromium webkit
       - run: |
           mkdir -p /tmp/luence-qa-www
           ln -s "$PWD" /tmp/luence-qa-www/luence_space
@@ -58,3 +60,12 @@ jobs:
         with:
           name: browser-ui-evidence
           path: test-results/
+
+  hosted-catalog:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tests/hosted-readonly.mjs

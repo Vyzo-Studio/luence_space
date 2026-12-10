@@ -17,3 +17,14 @@ const canonical=rows=>rows.map(r=>[r.id,r.name,r.price_cents]).sort((a,b)=>a[0].
 assert.deepEqual(canonical(await current.json()),canonical(publicCatalog));
 assert.equal(config.publicApiReady,true,'Hosted catalog is available but frontend data release has not been activated');
 console.log('HOSTED AUTHORITATIVE CATALOG PASS');
+
+const settings=await auth.json();console.log('HOSTED SAFE AUTH SETTINGS '+JSON.stringify({email:settings.external?.email,disable_signup:settings.disable_signup,mailer_autoconfirm:settings.mailer_autoconfirm,totp:settings.mfa?.totp}));
+const content=await fetch(config.url+'/rest/v1/rpc/ls_content',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:'{}'});
+assert.equal(content.status,200,'Hosted lookbook unavailable');
+const published=(await content.json()).portfolio;assert.equal(published.length,8);
+assert.equal(new Set(published.map(x=>x.id)).size,8);
+for(const p of published){const image=await fetch(p.image_url);assert.equal(image.status,200,'Published asset unavailable: '+p.id);assert.ok((image.headers.get('content-type')||'').startsWith('image/'))}
+console.log('HOSTED LOOKBOOK PASS 8/8');
+const missing=await fetch(config.url+'/functions/v1/luence-media?asset=00000000-0000-4000-8000-000000000000',{headers});
+assert.equal(missing.status,404,'Media endpoint not correctly rejecting an unknown asset');
+console.log('HOSTED MEDIA ENDPOINT PASS');

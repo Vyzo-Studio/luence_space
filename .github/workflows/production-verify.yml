@@ -36,7 +36,9 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install playwright==1.56.0
-      - run: python -m playwright install --with-deps chromium webkit
+      - run: |
+          sudo apt-get update
+          python -m playwright install --with-deps chromium webkit
       - run: python tests/public-release.py
         env:
           LUENCE_TEST_URL: https://vyzo-studio.github.io/luence_space/
