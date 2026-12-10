@@ -75,7 +75,13 @@ factor=auth("factors",dict(factor_type="totp",friendly_name="QA TOTP"),tadmin)
 challenge=auth("factors/"+factor["id"]+"/challenge",{},tadmin)
 mfa=auth("factors/"+factor["id"]+"/verify",dict(challenge_id=challenge["id"],code=totp(factor["totp"]["secret"])),tadmin)
 tadmin=mfa["access_token"]
+# AAL2 is not sufficient until the server release flags authorize the feature.
+assert not rpc("ls_admin_access",token=tadmin)["allowed"]
+rpc("ls_admin_read",dict(p_section="clientes"),tadmin,False)
+rpc("ls_account",token=ta,ok=False)
+sql("update public.ls_release_flags set account_enabled=true,admin_enabled=true,booking_enabled=true,commercial_enabled=true,media_enabled=true,stock_enabled=true where id")
 assert rpc("ls_admin_access",token=tadmin)["allowed"]
+print("PASS SERVER RELEASE GATES: default deny, explicit isolated fixture activation",flush=True)
 print("PASS REAL AUTH: signup, received numeric email, wrong/reused OTP, password policy, MFA",flush=True)
 today=datetime.datetime.now(ZoneInfo("America/Sao_Paulo")).date()
 day=(today+datetime.timedelta(days=1)).isoformat()

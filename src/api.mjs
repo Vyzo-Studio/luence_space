@@ -51,3 +51,6 @@ export async function uploadMedia(kind,meta,original,image,thumb){
  if(!r.ok)throw new ApiError('O servidor não confirmou o envio.',r.status);return r.json();
 }
 export async function privateMedia(id){const t=await token();if(!t||!configured)throw new ApiError('Sessão necessária.');const r=await fetch(config.url+'/functions/v1/luence-media?asset='+encodeURIComponent(id),{headers:{apikey:config.publishableKey,Authorization:'Bearer '+t}});if(!r.ok)throw new ApiError('Imagem indisponível.');return r.blob()}
+
+export async function mfaEnroll(){const t=await token();if(!t)throw new ApiError('Sessão necessária.');return request('/auth/v1/factors',{method:'POST',token:t,body:{factor_type:'totp',friendly_name:'Luence Space'},write:true})}
+export async function mfaRemoveUnverified(id){const t=await token();if(!t)throw new ApiError('Sessão necessária.');return request('/auth/v1/factors/'+encodeURIComponent(id),{method:'DELETE',token:t,write:true})}

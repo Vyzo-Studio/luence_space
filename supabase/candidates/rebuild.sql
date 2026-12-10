@@ -21,6 +21,14 @@ create table public.ls_schedule (
  check(start_time<end_time)
 );
 insert into public.ls_schedule(id) values(true);
+-- Release flags are DBA-controlled and default to denial. No public/admin RPC can enable them.
+create table public.ls_release_flags (
+ id boolean primary key default true check(id), account_enabled boolean not null default false,
+ admin_enabled boolean not null default false, booking_enabled boolean not null default false,
+ commercial_enabled boolean not null default false, media_enabled boolean not null default false,
+ stock_enabled boolean not null default false
+);
+insert into public.ls_release_flags(id) values(true);
 create table public.ls_customers (
  id uuid primary key default gen_random_uuid(), user_id uuid unique references auth.users(id) on delete set null,
  full_name text not null check(char_length(full_name) between 3 and 160),
@@ -152,6 +160,15 @@ end$$;
 
 -- All mutable operations serialize over the studio's single resource. Private helpers are never exposed.
 create function ls_private.lock_studio() returns void language sql set search_path='' as $$select pg_catalog.pg_advisory_xact_lock(648023114032::bigint)$$;
+create function ls_private.require_feature(p_feature text) returns void language plpgsql stable set search_path='' as $$
+declare enabled boolean;
+begin
+ select case p_feature when 'account' then account_enabled when 'admin' then admin_enabled
+ when 'booking' then booking_enabled when 'commercial' then commercial_enabled
+ when 'media' then media_enabled when 'stock' then stock_enabled else false end into enabled
+ from public.ls_release_flags where id;
+ if not coalesce(enabled,false) then raise exception 'Operation is not released' using errcode='42501';end if;
+end$$;
 create function ls_private.local_day() returns date language sql stable set search_path='' as $$select (now() at time zone 'America/Sao_Paulo')::date$$;
 create function ls_private.is_admin() returns boolean language sql stable security definer set search_path='' as $$
  select auth.uid() is not null and (auth.jwt()->>'aal')='aal2' and exists(select 1 from public.luence_admin_users where user_id=auth.uid())
@@ -162,6 +179,7 @@ $$;
 create function ls_private.customer() returns uuid language plpgsql security definer set search_path='' as $$
 declare c uuid; n text; p text;
 begin
+ perform ls_private.require_feature('account');
  if auth.uid() is null or not exists(select 1 from auth.users where id=auth.uid() and email_confirmed_at is not null) then raise exception 'Verified account required' using errcode='42501'; end if;
  select id into c from public.ls_customers where user_id=auth.uid();
  if c is not null then return c; end if;
@@ -181,7 +199,7 @@ begin
  insert into public.ls_credit_events(line_id,booking_id,kind) select plan_line_id,id,'release' from expired where plan_line_id is not null;
 end$$;
 create function ls_private.available(p_service text,p_day date,p_exclude uuid default null) returns table(start_time time) language sql stable set search_path='' as $$
- with cfg as(select * from public.ls_schedule where id and release_ready and anchor is not null and step is not null and horizon is not null and hold is not null),
+ with cfg as(select * from public.ls_schedule where id and release_ready and (select booking_enabled from public.ls_release_flags where id) and anchor is not null and step is not null and horizon is not null and hold is not null),
  svc as(select * from public.ls_services where id=p_service and active and duration_minutes is not null),
  candidates as(select (p_day+time '00:00'+make_interval(mins=>m))::time t,(p_day+time '00:00'+make_interval(mins=>m+s.duration_minutes))::time e,m,s.duration_minutes from cfg c cross join svc s cross join lateral generate_series(0,1439,c.step) m
  where p_day between ls_private.local_day() and ls_private.local_day()+c.horizon and m+s.duration_minutes<1440),
@@ -205,6 +223,7 @@ begin
   raise exception 'Request conflict';
  end if;
  select * into cfg from public.ls_schedule where id;
+ perform ls_private.require_feature('booking');
  if not cfg.release_ready then raise exception 'Schedule not enabled';end if;
  if p_customer is null and not p_admin and not cfg.guest_enabled then raise exception 'Sign in required' using errcode='42501';end if;
  select * into s from public.ls_services where id=p->>'service_id' and active and duration_minutes is not null;
@@ -232,7 +251,7 @@ create function public.ls_slots(p_service text,p_day date) returns jsonb languag
  select coalesce(jsonb_agg(jsonb_build_object('start_time',to_char(a.start_time,'HH24:MI')) order by a.start_time),'[]'::jsonb) from ls_private.available(p_service,p_day) a
 $$;
 create function public.ls_admin_access() returns jsonb language sql stable security definer set search_path='' as $$
- select jsonb_build_object('allowed',coalesce(ls_private.is_admin(),false),'mfa_required',auth.uid() is not null and exists(select 1 from public.luence_admin_users where user_id=auth.uid()) and coalesce(auth.jwt()->>'aal','')<>'aal2')
+ select jsonb_build_object('allowed',coalesce(ls_private.is_admin(),false) and coalesce((select admin_enabled from public.ls_release_flags where id),false),'mfa_required',auth.uid() is not null and exists(select 1 from public.luence_admin_users where user_id=auth.uid()) and coalesce(auth.jwt()->>'aal','')<>'aal2')
 $$;
 create function public.ls_book(p_payload jsonb) returns jsonb language plpgsql security definer set search_path='' as $$
 declare c uuid;begin
@@ -257,6 +276,7 @@ begin
  select * into b from public.ls_bookings where id=(p_payload->>'id')::uuid and customer_id=c for update;
  if not found then raise exception 'Hold unavailable';end if;
  if b.status='pending' then return jsonb_build_object('id',b.id,'status',b.status);end if;
+ perform ls_private.require_feature('booking');
  if b.status<>'held' or b.expires_at<=now() or not exists(select 1 from public.ls_schedule where id and release_ready) then raise exception 'Hold expired or unavailable';end if;
  if not exists(select 1 from public.ls_services where id=b.service_id and active and duration_minutes=b.duration_minutes and price_cents=b.price_cents) then raise exception 'Service changed; select another slot';end if;
  if nullif(p_payload->>'look_id','') is not null and not exists(select 1 from public.ls_portfolio where id=(p_payload->>'look_id')::uuid and status='published') then raise exception 'Look unavailable';end if;
@@ -290,6 +310,9 @@ create function public.ls_account_action(p_action text,p_payload jsonb) returns 
 declare c uuid;b public.ls_bookings%rowtype;p public.ls_plans%rowtype;code public.ls_codes%rowtype;d date;t time;pid uuid;
 begin
  c:=ls_private.customer();perform ls_private.lock_studio();perform ls_private.expire_holds();
+ if p_action in('claim') then perform ls_private.require_feature('commercial');end if;
+ if p_action in('reschedule','waitlist') then perform ls_private.require_feature('booking');end if;
+ if p_action='favorite' then perform ls_private.require_feature('media');end if;
  if p_action='profile' then update public.ls_customers set full_name=p_payload->>'full_name',phone=p_payload->>'phone' where id=c;
  elsif p_action='claim' then
   select * into code from public.ls_codes where digest=extensions.digest(p_payload->>'code','sha256') and used_at is null and revoked_at is null for update;
@@ -326,7 +349,7 @@ end$$;
 
 create function public.ls_admin_read(p_section text) returns jsonb language plpgsql security definer set search_path='' as $$
 declare d date:=ls_private.local_day();begin
- perform ls_private.require_admin();
+ perform ls_private.require_admin();perform ls_private.require_feature('admin');
  case p_section
  when 'hoje' then return jsonb_build_object('today_count',(select count(*) from public.ls_bookings where day=d and status in('pending','confirmed','completed')),'pending_count',(select count(*) from public.ls_bookings where status='pending'),'customer_count',(select count(*) from public.ls_customers),'received_today',(select coalesce(sum(amount_cents),0) from public.ls_receipts where (created_at at time zone 'America/Sao_Paulo')::date=d),'active_plans',(select count(*) from public.ls_plans p where claimed and not refunded and valid_until>=d and ls_private.plan_received(p.id)=agreed_cents),'low_stock',(select count(*) from public.ls_materials where quantity<minimum),'bookings',(select coalesce(jsonb_agg(to_jsonb(b) order by day,start_time),'[]') from (select * from public.ls_bookings where day>=d and status in('pending','confirmed') order by day,start_time limit 20)b));
  when 'agenda' then return jsonb_build_object('bookings',(select coalesce(jsonb_agg(to_jsonb(b) order by day,start_time),'[]') from public.ls_bookings b),'exceptions',(select coalesce(jsonb_agg(to_jsonb(e) order by day),'[]') from public.ls_exceptions e),'waitlist',(select coalesce(jsonb_agg(to_jsonb(w)||jsonb_build_object('customer_name',c.full_name,'phone',c.phone,'service_name',s.name) order by w.first_day),'[]') from public.ls_waitlist w join public.ls_customers c on c.id=w.customer_id join public.ls_services s on s.id=w.service_id where w.status='open'));
@@ -343,7 +366,12 @@ end$$;
 create function public.ls_admin_action(p_action text,p_payload jsonb) returns jsonb language plpgsql security definer set search_path='' as $$
 declare x jsonb:=p_payload; v_id uuid; rid uuid; c uuid; b public.ls_bookings%rowtype; p public.ls_plans%rowtype; s public.ls_services%rowtype; line jsonb; q integer; u integer; cat bigint:=0; sub bigint:=0; disc bigint; agreed bigint; amount bigint; already bigint; cash public.ls_cash%rowtype; code text; d date; t time; e time; kind text; expected bigint;
 begin
- perform ls_private.require_admin();perform ls_private.lock_studio();perform ls_private.expire_holds();
+ perform ls_private.require_admin();perform ls_private.require_feature('admin');
+ if p_action in('manual_booking','booking_status','exception','remove_exception','schedule','duration','close_waitlist') then perform ls_private.require_feature('booking');end if;
+ if p_action in('create_plan','plan_receipt','booking_receipt','refund_plan','issue_code','cash_open','cash_close','expense') then perform ls_private.require_feature('commercial');end if;
+ if p_action in('content','portfolio_draft','portfolio_edit','portfolio_publish','portfolio_archive','portfolio_restore') then perform ls_private.require_feature('media');end if;
+ if p_action in('material','stock_adjust') then perform ls_private.require_feature('stock');end if;
+ perform ls_private.lock_studio();perform ls_private.expire_holds();
  case p_action
  when 'customer' then
  insert into public.ls_customers(full_name,phone,preferences) values(x->>'full_name',x->>'phone',coalesce(x->>'preferences','')) returning id into v_id;

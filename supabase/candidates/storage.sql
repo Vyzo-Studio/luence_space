@@ -16,7 +16,7 @@ begin
  if (auth.jwt()->>'role') is distinct from 'service_role' then raise exception 'Service only' using errcode='42501';end if;
  if not exists(select 1 from auth.users where id=p_actor and email_confirmed_at is not null) then raise exception 'Verified user required';end if;
  if p_meta->>'consent' is distinct from 'true' then raise exception 'Explicit consent required';end if;
- perform ls_private.lock_studio();
+ perform ls_private.require_feature('media');perform ls_private.lock_studio();
  if p_kind='portfolio' and not exists(select 1 from public.luence_admin_users where user_id=p_actor) then raise exception 'Admin required' using errcode='42501';end if;
  insert into public.ls_media(id,owner_user_id,kind,original_path,image_path,thumb_path,original_mime,original_size,consent_at)
  values(p_id,p_actor,p_kind,p_id::text||'/original.'||case when p_original_mime='image/png' then 'png' else 'jpg' end,p_id::text||'/image.jpg',p_id::text||'/thumb.jpg',p_original_mime,p_original_size,now());
