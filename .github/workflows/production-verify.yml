@@ -8,28 +8,29 @@ permissions:
 jobs:
   published-readonly:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - name: Verify exact served files
         run: |
           set -eu
           BASE=https://vyzo-studio.github.io/luence_space/
+          paths='index.html admin3.html membership.html src/public.mjs src/admin.mjs src/api.mjs src/ui.mjs src/media.mjs src/theme-init.js src/theme.css src/domain/rules.mjs src/public-catalog.mjs src/config.mjs'
+          matched=false
           for n in $(seq 1 36); do
-            if curl -fsSL --max-time 15 "${BASE}?rev=${GITHUB_SHA}" -o /tmp/luence-index && cmp -s /tmp/luence-index index.html; then break; fi
+            matched=true
+            if ! curl -fsSL --max-time 15 "${BASE}?rev=${GITHUB_SHA}" -o /tmp/luence-index || ! cmp -s /tmp/luence-index index.html; then matched=false; fi
+            for path in $paths; do
+              if ! curl -fsSL --max-time 15 "${BASE}${path}?rev=${GITHUB_SHA}" -o /tmp/luence-served || ! cmp -s /tmp/luence-served "$path"; then
+                echo "Awaiting exact revision for $path"; matched=false; break
+              fi
+            done
+            if [ "$matched" = true ]; then break; fi
             sleep 10
           done
-          cmp /tmp/luence-index index.html
-          for path in index.html admin3.html membership.html src/public.mjs src/admin.mjs src/theme.css src/public-catalog.mjs src/config.mjs; do
-            curl -fsSL --max-time 20 "${BASE}${path}?rev=${GITHUB_SHA}" -o /tmp/luence-served
-            cmp /tmp/luence-served "$path"
-            sha256sum "$path"
-          done
+          test "$matched" = true
+          sha256sum $paths
           echo "VERIFIED_PUBLISHED_SHA=${GITHUB_SHA}"
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - run: node tests/hosted-readonly.mjs
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -43,3 +44,12 @@ jobs:
         with:
           name: official-pages-screenshots
           path: test-results/
+  hosted-backend-readonly:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tests/hosted-readonly.mjs
