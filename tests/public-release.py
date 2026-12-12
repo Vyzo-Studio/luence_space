@@ -17,8 +17,11 @@ with sync_playwright() as p:
   assert "Nail Atelier" not in page.title() and "Nail atelier" not in page.locator("body").inner_text()
   expect(page.locator(".hero-main")).to_be_visible()
   expect(page.locator(".hero-detail")).to_be_visible()
-  page.locator(".brand-logo:visible").first.evaluate("(e)=>e.decode()")
-  assert page.locator(".brand-logo:visible").first.evaluate("(e)=>e.complete && e.naturalWidth>0")
+  # Original image is unusable; verify the actual temporary text identity instead.
+  expect(page.locator("header .site-brand")).to_be_visible()
+  expect(page.locator("header .brand-word")).to_have_text("LUENCE SPACENail Designer")
+  assert page.locator("header .site-brand img").count()==0
+  assert page.evaluate("async()=>{const i=new Image();i.src=document.querySelector('link[rel=icon]').href;await i.decode();return i.naturalWidth>0}")
   page.locator(".hero-main").evaluate("(e)=>e.decode()")
   page.locator(".hero-detail").evaluate("(e)=>e.decode()")
   for width in [320,360,390,414,430,768,1024,1440,1920]:
@@ -33,6 +36,40 @@ with sync_playwright() as p:
     fn=f"{name}-{width}-{mode}"
     page.screenshot(path=str(OUT/(fn+".jpg")),full_page=True,type="jpeg",quality=75)
     print("QA_IMAGE "+fn+" "+base64.b64encode(page.screenshot(type="jpeg",quality=40)).decode(),flush=True)
+  # Scroll through the actual homepage, no profile route or modal.
+  for width in [320,390,768,1440,1920]:
+   page.set_viewport_size({"width":width,"height":844 if width<768 else 1000})
+   for mode in ["light","dark"]:
+    page.evaluate("(mode)=>{document.documentElement.dataset.theme=mode}",mode)
+    section=page.locator("#profissional")
+    expect(section).to_have_count(1)
+    expect(section.get_by_role("heading",name="Conheça a profissional",exact=True)).to_be_visible()
+    expect(section.get_by_role("heading",name="Larissa Luenda",exact=True)).to_be_visible()
+    expect(section.locator(".professional-role")).to_contain_text("Ceilândia, DF")
+    expect(section.locator(".professional-bio")).to_contain_text("À frente da Luence Space")
+    assert section.locator("img").count()==3
+    assert section.evaluate("(e)=>!!(document.querySelector('.lookbook-section').compareDocumentPosition(e)&4) && !!(e.compareDocumentPosition(document.querySelector('.process'))&4)")
+    assert page.get_by_role("heading",name="Sobre a Luence",exact=True).count()==0
+    for im in section.locator("img").all():
+     assert im.evaluate("async e=>{await e.decode();return e.naturalWidth===720 && e.naturalHeight===1080}")
+    page.locator(".lookbook-section").scroll_into_view_if_needed()
+    section.scroll_into_view_if_needed()
+    expect(section).to_have_class(__import__("re").compile("revealed"))
+    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1"),(name,width,mode)
+    for el in [section,section.locator(".professional-gallery"),section.locator(".professional-copy")]:
+     box=el.bounding_box();assert box and box["width"]<=width+1,(name,width,box)
+    expect(section.get_by_role("link",name="Conheça os serviços")).to_have_attribute("href","#servicos")
+    expect(section.get_by_role("link",name="Agendar atendimento")).to_have_attribute("href","#agendar")
+    before=page.locator(".ambient-fold").evaluate("(e)=>getComputedStyle(e).transform")
+    page.wait_for_timeout(700)
+    assert before!=page.locator(".ambient-fold").evaluate("(e)=>getComputedStyle(e).transform")
+    if width in [390,1440]:
+     fn=f"{name}-professional-{width}-{mode}"
+     section.screenshot(path=str(OUT/(fn+".jpg")),type="jpeg",quality=87)
+     print("QA_IMAGE "+fn+" "+base64.b64encode(section.screenshot(type="jpeg",quality=48)).decode(),flush=True)
+    page.locator(".process").scroll_into_view_if_needed()
+  page.evaluate("window.scrollTo({top:0,behavior:'instant'})")
+  page.set_viewport_size({"width":1440,"height":1000})
   canvas=page.locator(".silk-canvas")
   if canvas.get_attribute("data-webgl")=="active":
    assert int(canvas.get_attribute("data-vertices"))>1000
@@ -77,7 +114,7 @@ with sync_playwright() as p:
   page.get_by_role("button",name="Usar como referência").click();expect(page.get_by_text("Preferências: quadrada · brilho")).to_be_visible()
   page.goto(URL+"#agendar");expect(page.get_by_text("A agenda online ainda não está disponível.",exact=False)).to_be_visible()
   page.goto(URL+"#conta");expect(page.get_by_role("heading",name="Acesse sua conta")).to_be_visible();assert page.locator("input[type=password]").count()==1;expect(page.get_by_text("Novos cadastros: validação de e-mail pendente.")).to_be_visible()
-  page.goto(URL+"admin3.html");expect(page.get_by_role("heading",name="Administração")).to_be_visible();assert page.locator("#admin-nav").is_hidden()
+  page.goto(URL+"admin3.html");expect(page.get_by_role("heading",name="Administração")).to_be_visible();assert page.locator("#admin-nav").is_hidden();expect(page.locator("header .site-brand")).to_be_visible()
   page.goto(URL+"membership.html");expect(page.get_by_role("heading",name="Acesse sua conta")).to_be_visible()
   assert not errors,errors
   browser.close();print("PUBLIC VISIBILITY / SAFETY PASS "+name,flush=True)
