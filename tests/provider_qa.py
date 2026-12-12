@@ -268,18 +268,18 @@ assert sorted(s["id"] for s in rpc("ls_catalog"))==["banho-de-gel","blindagem","
 assert not rpc("ls_operational_status")["booking_ready"]
 rpc("ls_book",dict(p_payload={}),ok=False)
 rpc("ls_intake",dict(p_action="read"),ok=False)
-assert not rpc("ls_intake",token=ta)["policy_ready"]
+assert not rpc("ls_intake",dict(p_action="read"),ta)["policy_ready"]
 rpc("ls_schedule_control",dict(p_ready=True),tadmin,False)
 rpc("ls_intake_admin",dict(p_action="configure",p_payload=dict(terms="Synthetic QA terms, not production legal text.",privacy_notice="Synthetic QA privacy, not production legal text.",legal_review=True)),tadmin)
 for tok,ans,last in [(ta,"no","A"),(tb,"yes","B")]:
-    policy=rpc("ls_intake",token=tok)
+    policy=rpc("ls_intake",dict(p_action="read"),tok)
     result=rpc("ls_intake",dict(p_action="save",p_payload=dict(version=policy["version"],first_name="QA",last_name=last,phone="+5561999990002",answer=ans,restrictions="Synthetic material",terms=True,privacy=True,risk=True,adult=True,health_consent=True)),tok)
     assert result["ready"]==(ans=="no")
 rpc("ls_intake_admin",dict(p_action="read"),ta,False)
 queue=rpc("ls_intake_admin",dict(p_action="read"),tadmin)["queue"]
 assert len(queue)==1 and queue[0]["answer"]=="yes"
 rpc("ls_intake_admin",dict(p_action="review",p_payload=dict(customer_id=queue[0]["customer_id"],reviewed=True)),tadmin)
-assert rpc("ls_intake",token=tb)["ready"]
+assert rpc("ls_intake",dict(p_action="read"),tb)["ready"]
 # Existing test schedule was confirmed in this isolated provider; the new migration preserves step/horizon/hold.
 rpc("ls_schedule_control",dict(p_ready=True),tadmin)
 assert rpc("ls_operational_status")["booking_ready"]
