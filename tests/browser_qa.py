@@ -1,5 +1,5 @@
 """Browser UI checks; all transport replies synthetic. No production requests or writes."""
-import base64, json, os, pathlib, subprocess, time
+import base64, json, os, pathlib, subprocess, time, re
 from playwright.sync_api import sync_playwright, expect
 
 OUT=pathlib.Path("test-results")
@@ -13,7 +13,8 @@ SERVICES=[
 BOOKING=dict(id="qa-book",service_id="molde-f1",service_name="Molde F1",customer_name="Cliente QA",day="2099-01-01",start_time="08:00",status="confirmed",price_cents=8500)
 PROFILE=dict(full_name="Cliente QA",phone="+5561999990002")
 def install_fixture(page,role):
-    page.route("**/src/config.mjs",lambda r:r.fulfill(content_type="text/javascript",body='export const config=Object.freeze({url:"https://qa.supabase.co",publishableKey:"sb_publishable_SYNTHETIC_QA_ONLY",writesEnabled:true})'))
+    page.route("https://ftczbzgpezammxnjtyri.supabase.co/**",lambda r:r.abort())
+    page.route(re.compile(r"/src/config\.mjs(?:\?.*)?$"),lambda r:r.fulfill(content_type="text/javascript",body='export const config=Object.freeze({url:"https://qa.supabase.co",publishableKey:"sb_publishable_SYNTHETIC_QA_ONLY",writesEnabled:true})'))
     def serve(r):
         req=r.request; path=req.url.split("qa.supabase.co",1)[-1].split("?")[0]
         headers={"access-control-allow-origin":"*","access-control-allow-headers":"*","access-control-allow-methods":"GET,POST,PUT,OPTIONS"}
