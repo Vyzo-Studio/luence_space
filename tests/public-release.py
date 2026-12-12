@@ -94,10 +94,11 @@ with sync_playwright() as p:
    page.evaluate("(mode)=>{document.documentElement.dataset.theme=mode}",mode)
    for width in [390,1440]:
     page.set_viewport_size({"width":width,"height":844 if width==390 else 1000})
-    page.screenshot(path=str(OUT/(f"{name}-ambient-{width}-{mode}-0.jpg")),type="jpeg",quality=80)
+    frame0=page.screenshot(path=str(OUT/(f"{name}-ambient-{width}-{mode}-0.jpg")),type="jpeg",quality=80)
     before=page.locator(".ambient-fold").evaluate("(e)=>getComputedStyle(e).transform");page.wait_for_timeout(1300)
     assert before!=page.locator(".ambient-fold").evaluate("(e)=>getComputedStyle(e).transform")
-    page.screenshot(path=str(OUT/(f"{name}-ambient-{width}-{mode}-1.jpg")),type="jpeg",quality=80)
+    frame1=page.screenshot(path=str(OUT/(f"{name}-ambient-{width}-{mode}-1.jpg")),type="jpeg",quality=80)
+    assert frame0!=frame1, (name,width,mode,"identical motion captures")
   for img in page.locator(".look img").all():
    img.evaluate("(e)=>{e.loading=\"eager\";return e.decode()}")
    box=img.bounding_box();assert box and 140<=box["height"]<=320,box

@@ -1,4 +1,4 @@
-import {config} from './config.mjs';
+import {config} from './config.mjs?v=agenda-20261212';
 const KEY='luence.session.v1.'+config.url;let session=null,refreshing=null;
 try{session=JSON.parse(localStorage.getItem(KEY)||'null')}catch{}
 export class ApiError extends Error{constructor(message,status=0){super(message);this.status=status}}

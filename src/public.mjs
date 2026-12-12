@@ -1,9 +1,9 @@
 import * as api from './api.mjs?v=agenda-20261212';
 import {publicCatalog} from './public-catalog.mjs?v=agenda-20261212';
 import {initialLooks,localFavorites,toggleLocal,getBrief,saveBrief} from './looks.mjs';
-import {atelierMarkup,bindAtelier} from './atelier.mjs?v=profissional-20261212';
-import {mountSculpture,disposeSculpture} from './sculpture.mjs';
-import {sendImage,previewImage} from './media.mjs';
+import {atelierMarkup,bindAtelier} from './atelier.mjs?v=agenda-20261212';
+import {mountSculpture,disposeSculpture} from './sculpture.mjs?v=agenda-20261212';
+import {sendImage,previewImage} from './media.mjs?v=agenda-20261212';
 import {normalizeBrazilPhone,passwordChecks} from './domain/rules.mjs';
 import {$,esc,money,dayLabel,today,theme,notice,bindForm,field,formStatus,button,heading,empty,setNav,safePhoto,calendar,showRecords,route,enhanceNav,statusText} from './ui.mjs?v=agenda-20261212';
 let revealObserver;const root=$('#content');let generation=0,authMode='login',recoveryEmail='',recoveryVerified=false,bookingService='',bookingDate=today(),bookingTime='',bookingKey='',rescheduleId=null;
