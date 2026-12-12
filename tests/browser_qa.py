@@ -6,7 +6,6 @@ OUT=pathlib.Path("test-results")
 OUT.mkdir(exist_ok=True)
 URL="http://127.0.0.1:8000/luence_space/"
 SERVICES=[
- dict(id="alongamento",name="Alongamento",price_cents=8500,duration_minutes=60,description="Dados sintéticos de QA"),
  dict(id="molde-f1",name="Molde F1",price_cents=8500,duration_minutes=150,description="Dados sintéticos de QA"),
  dict(id="blindagem",name="Blindagem",price_cents=7500,duration_minutes=60,description="Dados sintéticos de QA"),
  dict(id="banho-de-gel",name="Banho de gel",price_cents=7500,duration_minutes=60,description="Dados sintéticos de QA")
@@ -108,7 +107,7 @@ def run(browser_type,name):
         expect(page.locator("main h1")).to_be_visible()
         check_overflow(page,f"{name} account {route}")
     page.goto(URL+"#agendar")
-    expect(page.locator("#booking-service option")).to_have_count(5)
+    expect(page.locator("#booking-service option")).to_have_count(4)
     page.locator("#booking-service").select_option("molde-f1")
     expect(page.get_by_role("button",name="08:00",exact=True)).to_be_visible()
     page.get_by_role("button",name="08:00",exact=True).click()

@@ -70,3 +70,5 @@ export function summarizeCredits(quantity,events){
   }
   return {purchased:quantity,available,reserved,used,expired};
 }
+
+export function isMonthlyWorkingDay(date,effective='2026-12-01'){dayNumber(date);dayNumber(effective);if(date<effective)return false;const [y,m,d]=date.split('-').map(Number),[ey,em]=effective.split('-').map(Number);return d%2===((y-ey)*12+m-em)%2}

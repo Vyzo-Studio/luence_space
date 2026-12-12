@@ -1,19 +1,5 @@
 export const publicCatalog=Object.freeze([
   {
-    "id": "alongamento",
-    "name": "Alongamento",
-    "price_cents": 8500,
-    "duration_minutes": null,
-    "description": "Valor promocional. Cutilagem russa e esmaltação inclusas.",
-    "active": true,
-    "sort_order": 1,
-    "promotional": true,
-    "inclusions": [
-      "Esmaltação",
-      "Cutilagem russa"
-    ]
-  },
-  {
     "id": "molde-f1",
     "name": "Molde F1",
     "price_cents": 8500,

@@ -10,14 +10,16 @@ with sync_playwright() as p:
   errors=[];page.on("pageerror",lambda e:errors.append(str(e)))
   r=page.goto(URL,wait_until="domcontentloaded");assert r.status==200
   # Real entry URLs must invalidate the prior UI cache without clearing login/storage.
-  expect(page.locator('meta[name="luence-ui-revision"]')).to_have_attribute("content","profissional-20261212")
-  expect(page.locator('script[type="module"]')).to_have_attribute("src","./src/public.mjs?v=profissional-20261212")
-  expect(page.locator('link[rel="stylesheet"][href*="theme.css"]')).to_have_attribute("href","./src/theme.css?v=profissional-20261212")
+  expect(page.locator('meta[name="luence-ui-revision"]')).to_have_attribute("content","agenda-20261212")
+  expect(page.locator('script[type="module"]')).to_have_attribute("src","./src/public.mjs?v=agenda-20261212")
+  expect(page.locator('link[rel="stylesheet"][href*="theme.css"]')).to_have_attribute("href","./src/theme.css?v=agenda-20261212")
   expect(page.get_by_role("heading",name="Detalhes que fazem a diferença.")).to_be_visible()
-  for n in ["Alongamento","Molde F1","Blindagem","Banho de gel"]:expect(page.get_by_role("heading",name=n,exact=True)).to_be_visible()
-  expect(page.locator(".service-card")).to_have_count(4)
-  expect(page.locator(".service-card .promo-label")).to_have_count(4)
-  expect(page.locator(".service-card .included")).to_have_count(3)
+  for n in ["Molde F1","Blindagem","Banho de gel"]:expect(page.get_by_role("heading",name=n,exact=True)).to_be_visible()
+  expect(page.locator(".service-card")).to_have_count(3)
+  expect(page.locator(".service-card .promo-label")).to_have_count(3)
+  expect(page.locator(".service-card .included")).to_have_count(2)
+  assert page.get_by_role("heading",name="Alongamento",exact=True).count()==0
+  expect(page.get_by_text("Preciso criar uma conta para agendar um atendimento?",exact=True)).to_be_visible()
   assert "Nail Atelier" not in page.title() and "Nail atelier" not in page.locator("body").inner_text()
   expect(page.locator(".hero-main")).to_be_visible()
   expect(page.locator(".hero-detail")).to_be_visible()
@@ -33,6 +35,7 @@ with sync_playwright() as p:
    for mode in ["light","dark"]:
     page.evaluate("(mode)=>{localStorage.setItem('luence.theme',mode);document.documentElement.dataset.theme=mode}",mode)
     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1"),(name,width,mode)
+    if mode=="light":assert page.evaluate("getComputedStyle(document.body).backgroundColor")=="rgb(255, 255, 255)"
   for width in [390,1440]:
    page.set_viewport_size({"width":width,"height":844 if width==390 else 1000})
    for mode in ["light","dark"]:
@@ -117,7 +120,7 @@ with sync_playwright() as p:
   else:expect(page.locator(".shape-fallback")).to_be_visible()
   page.screenshot(path=str(OUT/(name+"-explore-formatos.jpg")),type="jpeg",quality=80,full_page=True)
   page.get_by_role("button",name="Usar como referência").click();expect(page.get_by_text("Preferências: quadrada · brilho")).to_be_visible()
-  page.goto(URL+"#agendar");expect(page.get_by_text("A agenda online ainda não está disponível.",exact=False)).to_be_visible()
+  page.goto(URL+"#agendar");expect(page.get_by_role("heading",name="Acesse sua conta")).to_be_visible();expect(page.get_by_text("Para agendar, é necessário ter uma conta",exact=False)).to_be_visible();assert page.locator("#booking").count()==0
   page.goto(URL+"#conta");expect(page.get_by_role("heading",name="Acesse sua conta")).to_be_visible();assert page.locator("input[type=password]").count()==1;expect(page.get_by_text("Novos cadastros: validação de e-mail pendente.")).to_be_visible()
   page.goto(URL+"admin3.html");expect(page.get_by_role("heading",name="Administração")).to_be_visible();assert page.locator("#admin-nav").is_hidden();expect(page.locator("header .site-brand")).to_be_visible()
   page.goto(URL+"membership.html");expect(page.get_by_role("heading",name="Acesse sua conta")).to_be_visible()
