@@ -1,5 +1,5 @@
 
-import {uploadMedia,privateMedia} from './api.mjs';
+import {uploadMedia,privateMedia} from './api.mjs?v=agenda-20261212';
 export async function prepareImage(file){
  if(!(file instanceof File)||!['image/jpeg','image/png'].includes(file.type)||file.size>12*1024*1024)throw new Error('Use uma imagem JPEG ou PNG de até 12 MB.');
  const head=new Uint8Array(await file.slice(0,8).arrayBuffer());const png=[137,80,78,71,13,10,26,10].every((b,i)=>head[i]===b),jpg=head[0]===255&&head[1]===216;if(!png&&!jpg)throw new Error('Assinatura de arquivo inválida.');

@@ -75,3 +75,5 @@
 @media(prefers-reduced-motion:reduce){.public .ambient-fold{animation:none!important}}
 
 .legal-copy{white-space:pre-line;overflow-wrap:anywhere}#intake-form fieldset{border:1px solid var(--border);min-width:0;padding:12px}#intake-form legend{font-size:.88rem;font-weight:600}#intake-form .check{min-height:44px;align-items:center}#intake-form textarea{font-size:16px}
+
+.calendar .day[data-state=available]{border-color:var(--accent);font-weight:700}.calendar .day[data-state=closed],.calendar .day[data-state=past]{color:var(--muted);opacity:.6;background:var(--raised)}.calendar .day[data-state=full]{border-style:dashed;background:var(--raised)}.calendar .day[data-state=unavailable],.calendar .day[data-state=loading]{color:var(--muted)}.calendar .day[aria-pressed=true]{background:var(--accent);color:var(--on-accent);opacity:1}.calendar-legend{font-size:.72rem}.calendar .day{min-height:44px}

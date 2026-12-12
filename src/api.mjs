@@ -70,3 +70,5 @@ export async function publicBusiness(){return rpc('ls_public_business')}
 export async function intake(action='read',payload={}){return rpc('ls_intake',{p_action:action,p_payload:payload},action!=='read')}
 export async function intakeAdmin(action='read',payload={}){return rpc('ls_intake_admin',{p_action:action,p_payload:payload},action!=='read')}
 export async function bookingClients(){return rpc('ls_booking_clients')}
+
+export async function calendarMonth(service,month){return rpc('ls_calendar_month',{p_service:service,p_month:month})}

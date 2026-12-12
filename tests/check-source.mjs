@@ -5,7 +5,7 @@ const sourceFiles=readdirSync('src',{recursive:true}).filter(x=>/\.(mjs|js)$/.te
 for(const p of sourceFiles){execFileSync(process.execPath,['--check',p],{stdio:'inherit'});console.log('SYNTAX PASS '+p)}
 for(const [html,script] of [['index.html','src/public.mjs'],['admin3.html','src/admin.mjs']]){const s=readFileSync(html,'utf8');assert.ok(s.includes(script));assert.ok(existsSync(script));assert.match(s,/lang="pt-BR"/);assert.match(s,/name="viewport"/)}
 assert.match(readFileSync('membership.html','utf8'),/index\.html#conta/);
-const api=readFileSync('src/api.mjs','utf8'),sql=['rebuild.sql','operations.sql','monthly-retirement.sql','intake.sql'].map(p=>readFileSync('supabase/candidates/'+p,'utf8')).join('\n');
+const api=readFileSync('src/api.mjs','utf8'),sql=['rebuild.sql','operations.sql','monthly-retirement.sql','intake.sql','booking-refinement.sql'].map(p=>readFileSync('supabase/candidates/'+p,'utf8')).join('\n');
 for(const match of api.matchAll(/rpc\('(ls_[a-z_]+)'/g))assert.ok(sql.includes('function public.'+match[1]+'('),match[1]+' missing');
 const config=readFileSync('src/config.mjs','utf8');
 assert.match(config,/signupEnabled:false/);assert.match(config,/recoveryEnabled:false/);

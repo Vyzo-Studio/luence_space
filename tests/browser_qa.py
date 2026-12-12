@@ -38,6 +38,7 @@ def install_fixture(page,role):
         elif path.endswith("/ls_intake"):data=dict(policy_ready=True,ready=True)
         elif path.endswith("/ls_intake_admin"):data=dict(configured=False,queue=[])
         elif path.endswith("/ls_booking_clients"):data=[dict(id="qa-client",name="QA Cliente",legacy_lines=[])]
+        elif path.endswith("/ls_calendar_month"):data=[]
         elif path.endswith("/ls_catalog"):data=SERVICES
         elif path.endswith("/ls_content"):data=dict(about="Estúdio — conteúdo sintético de QA",portfolio=[])
         elif path.endswith("/ls_account"):data=dict(profile=PROFILE,bookings=[BOOKING],plans=[],receipts=[],favorites=[])
@@ -112,6 +113,7 @@ def run(browser_type,name):
     page.goto(URL+"#agendar")
     expect(page.locator("#booking-service option")).to_have_count(4)
     page.locator("#booking-service").select_option("molde-f1")
+    page.locator("#intake-reconfirmed").check()
     expect(page.get_by_role("button",name="08:00",exact=True)).to_be_visible()
     page.get_by_role("button",name="08:00",exact=True).click()
     expect(page.locator("#review")).to_contain_text("Molde F1")

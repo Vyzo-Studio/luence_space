@@ -259,3 +259,50 @@ assert rpc("ls_public_business")["controller"]=="QA Controller"
 assert rpc("ls_admin_setup",dict(p_payload=None),tadmin)["business"]["confirmed"] is True
 print("PASS REAL OPERATIONS: schedule control, supplier purchase idempotency, reports, template, confirmed business configuration and privacy isolation",flush=True)
 print("REAL LOCAL SUPABASE ACCEPTANCE SUBSET PASS",flush=True)
+
+# Apply the new policy only after exercising historical contracts with the original schema.
+for migration in ("monthly-retirement.sql","intake.sql","booking-refinement.sql"):
+    subprocess.run(["psql",DB,"-v","ON_ERROR_STOP=1","-q","-f","supabase/candidates/"+migration],check=True,stdout=subprocess.DEVNULL)
+time.sleep(3)
+assert sorted(s["id"] for s in rpc("ls_catalog"))==["banho-de-gel","blindagem","molde-f1"]
+assert not rpc("ls_operational_status")["booking_ready"]
+rpc("ls_book",dict(p_payload={}),ok=False)
+rpc("ls_intake",dict(p_action="read"),ok=False)
+assert not rpc("ls_intake",token=ta)["policy_ready"]
+rpc("ls_schedule_control",dict(p_ready=True),tadmin,False)
+rpc("ls_intake_admin",dict(p_action="configure",p_payload=dict(terms="Synthetic QA terms, not production legal text.",privacy_notice="Synthetic QA privacy, not production legal text.",legal_review=True)),tadmin)
+for tok,ans,last in [(ta,"no","A"),(tb,"yes","B")]:
+    policy=rpc("ls_intake",token=tok)
+    result=rpc("ls_intake",dict(p_action="save",p_payload=dict(version=policy["version"],first_name="QA",last_name=last,phone="+5561999990002",answer=ans,restrictions="Synthetic material",terms=True,privacy=True,risk=True,adult=True,health_consent=True)),tok)
+    assert result["ready"]==(ans=="no")
+rpc("ls_intake_admin",dict(p_action="read"),ta,False)
+queue=rpc("ls_intake_admin",dict(p_action="read"),tadmin)["queue"]
+assert len(queue)==1 and queue[0]["answer"]=="yes"
+rpc("ls_intake_admin",dict(p_action="review",p_payload=dict(customer_id=queue[0]["customer_id"],reviewed=True)),tadmin)
+assert rpc("ls_intake",token=tb)["ready"]
+# Existing test schedule was confirmed in this isolated provider; the new migration preserves step/horizon/hold.
+rpc("ls_schedule_control",dict(p_ready=True),tadmin)
+assert rpc("ls_operational_status")["booking_ready"]
+dd=today+datetime.timedelta(days=2)
+while dd.day%2 != ((dd.year-2026)*12+dd.month-12)%2:dd+=datetime.timedelta(days=1)
+# Fixture clock may precede the effective date on external runners; use a day within the configured horizon.
+assert dd>=datetime.date(2026,12,1)
+day2=dd.isoformat()
+slots=rpc("ls_slots",dict(p_service="molde-f1",p_day=day2),ta)
+assert any(x["start_time"]=="16:00" for x in slots)
+assert not any(x["start_time"]>="16:30" for x in slots)
+assert rpc("ls_slots",dict(p_service="alongamento",p_day=day2),ta)==[]
+month=rpc("ls_calendar_month",dict(p_service="molde-f1",p_month=day2[:7]+"-01"),ta)
+assert any(x["day"]==day2 and x["state"]=="available" for x in month)
+payload=dict(service_id="molde-f1",day=day2,start_time="16:00",request_id=rid())
+rpc("ls_hold",dict(p_payload=payload),ta,False)
+rpc("ls_hold",dict(p_payload=dict(payload,intake_reconfirmed=True)),ok=False)
+def try_new_hold(token):
+    try:return (token,rpc("ls_hold",dict(p_payload=dict(payload,request_id=rid(),intake_reconfirmed=True)),token))
+    except AssertionError:return (token,None)
+with concurrent.futures.ThreadPoolExecutor(max_workers=2) as ex:out=list(ex.map(try_new_hold,[ta,tb]))
+assert sum(h is not None for _,h in out)==1
+winner,hold=next((t,h) for t,h in out if h)
+rpc("ls_confirm_hold",dict(p_payload=dict(id=hold["id"],customer_name="QA Cliente",phone="+5561999990002")),winner)
+assert not any(x["start_time"]=="16:00" for x in rpc("ls_slots",dict(p_service="molde-f1",p_day=day2),winner))
+print("PASS NEW REAL PROVIDER: verified account, private intake review, monthly policy, duration boundary, retired sale and concurrent reservation",flush=True)
