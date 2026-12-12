@@ -50,10 +50,10 @@ with sync_playwright() as p:
     assert section.locator("img").count()==3
     assert section.evaluate("(e)=>!!(document.querySelector('.lookbook-section').compareDocumentPosition(e)&4) && !!(e.compareDocumentPosition(document.querySelector('.process'))&4)")
     assert page.get_by_role("heading",name="Sobre a Luence",exact=True).count()==0
-    for im in section.locator("img").all():
-     assert im.evaluate("async e=>{await e.decode();return e.naturalWidth===720 && e.naturalHeight===1080}")
     page.locator(".lookbook-section").scroll_into_view_if_needed()
     section.scroll_into_view_if_needed()
+    for im in section.locator("img").all():
+     assert im.evaluate("async e=>{e.loading='eager';await Promise.race([e.decode(),new Promise((_,reject)=>setTimeout(()=>reject(new Error('Portrait decode timeout')),10000))]);return e.naturalWidth===720 && e.naturalHeight===1080}")
     expect(section).to_have_class(__import__("re").compile("revealed"))
     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1"),(name,width,mode)
     for el in [section,section.locator(".professional-gallery"),section.locator(".professional-copy")]:
@@ -67,6 +67,7 @@ with sync_playwright() as p:
      fn=f"{name}-professional-{width}-{mode}"
      section.screenshot(path=str(OUT/(fn+".jpg")),type="jpeg",quality=87)
      print("QA_IMAGE "+fn+" "+base64.b64encode(section.screenshot(type="jpeg",quality=48)).decode(),flush=True)
+    print(f"PROFESSIONAL SCROLL PASS {name} {width} {mode}",flush=True)
     page.locator(".process").scroll_into_view_if_needed()
   page.evaluate("window.scrollTo({top:0,behavior:'instant'})")
   page.set_viewport_size({"width":1440,"height":1000})

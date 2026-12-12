@@ -41,6 +41,7 @@ jobs:
       - run: psql -v ON_ERROR_STOP=1 -f tests/sql/operations.sql
   browser-ui:
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
