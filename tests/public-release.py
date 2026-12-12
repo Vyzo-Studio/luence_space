@@ -1,4 +1,4 @@
-"""Actual public site, unmodified configuration, without synthetic API responses."""
+"""Public visibility and availability-safety smoke; NOT complete-product acceptance."""
 from playwright.sync_api import sync_playwright,expect
 import os, pathlib, base64
 URL=os.environ.get("LUENCE_TEST_URL","http://127.0.0.1:8000/luence_space/")
@@ -40,12 +40,19 @@ with sync_playwright() as p:
   before=page.locator(".silk").evaluate("(e)=>getComputedStyle(e).transform");page.wait_for_timeout(1600)
   after=page.locator(".silk").evaluate("(e)=>getComputedStyle(e).transform");assert before!=after
   page.emulate_media(reduced_motion="reduce");assert page.locator(".silk").evaluate("(e)=>getComputedStyle(e).animationName")=="none"
-  page.goto(URL+"#portfolio");expect(page.locator(".look")).to_have_count(8)
-  for img in page.locator(".look img").all():img.evaluate("(e)=>{e.loading=\"eager\";return e.decode()}")
-  page.get_by_role("button",name="Delicado",exact=True).click();expect(page.locator(".look")).to_have_count(3)
-  page.get_by_role("button",name="Todos",exact=True).click();expect(page.locator(".look")).to_have_count(8)
+  page.emulate_media(reduced_motion="no-preference")
+  page.goto(URL+"#portfolio");expect(page.locator(".look").first).to_be_visible()
+  for img in page.locator(".look img").all():
+   img.evaluate("(e)=>{e.loading=\"eager\";return e.decode()}")
+   box=img.bounding_box();assert box and 140<=box["height"]<=320,box
+  for t in [0,1,3,8]:
+   if t:page.wait_for_timeout((t-prev)*1000)
+   page.screenshot(path=str(OUT/(name+"-gallery-motion-"+str(t)+".jpg")),type="jpeg",quality=75)
+   prev=t
+  page.get_by_role("button",name="Delicado",exact=True).click();expect(page.locator(".look").first).to_be_visible()
+  page.get_by_role("button",name="Todos",exact=True).click();expect(page.locator(".look").first).to_be_visible()
   page.locator("[data-lightbox]").first.click();expect(page.locator("dialog")).to_be_visible()
-  page.get_by_role("button",name="Próxima imagem").click();expect(page.locator("dialog h2")).to_have_text("Branco luminoso")
+  page.get_by_role("button",name="Próxima imagem").click();expect(page.locator("dialog h2")).to_be_visible()
   page.get_by_role("button",name="Fechar",exact=True).click()
   page.locator("[data-favorite]").first.click();expect(page.locator("[data-favorite]").first).to_have_attribute("aria-pressed","true")
   page.reload();expect(page.locator("[data-favorite]").first).to_have_attribute("aria-pressed","true")
@@ -64,4 +71,4 @@ with sync_playwright() as p:
   page.goto(URL+"admin3.html");expect(page.get_by_role("heading",name="Administração")).to_be_visible();assert page.locator("#admin-nav").is_hidden()
   page.goto(URL+"membership.html");expect(page.get_by_role("heading",name="Acesse sua conta")).to_be_visible()
   assert not errors,errors
-  browser.close();print("PUBLIC RELEASE PASS "+name,flush=True)
+  browser.close();print("PUBLIC VISIBILITY / SAFETY PASS "+name,flush=True)

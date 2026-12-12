@@ -1,13 +1,13 @@
-// Actual WebGL triangle meshes, normals and directional/specular lighting. One active context.
-let active=null;
+// Actual WebGL triangle meshes, normals and directional/specular lighting. Independent contexts.
+const active=new Map();
 function mesh(kind,shape){
  const pos=[],norm=[],idx=[];const U=kind==='ribbon'?90:36,V=kind==='ribbon'?14:24;
- const point=(u,v)=>{if(kind==='ribbon'){const t=u*Math.PI*1.65-.7;const w=.22+.12*Math.sin(Math.PI*u);const twist=1.5*Math.sin(t*.8);const a=(v-.5)*2*w;return [1.25*Math.sin(t)+a*Math.cos(twist),1.24*(u-.5)+.35*Math.cos(t*1.6)+a*Math.sin(twist),.55*Math.cos(t)+.22*Math.sin(2*t)+.09*Math.cos((v-.5)*Math.PI)]}const y=(u-.5)*2.4;const q=shape==='quadrada'?Math.pow(Math.sin(Math.PI*u),.2):shape==='oval'?Math.pow(Math.sin(Math.PI*u),.48):Math.pow(Math.sin(Math.PI*u),.65)*(1.12-.35*u);const x=(v-.5)*1.5*q;return [x,y,.40*Math.sin(Math.PI*v)*q+.09*Math.sin(Math.PI*u)]};
+ const point=(u,v)=>{if(kind==='ribbon'){const t=u*Math.PI*1.65-.7;const w=.22+.12*Math.sin(Math.PI*u);const twist=1.5*Math.sin(t*.8);const a=(v-.5)*2*w;return [1.25*Math.sin(t)+a*Math.cos(twist),1.24*(u-.5)+.35*Math.cos(t*1.6)+a*Math.sin(twist),.55*Math.cos(t)+.22*Math.sin(2*t)+.09*Math.cos((v-.5)*Math.PI)]}const across=(v-.5)*2;const base=-1.08+.25*across*across;const tip=shape==='quadrada'?1.02-.10*Math.pow(Math.abs(across),10):shape==='oval'?1.10-.38*across*across:1.18-.73*Math.pow(Math.abs(across),1.45);const y=base+(tip-base)*u;const width=shape==='amendoada'?.72*(1-.32*u*u):.72*(1-.09*u);return [across*width,y,.27*(1-across*across)+.08*Math.sin(Math.PI*u)]};
  const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
  for(let i=0;i<=U;i++)for(let j=0;j<=V;j++){const u=i/U,v=j/V,p=point(u,v);const a=point(Math.min(1,u+.001),v),b=point(Math.max(0,u-.001),v),c=point(u,Math.min(1,v+.001)),d=point(u,Math.max(0,v-.001));let n=cross(c.map((x,k)=>x-d[k]),a.map((x,k)=>x-b[k]));const l=Math.hypot(...n)||1;pos.push(...p);norm.push(...n.map(x=>x/l));if(i<U&&j<V){const k=i*(V+1)+j;idx.push(k,k+1,k+V+1,k+1,k+V+2,k+V+1)}}return {pos,norm,idx}
 }
 export function mountSculpture(canvas,kind='ribbon'){
- if(active)active.dispose();const gl=canvas.getContext('webgl',{alpha:true,antialias:true,powerPreference:'low-power',premultipliedAlpha:false});if(!gl)return null;
+ if(active.has(canvas))return active.get(canvas);const gl=canvas.getContext('webgl',{alpha:true,antialias:true,powerPreference:'low-power',premultipliedAlpha:false});if(!gl)return null;
  const vs='attribute vec3 p;attribute vec3 n;uniform float ax,ay,aspect;uniform vec2 offset;uniform float scale;varying vec3 N;varying vec3 P;void main(){mat3 rx=mat3(1.,0.,0.,0.,cos(ax),sin(ax),0.,-sin(ax),cos(ax));mat3 ry=mat3(cos(ay),0.,-sin(ay),0.,1.,0.,sin(ay),0.,cos(ay));vec3 q=ry*rx*p;N=ry*rx*n;P=q;float d=4.8-q.z;gl_Position=vec4((q.x/aspect*scale+offset.x)*3.8/d,(q.y*scale+offset.y)*3.8/d,-q.z*.12,1.);}';
  const fs='precision mediump float;varying vec3 N;varying vec3 P;uniform vec3 color;uniform float phase,shine,decor;void main(){vec3 n=normalize(N);if(!gl_FrontFacing)n=-n;vec3 l=normalize(vec3(cos(phase)*.7,.8,1.));float diff=max(dot(n,l),0.);vec3 h=normalize(l+vec3(0.,0.,1.));float sp=pow(max(dot(n,h),0.),shine);float rim=pow(1.-abs(n.z),2.);float pattern=decor*step(.96,sin(P.x*28.+P.y*17.))*0.12;gl_FragColor=vec4(color*(.38+.68*diff)+vec3(1.,.91,.75)*sp*.72+rim*.16+pattern,1.);}';
  function compile(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error('Shader unavailable');return s}
@@ -21,8 +21,8 @@ export function mountSculpture(canvas,kind='ribbon'){
  let pointer=null;const down=e=>{pointer=e.clientX;canvas.setPointerCapture(e.pointerId)},move=e=>{if(pointer===null)return;yaw+=(e.clientX-pointer)*.012;pointer=e.clientX;draw(performance.now())},up=()=>pointer=null;
  if(kind==='nail'){canvas.addEventListener('pointerdown',down);canvas.addEventListener('pointermove',move);canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up)}
  const preferenceChange=()=>{cancelAnimationFrame(raf);draw(performance.now())};reduce.addEventListener('change',preferenceChange);
- function dispose(){if(disposed)return;disposed=true;reduce.removeEventListener('change',preferenceChange);cancelAnimationFrame(raf);obs.disconnect();gl.deleteBuffer(p);gl.deleteBuffer(n);gl.deleteBuffer(ind);gl.deleteProgram(program);delete canvas.dataset.webgl;gl.getExtension('WEBGL_lose_context')?.loseContext();canvas.removeEventListener('pointerdown',down);canvas.removeEventListener('pointermove',move);canvas.removeEventListener('pointerup',up);canvas.removeEventListener('pointercancel',up);if(active?.dispose===dispose)active=null}
+ function dispose(){if(disposed)return;disposed=true;reduce.removeEventListener('change',preferenceChange);cancelAnimationFrame(raf);obs.disconnect();gl.deleteBuffer(p);gl.deleteBuffer(n);gl.deleteBuffer(ind);gl.deleteProgram(program);delete canvas.dataset.webgl;gl.getExtension('WEBGL_lose_context')?.loseContext();canvas.removeEventListener('pointerdown',down);canvas.removeEventListener('pointermove',move);canvas.removeEventListener('pointerup',up);canvas.removeEventListener('pointercancel',up);active.delete(canvas)}
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();dispose()},{once:true});
- active={dispose,update(s,f){shape=s;finish=f;geometry();draw(performance.now())},rotate(a){yaw+=a;draw(performance.now())}};draw(performance.now());return active
+ const instance={dispose,update(s,f){shape=s;finish=f;geometry();draw(performance.now())},rotate(a){yaw+=a;draw(performance.now())}};active.set(canvas,instance);canvas.addEventListener('dispose-viewer',dispose,{once:true});draw(performance.now());return instance
 }
-export function disposeSculpture(){active?.dispose()}
+export function disposeSculpture(){for(const v of [...active.values()])v.dispose()}

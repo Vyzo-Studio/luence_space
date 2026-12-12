@@ -1,5 +1,4 @@
-// Read-only published snapshot generated from the approved SQL seed. Never used to calculate eligibility or book.
-export const publicCatalog = Object.freeze([
+export const publicCatalog=Object.freeze([
   {
     "id": "alongamento",
     "name": "Alongamento",
@@ -7,7 +6,12 @@ export const publicCatalog = Object.freeze([
     "duration_minutes": null,
     "description": "Valor promocional. Cutilagem russa e esmaltação inclusas.",
     "active": true,
-    "sort_order": 1
+    "sort_order": 1,
+    "promotional": true,
+    "inclusions": [
+      "Esmaltação",
+      "Cutilagem russa"
+    ]
   },
   {
     "id": "molde-f1",
@@ -16,7 +20,12 @@ export const publicCatalog = Object.freeze([
     "duration_minutes": 150,
     "description": "Valor promocional. Cutilagem russa e esmaltação inclusas.",
     "active": true,
-    "sort_order": 2
+    "sort_order": 2,
+    "promotional": true,
+    "inclusions": [
+      "Esmaltação",
+      "Cutilagem russa"
+    ]
   },
   {
     "id": "blindagem",
@@ -25,7 +34,12 @@ export const publicCatalog = Object.freeze([
     "duration_minutes": null,
     "description": "Valor promocional. Cutilagem russa e esmaltação inclusas. Reforço protetor geralmente mais fino sobre a unha natural.",
     "active": true,
-    "sort_order": 3
+    "sort_order": 3,
+    "promotional": true,
+    "inclusions": [
+      "Esmaltação",
+      "Cutilagem russa"
+    ]
   },
   {
     "id": "banho-de-gel",
@@ -34,6 +48,8 @@ export const publicCatalog = Object.freeze([
     "duration_minutes": null,
     "description": "Valor promocional. Reforço estrutural e nivelamento sobre a unha natural, sem alongamento.",
     "active": true,
-    "sort_order": 4
+    "sort_order": 4,
+    "promotional": true,
+    "inclusions": []
   }
 ]);

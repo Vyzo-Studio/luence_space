@@ -1,13 +1,125 @@
 // Recovered treated photographs; no technical service attribution inferred.
 export const initialLooks=Object.freeze([
-{"id":"4c75656e-6365-4000-8000-000000000001","title":"Francesinha dourada","category":"Clássico","alt":"Francesinha branca em unhas alongadas de tom natural.","caption":"Francesinha branca em unhas alongadas de tom natural.","image_url":"./assets/look-01.webp","thumb":"./assets/look-01-480.webp","service_id":null,"width":896,"height":1120},
-{"id":"4c75656e-6365-4000-8000-000000000002","title":"Branco luminoso","category":"Clássico","alt":"Unhas quadradas brancas com brilho.","caption":"Unhas quadradas brancas com brilho.","image_url":"./assets/look-02.webp","thumb":"./assets/look-02-480.webp","service_id":null,"width":896,"height":1120},
-{"id":"4c75656e-6365-4000-8000-000000000003","title":"Pérola champagne","category":"Delicado","alt":"Unhas amendoada com reflexo perolado.","caption":"Unhas amendoada com reflexo perolado.","image_url":"./assets/look-03.webp","thumb":"./assets/look-03-480.webp","service_id":null,"width":900,"height":900},
-{"id":"4c75656e-6365-4000-8000-000000000004","title":"Taupe clássico","category":"Clássico","alt":"Unhas em tom taupe com acabamento brilhante.","caption":"Unhas em tom taupe com acabamento brilhante.","image_url":"./assets/look-04.webp","thumb":"./assets/look-04-480.webp","service_id":null,"width":896,"height":1120},
-{"id":"4c75656e-6365-4000-8000-000000000005","title":"Reflexo lilás","category":"Cromado","alt":"Unhas com reflexos metálicos lilás.","caption":"Unhas com reflexos metálicos lilás.","image_url":"./assets/look-05.webp","thumb":"./assets/look-05-480.webp","service_id":null,"width":896,"height":1120},
-{"id":"4c75656e-6365-4000-8000-000000000006","title":"Rosa cintilante","category":"Delicado","alt":"Unhas rosa claro com brilho delicado.","caption":"Unhas rosa claro com brilho delicado.","image_url":"./assets/look-06.webp","thumb":"./assets/look-06-480.webp","service_id":null,"width":896,"height":1120},
-{"id":"4c75656e-6365-4000-8000-000000000007","title":"Maré artística","category":"Nail art","alt":"Unhas com detalhes decorativos em tons aquáticos.","caption":"Unhas com detalhes decorativos em tons aquáticos.","image_url":"./assets/look-07.webp","thumb":"./assets/look-07-480.webp","service_id":null,"width":896,"height":1120},
-{"id":"4c75656e-6365-4000-8000-000000000008","title":"Rosa essencial","category":"Delicado","alt":"Unhas rosa delicado com acabamento polido.","caption":"Unhas rosa delicado com acabamento polido.","image_url":"./assets/look-08.webp","thumb":"./assets/look-08-480.webp","service_id":null,"width":900,"height":900}
+  {
+    "id": "4c75656e-6365-4000-8001-000000000002",
+    "title": "Detalhes delicados",
+    "category": "Nail art",
+    "alt": "Unhas · Detalhes delicados",
+    "caption": "Detalhes delicados",
+    "image_url": "./assets/new-02.webp",
+    "service_id": null,
+    "sort_order": 1
+  },
+  {
+    "id": "4c75656e-6365-4000-8001-000000000003",
+    "title": "Francesinha suave",
+    "category": "Clássico",
+    "alt": "Unhas · Francesinha suave",
+    "caption": "Francesinha suave",
+    "image_url": "./assets/new-03.webp",
+    "service_id": null,
+    "sort_order": 2
+  },
+  {
+    "id": "4c75656e-6365-4000-8001-000000000004",
+    "title": "Rosa natural",
+    "category": "Delicado",
+    "alt": "Unhas · Rosa natural",
+    "caption": "Rosa natural",
+    "image_url": "./assets/new-04.webp",
+    "service_id": null,
+    "sort_order": 3
+  },
+  {
+    "id": "4c75656e-6365-4000-8001-000000000005",
+    "title": "Francesinha quadrada",
+    "category": "Clássico",
+    "alt": "Unhas · Francesinha quadrada",
+    "caption": "Francesinha quadrada",
+    "image_url": "./assets/new-05.webp",
+    "service_id": null,
+    "sort_order": 4
+  },
+  {
+    "id": "4c75656e-6365-4000-8001-000000000006",
+    "title": "Rosa polido",
+    "category": "Delicado",
+    "alt": "Unhas · Rosa polido",
+    "caption": "Rosa polido",
+    "image_url": "./assets/new-06.webp",
+    "service_id": null,
+    "sort_order": 5
+  },
+  {
+    "id": "4c75656e-6365-4000-8001-000000000007",
+    "title": "Vermelho vivo",
+    "category": "Marcante",
+    "alt": "Unhas · Vermelho vivo",
+    "caption": "Vermelho vivo",
+    "image_url": "./assets/new-07.webp",
+    "service_id": null,
+    "sort_order": 6
+  },
+  {
+    "id": "4c75656e-6365-4000-8001-000000000008",
+    "title": "Reflexo metálico",
+    "category": "Cromado",
+    "alt": "Unhas · Reflexo metálico",
+    "caption": "Reflexo metálico",
+    "image_url": "./assets/new-08.webp",
+    "service_id": null,
+    "sort_order": 7
+  },
+  {
+    "id": "4c75656e-6365-4000-8001-000000000009",
+    "title": "Branco perolado",
+    "category": "Delicado",
+    "alt": "Unhas · Branco perolado",
+    "caption": "Branco perolado",
+    "image_url": "./assets/new-09.webp",
+    "service_id": null,
+    "sort_order": 8
+  },
+  {
+    "id": "4c75656e-6365-4000-8001-000000000011",
+    "title": "Vermelho profundo",
+    "category": "Marcante",
+    "alt": "Unhas · Vermelho profundo",
+    "caption": "Vermelho profundo",
+    "image_url": "./assets/new-11.webp",
+    "service_id": null,
+    "sort_order": 9
+  },
+  {
+    "id": "4c75656e-6365-4000-8001-000000000012",
+    "title": "Pérola luminosa",
+    "category": "Cromado",
+    "alt": "Unhas · Pérola luminosa",
+    "caption": "Pérola luminosa",
+    "image_url": "./assets/new-12.webp",
+    "service_id": null,
+    "sort_order": 10
+  },
+  {
+    "id": "4c75656e-6365-4000-8001-000000000016",
+    "title": "Rosa leve",
+    "category": "Delicado",
+    "alt": "Unhas · Rosa leve",
+    "caption": "Rosa leve",
+    "image_url": "./assets/new-16.webp",
+    "service_id": null,
+    "sort_order": 11
+  },
+  {
+    "id": "4c75656e-6365-4000-8001-000000000018",
+    "title": "Nude brilhante",
+    "category": "Clássico",
+    "alt": "Unhas · Nude brilhante",
+    "caption": "Nude brilhante",
+    "image_url": "./assets/new-18.webp",
+    "service_id": null,
+    "sort_order": 12
+  }
 ]);
 export function localFavorites(){try{return new Set(JSON.parse(localStorage.getItem('luence.guest.looks')||'[]'))}catch{return new Set()}}
 export function toggleLocal(id){const s=localFavorites();s.has(id)?s.delete(id):s.add(id);localStorage.setItem('luence.guest.looks',JSON.stringify([...s]));return s.has(id)}
