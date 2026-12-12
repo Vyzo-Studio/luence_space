@@ -9,6 +9,10 @@ with sync_playwright() as p:
   page=browser.new_page(viewport={"width":390,"height":844})
   errors=[];page.on("pageerror",lambda e:errors.append(str(e)))
   r=page.goto(URL,wait_until="domcontentloaded");assert r.status==200
+  # Real entry URLs must invalidate the prior UI cache without clearing login/storage.
+  expect(page.locator('meta[name="luence-ui-revision"]')).to_have_attribute("content","profissional-20261212")
+  expect(page.locator('script[type="module"]')).to_have_attribute("src","./src/public.mjs?v=profissional-20261212")
+  expect(page.locator('link[rel="stylesheet"][href*="theme.css"]')).to_have_attribute("href","./src/theme.css?v=profissional-20261212")
   expect(page.get_by_role("heading",name="Detalhes que fazem a diferença.")).to_be_visible()
   for n in ["Alongamento","Molde F1","Blindagem","Banho de gel"]:expect(page.get_by_role("heading",name=n,exact=True)).to_be_visible()
   expect(page.locator(".service-card")).to_have_count(4)

@@ -1,7 +1,7 @@
 import * as api from './api.mjs';
 import {publicCatalog} from './public-catalog.mjs';
 import {initialLooks,localFavorites,toggleLocal,getBrief,saveBrief} from './looks.mjs';
-import {atelierMarkup,bindAtelier} from './atelier.mjs';
+import {atelierMarkup,bindAtelier} from './atelier.mjs?v=profissional-20261212';
 import {mountSculpture,disposeSculpture} from './sculpture.mjs';
 import {sendImage,previewImage} from './media.mjs';
 import {normalizeBrazilPhone,passwordChecks} from './domain/rules.mjs';
