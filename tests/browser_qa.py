@@ -58,7 +58,7 @@ def install_fixture(page,role):
         r.fulfill(status=status,headers=headers,content_type="application/json",body=json.dumps(data))
     page.route("https://qa.supabase.co/**",serve)
 def check_overflow(page,label):
-    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"),label+" overflow"
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"),label+" overflow "+str(page.evaluate("Array.from(document.querySelectorAll(\"body *\")).filter(e=>e.getBoundingClientRect().right>innerWidth+1).slice(0,8).map(e=>[e.tagName,e.className?.baseVal||e.className,Math.round(e.getBoundingClientRect().right)])"))
 def shot(page,name,inline=False):
     path=OUT/(name+".jpg")
     page.screenshot(path=str(path),type="jpeg",quality=65,full_page=True,animations="allow")

@@ -242,7 +242,7 @@ begin
 end$$;
 
 create function public.ls_catalog() returns jsonb language sql stable security definer set search_path='' as $$
- select coalesce(jsonb_agg(to_jsonb(s) order by sort_order),'[]'::jsonb) from public.ls_services s where active
+ select coalesce(jsonb_agg(to_jsonb(s)||jsonb_build_object('promotional',true,'inclusions',case when s.id in('alongamento','molde-f1','blindagem') then jsonb_build_array('Esmaltação','Cutilagem russa') else '[]'::jsonb end) order by sort_order),'[]'::jsonb) from public.ls_services s where active
 $$;
 create function public.ls_content() returns jsonb language sql stable security definer set search_path='' as $$
  select jsonb_build_object('about',about,'faq',faq,'contact',contact,'portfolio',(select coalesce(jsonb_agg(to_jsonb(p) order by sort_order),'[]'::jsonb) from public.ls_portfolio p where status='published')) from public.ls_site where id

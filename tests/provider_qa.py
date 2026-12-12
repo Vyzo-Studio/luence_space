@@ -87,7 +87,9 @@ today=datetime.datetime.now(ZoneInfo("America/Sao_Paulo")).date()
 day=(today+datetime.timedelta(days=1)).isoformat()
 date_end=(today+datetime.timedelta(days=30)).isoformat()
 rpc("ls_account",token=ta);rpc("ls_account",token=tb)
-assert len(rpc("ls_catalog"))==4
+catalog=rpc("ls_catalog");assert len(catalog)==4
+assert all(p["promotional"] for p in catalog)
+assert all(p["inclusions"]==(["Esmaltação","Cutilagem russa"] if p["id"]!="banho-de-gel" else []) for p in catalog)
 assert rpc("ls_slots",dict(p_service="molde-f1",p_day=day))==[]
 act("schedule",dict(anchor=day,start_time="08:00",end_time="18:00",step=30,horizon=30,hold=5,verified="on"),tadmin)
 for service in ("alongamento","blindagem","banho-de-gel"):act("duration",dict(service_id=service,duration=60),tadmin)
@@ -133,6 +135,18 @@ assert bal["available"]==1 and bal["used"]==1 and bal["reserved"]==0
 act("refund_plan",dict(plan_id=plan,method="pix",reason="QA",request_id=rid()),tadmin,False)
 assert rpc("ls_account",token=tb)["plans"]==[]
 print("PASS REAL RPC: exact plan R$260, paid code, cross-user denial, consume once and no duplicate revenue",flush=True)
+# Standalone completed booking, negotiated in person. Synthetic local DB only.
+standalone=rpc("ls_hold",dict(p_payload=dict(service_id="alongamento",day=day,start_time="11:00",request_id=rid())),ta)
+rpc("ls_confirm_hold",dict(p_payload=dict(id=standalone["id"],customer_name="QA Cliente A",phone="+5561999990002")),ta)
+act("booking_status",dict(id=standalone["id"],status="confirmed"),tadmin)
+act("booking_status",dict(id=standalone["id"],status="completed"),tadmin)
+payment=dict(booking_id=standalone["id"],agreed_cents=7000,amount_cents=7000,method="pix",request_id=rid())
+act("booking_receipt",payment,tadmin);act("booking_receipt",payment,tadmin)
+assert rpc("ls_admin_read",dict(p_section="financeiro"),tadmin)["received_total"]==33000
+assert next(s for s in rpc("ls_catalog") if s["id"]=="alongamento")["price_cents"]==8500
+act("booking_receipt",dict(payment,request_id=rid()),tadmin,False)
+act("booking_receipt",dict(payment,booking_id=h["id"],request_id=rid()),tadmin,False)
+print("PASS REAL RPC: R$85 to R$70 standalone receipt, catalog unchanged, duplicate and prepaid denial",flush=True)
 auth("recover",dict(email="a@qa.invalid"))
 code=find_code("a@qa.invalid","Recuperação")
 wrong="000000" if code!="000000" else "111111"
