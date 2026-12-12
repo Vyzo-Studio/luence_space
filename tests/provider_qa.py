@@ -261,7 +261,7 @@ print("PASS REAL OPERATIONS: schedule control, supplier purchase idempotency, re
 print("REAL LOCAL SUPABASE ACCEPTANCE SUBSET PASS",flush=True)
 
 # Apply the new policy only after exercising historical contracts with the original schema.
-for migration in ("monthly-retirement.sql","intake.sql","booking-refinement.sql"):
+for migration in ("monthly-retirement.sql","intake.sql","booking-refinement.sql","legacy-policy-hardening.sql"):
     subprocess.run(["psql",DB,"-v","ON_ERROR_STOP=1","-q","-f","supabase/candidates/"+migration],check=True,stdout=subprocess.DEVNULL)
 time.sleep(3)
 assert sorted(s["id"] for s in rpc("ls_catalog"))==["banho-de-gel","blindagem","molde-f1"]
@@ -306,3 +306,22 @@ winner,hold=next((t,h) for t,h in out if h)
 rpc("ls_confirm_hold",dict(p_payload=dict(id=hold["id"],customer_name="QA Cliente",phone="+5561999990002")),winner)
 assert not any(x["start_time"]=="16:00" for x in rpc("ls_slots",dict(p_service="molde-f1",p_day=day2),winner))
 print("PASS NEW REAL PROVIDER: verified account, private intake review, monthly policy, duration boundary, retired sale and concurrent reservation",flush=True)
+
+# Same previously paid legacy plan still contains one unused Alongamento credit.
+legacy=rpc("ls_booking_clients",token=tadmin)
+legacy_client=next(c for c in legacy if c["legacy_lines"])
+legacy_line=legacy_client["legacy_lines"][0]["id"]
+legacy_payload=dict(customer_id=legacy_client["id"],service_id="alongamento",day=day2,start_time="08:00",intake_reconfirmed=True,request_id=rid())
+act("manual_booking",legacy_payload,tadmin,False)
+legacy_booking=act("manual_booking",dict(legacy_payload,plan_line_id=legacy_line,request_id=rid()),tadmin)
+assert legacy_booking["status"]=="confirmed"
+# Confirm actual advance receipt is protected and remains in ledger after cancellation.
+bk=hold["id"]
+act("booking_status",dict(id=bk,status="confirmed"),tadmin)
+receipt=dict(booking_id=bk,agreed_cents=8500,amount_cents=8500,method="pix",request_id=rid())
+act("booking_receipt",receipt,tadmin,False)
+act("booking_receipt",dict(receipt,verified_payment=True),tadmin)
+act("booking_receipt",dict(receipt,verified_payment=True),tadmin)
+act("booking_status",dict(id=bk,status="cancelled"),tadmin)
+assert any(x["id"]==bk and x["amount_cents"]==8500 for x in rpc("ls_admin_read",dict(p_section="financeiro"),tadmin)["cancelled_paid"])
+print("PASS REAL LEGACY CREDIT AND VERIFIED ADVANCE RECEIPT",flush=True)
