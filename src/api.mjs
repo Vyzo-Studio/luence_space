@@ -66,3 +66,7 @@ export async function customerOptions(action,payload={}){return rpc('ls_customer
 
 export async function adminSetup(payload=null){return rpc('ls_admin_setup',{p_payload:payload},payload!==null)}
 export async function publicBusiness(){return rpc('ls_public_business')}
+
+export async function intake(action='read',payload={}){return rpc('ls_intake',{p_action:action,p_payload:payload},action!=='read')}
+export async function intakeAdmin(action='read',payload={}){return rpc('ls_intake_admin',{p_action:action,p_payload:payload},action!=='read')}
+export async function bookingClients(){return rpc('ls_booking_clients')}

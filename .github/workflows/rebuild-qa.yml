@@ -42,6 +42,8 @@ jobs:
       - run: node --test tests/monthly-policy.test.mjs
       - run: psql -v ON_ERROR_STOP=1 -f supabase/candidates/monthly-retirement.sql
       - run: psql -v ON_ERROR_STOP=1 -f tests/sql/monthly-retirement.sql
+      - run: psql -v ON_ERROR_STOP=1 -f supabase/candidates/intake.sql
+      - run: psql -v ON_ERROR_STOP=1 -f tests/sql/intake.sql
   browser-ui:
     runs-on: ubuntu-24.04
     timeout-minutes: 15

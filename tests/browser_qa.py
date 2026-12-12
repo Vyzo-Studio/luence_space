@@ -35,6 +35,9 @@ def install_fixture(page,role):
         elif path.endswith("/ls_public_business"):data={}
         elif path.endswith("/ls_admin_ops"):data=dict(templates=[],suppliers=[],purchases=[],privacy=[])
         elif path.endswith("/ls_customer_options"):data=dict(preferences={},requests=[],notices=[])
+        elif path.endswith("/ls_intake"):data=dict(policy_ready=True,ready=True)
+        elif path.endswith("/ls_intake_admin"):data=dict(configured=False,queue=[])
+        elif path.endswith("/ls_booking_clients"):data=[dict(id="qa-client",name="QA Cliente",legacy_lines=[])]
         elif path.endswith("/ls_catalog"):data=SERVICES
         elif path.endswith("/ls_content"):data=dict(about="Estúdio — conteúdo sintético de QA",portfolio=[])
         elif path.endswith("/ls_account"):data=dict(profile=PROFILE,bookings=[BOOKING],plans=[],receipts=[],favorites=[])
