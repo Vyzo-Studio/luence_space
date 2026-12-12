@@ -63,3 +63,6 @@ export async function scheduleControl(ready){return rpc('ls_schedule_control',{p
 export async function adminOps(action,payload={}){return rpc('ls_admin_ops',{p_action:action,p_payload:payload},action!=='list'&&action!=='renewal_draft')}
 export async function reports(from,to){return rpc('ls_reports',{p_from:from,p_to:to})}
 export async function customerOptions(action,payload={}){return rpc('ls_customer_options',{p_action:action,p_payload:payload},action!=='read')}
+
+export async function adminSetup(payload=null){return rpc('ls_admin_setup',{p_payload:payload},payload!==null)}
+export async function publicBusiness(){return rpc('ls_public_business')}

@@ -8,7 +8,11 @@ export const initialLooks=Object.freeze([
     "caption": "Detalhes delicados",
     "image_url": "./assets/new-02.webp",
     "service_id": null,
-    "sort_order": 1
+    "sort_order": 1,
+    "thumb": "./assets/new-02-480.webp",
+    "width": 810,
+    "height": 1080,
+    "thumbWidth": 480
   },
   {
     "id": "4c75656e-6365-4000-8001-000000000003",
@@ -18,7 +22,11 @@ export const initialLooks=Object.freeze([
     "caption": "Francesinha suave",
     "image_url": "./assets/new-03.webp",
     "service_id": null,
-    "sort_order": 2
+    "sort_order": 2,
+    "thumb": "./assets/new-03-480.webp",
+    "width": 810,
+    "height": 1080,
+    "thumbWidth": 480
   },
   {
     "id": "4c75656e-6365-4000-8001-000000000004",
@@ -28,7 +36,11 @@ export const initialLooks=Object.freeze([
     "caption": "Rosa natural",
     "image_url": "./assets/new-04.webp",
     "service_id": null,
-    "sort_order": 3
+    "sort_order": 3,
+    "thumb": "./assets/new-04-480.webp",
+    "width": 607,
+    "height": 1080,
+    "thumbWidth": 360
   },
   {
     "id": "4c75656e-6365-4000-8001-000000000005",
@@ -38,7 +50,11 @@ export const initialLooks=Object.freeze([
     "caption": "Francesinha quadrada",
     "image_url": "./assets/new-05.webp",
     "service_id": null,
-    "sort_order": 4
+    "sort_order": 4,
+    "thumb": "./assets/new-05-480.webp",
+    "width": 810,
+    "height": 1080,
+    "thumbWidth": 480
   },
   {
     "id": "4c75656e-6365-4000-8001-000000000006",
@@ -48,7 +64,11 @@ export const initialLooks=Object.freeze([
     "caption": "Rosa polido",
     "image_url": "./assets/new-06.webp",
     "service_id": null,
-    "sort_order": 5
+    "sort_order": 5,
+    "thumb": "./assets/new-06-480.webp",
+    "width": 810,
+    "height": 1080,
+    "thumbWidth": 480
   },
   {
     "id": "4c75656e-6365-4000-8001-000000000007",
@@ -58,7 +78,11 @@ export const initialLooks=Object.freeze([
     "caption": "Vermelho vivo",
     "image_url": "./assets/new-07.webp",
     "service_id": null,
-    "sort_order": 6
+    "sort_order": 6,
+    "thumb": "./assets/new-07-480.webp",
+    "width": 923,
+    "height": 1080,
+    "thumbWidth": 480
   },
   {
     "id": "4c75656e-6365-4000-8001-000000000008",
@@ -68,7 +92,11 @@ export const initialLooks=Object.freeze([
     "caption": "Reflexo metálico",
     "image_url": "./assets/new-08.webp",
     "service_id": null,
-    "sort_order": 7
+    "sort_order": 7,
+    "thumb": "./assets/new-08-480.webp",
+    "width": 810,
+    "height": 1080,
+    "thumbWidth": 480
   },
   {
     "id": "4c75656e-6365-4000-8001-000000000009",
@@ -78,7 +106,11 @@ export const initialLooks=Object.freeze([
     "caption": "Branco perolado",
     "image_url": "./assets/new-09.webp",
     "service_id": null,
-    "sort_order": 8
+    "sort_order": 8,
+    "thumb": "./assets/new-09-480.webp",
+    "width": 810,
+    "height": 1080,
+    "thumbWidth": 480
   },
   {
     "id": "4c75656e-6365-4000-8001-000000000011",
@@ -88,7 +120,11 @@ export const initialLooks=Object.freeze([
     "caption": "Vermelho profundo",
     "image_url": "./assets/new-11.webp",
     "service_id": null,
-    "sort_order": 9
+    "sort_order": 9,
+    "thumb": "./assets/new-11-480.webp",
+    "width": 864,
+    "height": 1080,
+    "thumbWidth": 480
   },
   {
     "id": "4c75656e-6365-4000-8001-000000000012",
@@ -98,7 +134,11 @@ export const initialLooks=Object.freeze([
     "caption": "Pérola luminosa",
     "image_url": "./assets/new-12.webp",
     "service_id": null,
-    "sort_order": 10
+    "sort_order": 10,
+    "thumb": "./assets/new-12-480.webp",
+    "width": 810,
+    "height": 1080,
+    "thumbWidth": 480
   },
   {
     "id": "4c75656e-6365-4000-8001-000000000016",
@@ -108,7 +148,11 @@ export const initialLooks=Object.freeze([
     "caption": "Rosa leve",
     "image_url": "./assets/new-16.webp",
     "service_id": null,
-    "sort_order": 11
+    "sort_order": 11,
+    "thumb": "./assets/new-16-480.webp",
+    "width": 810,
+    "height": 1080,
+    "thumbWidth": 480
   },
   {
     "id": "4c75656e-6365-4000-8001-000000000018",
@@ -118,7 +162,11 @@ export const initialLooks=Object.freeze([
     "caption": "Nude brilhante",
     "image_url": "./assets/new-18.webp",
     "service_id": null,
-    "sort_order": 12
+    "sort_order": 12,
+    "thumb": "./assets/new-18-480.webp",
+    "width": 607,
+    "height": 1080,
+    "thumbWidth": 360
   }
 ]);
 export function localFavorites(){try{return new Set(JSON.parse(localStorage.getItem('luence.guest.looks')||'[]'))}catch{return new Set()}}

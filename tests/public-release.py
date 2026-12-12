@@ -61,13 +61,19 @@ with sync_playwright() as p:
   page.reload();expect(page.locator("[data-favorite]").first).to_have_attribute("aria-pressed","true")
   page.get_by_role("button",name="Explorar formas em 3D").click();expect(page.locator("#style-form")).to_be_visible()
   page.locator("[name=shape]").select_option("quadrada");page.locator("[name=finish]").select_option("brilho")
+  panel=page.locator("#atelier-controls");expect(panel).to_have_attribute("data-viewer-state",__import__("re").compile("^(webgl|fallback)$"))
   viewer=page.locator("#shape-canvas")
-  if viewer.get_attribute("data-webgl")=="active":
+  if panel.get_attribute("data-viewer-state")=="webgl":
+   expect(viewer).to_have_attribute("data-webgl","active")
    expect(viewer).to_have_attribute("data-shape","quadrada");expect(viewer).to_have_attribute("data-finish","brilho")
    rot=viewer.get_attribute("data-rotation");page.get_by_role("button",name="Girar à direita").click();assert viewer.get_attribute("data-rotation")!=rot
+   for shape in ["quadrada","oval","amendoada"]:
+    page.locator("[name=shape]").select_option(shape);expect(viewer).to_have_attribute("data-shape",shape)
+    page.screenshot(path=str(OUT/(name+"-shape-"+shape+".jpg")),type="jpeg",quality=80)
+   page.locator("[name=shape]").select_option("quadrada")
    print("REAL WEBGL NAIL PASS "+name,flush=True)
   else:expect(page.locator(".shape-fallback")).to_be_visible()
-  page.screenshot(path=str(OUT/(name+"-atelier.jpg")),type="jpeg",quality=80,full_page=True)
+  page.screenshot(path=str(OUT/(name+"-explore-formatos.jpg")),type="jpeg",quality=80,full_page=True)
   page.get_by_role("button",name="Usar como referência").click();expect(page.get_by_text("Preferências: quadrada · brilho")).to_be_visible()
   page.goto(URL+"#agendar");expect(page.get_by_text("A agenda online ainda não está disponível.",exact=False)).to_be_visible()
   page.goto(URL+"#conta");expect(page.get_by_role("heading",name="Acesse sua conta")).to_be_visible();assert page.locator("input[type=password]").count()==1;expect(page.get_by_text("Novos cadastros: validação de e-mail pendente.")).to_be_visible()

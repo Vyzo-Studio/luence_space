@@ -252,5 +252,10 @@ rpc("ls_schedule_control",dict(p_ready=False),tadmin)
 assert not rpc("ls_operational_status")["booking_ready"]
 rpc("ls_schedule_control",dict(p_ready=True),tadmin)
 assert rpc("ls_operational_status")["booking_ready"]
-print("PASS REAL OPERATIONS: schedule control, supplier purchase idempotency, reports, template and privacy isolation",flush=True)
+assert rpc("ls_public_business")=={}
+rpc("ls_admin_setup",dict(p_payload=None),ta,False)
+rpc("ls_admin_setup",dict(p_payload=dict(controller="QA Controller",legal_email="qa@example.invalid",whatsapp="+5561999990001",instagram="qa_only",retention="QA retention test",confirmed=True)),tadmin)
+assert rpc("ls_public_business")["controller"]=="QA Controller"
+assert rpc("ls_admin_setup",dict(p_payload=None),tadmin)["business"]["confirmed"] is True
+print("PASS REAL OPERATIONS: schedule control, supplier purchase idempotency, reports, template, confirmed business configuration and privacy isolation",flush=True)
 print("REAL LOCAL SUPABASE ACCEPTANCE SUBSET PASS",flush=True)

@@ -32,6 +32,8 @@ def install_fixture(page,role):
         elif path=="/auth/v1/logout":
             role["logged_in"]=False;data={}
         elif path.endswith("/ls_operational_status"):data=dict(booking_ready=True,account_ready=True,admin_ready=True)
+        elif path.endswith("/ls_admin_setup"):data=dict(business={},schedule={},durations=SERVICES)
+        elif path.endswith("/ls_public_business"):data={}
         elif path.endswith("/ls_admin_ops"):data=dict(templates=[],suppliers=[],purchases=[],privacy=[])
         elif path.endswith("/ls_customer_options"):data=dict(preferences={},requests=[],notices=[])
         elif path.endswith("/ls_catalog"):data=SERVICES

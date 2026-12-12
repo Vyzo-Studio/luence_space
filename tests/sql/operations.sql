@@ -8,6 +8,9 @@ select set_config('request.jwt.claims','{"aal":"aal2"}',true);
 set local role authenticated;
 do $$declare m uuid;s uuid;r jsonb;dd date:=(now() at time zone 'America/Sao_Paulo')::date;begin
  if (public.ls_operational_status()->>'booking_ready')::boolean then raise exception 'Unsafe initial schedule';end if;
+ if public.ls_public_business()<>'{}'::jsonb then raise exception 'Unconfirmed public data';end if;
+ perform public.ls_admin_setup('{"controller":"QA controller","legal_email":"qa@example.invalid","whatsapp":"+5561999990001","instagram":"qa_only","retention":"QA retention test","confirmed":true}');
+ if public.ls_public_business()->>'controller'<>'QA controller' then raise exception 'Business settings not persisted';end if;
  begin perform public.ls_schedule_control(true);raise exception 'Invalid schedule accepted';exception when raise_exception then if sqlerrm='Invalid schedule accepted' then raise;end if;end;
  perform public.ls_admin_action('schedule',jsonb_build_object('anchor',dd+1,'start_time','08:00','end_time','18:00','step',30,'horizon',30,'hold',5,'verified','on'));
  perform public.ls_schedule_control(true);
@@ -31,6 +34,7 @@ select public.ls_customer_options('privacy','{"kind":"correction","detail":"QA"}
 do $$begin
  if public.ls_customer_options('read')->'preferences'->>'shape'<>'oval' then raise exception 'Preference not saved';end if;
  begin perform public.ls_admin_ops('list');raise exception 'Unauthorized admin';exception when insufficient_privilege then null;end;
+ begin perform public.ls_admin_setup();raise exception 'Unauthorized setup';exception when insufficient_privilege then null;end;
 end$$;
 reset role;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',true);
