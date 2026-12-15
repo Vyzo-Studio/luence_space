@@ -24,9 +24,9 @@ with sync_playwright() as p:
   errors=[];page.on("pageerror",lambda e:errors.append(str(e)))
   r=page.goto(URL,wait_until="domcontentloaded");assert r.status==200
   # Real entry URLs must invalidate the prior UI cache without clearing login/storage.
-  expect(page.locator('meta[name="luence-ui-revision"]')).to_have_attribute("content","visual-cleanup-20261214")
-  expect(page.locator('script[type="module"]')).to_have_attribute("src","./src/public.mjs?v=visual-cleanup-20261214")
-  expect(page.locator('link[rel="stylesheet"][href*="theme.css"]')).to_have_attribute("href","./src/theme.css?v=visual-cleanup-20261214")
+  expect(page.locator('meta[name="luence-ui-revision"]')).to_have_attribute("content","premium-reveal-20261215")
+  expect(page.locator('script[type="module"]')).to_have_attribute("src","./src/public.mjs?v=premium-reveal-20261215")
+  expect(page.locator('link[rel="stylesheet"][href*="theme.css"]')).to_have_attribute("href","./src/theme.css?v=premium-reveal-20261215")
   expect(page.get_by_role("heading",name="Detalhes que fazem a diferença.")).to_be_visible()
   for n in ["Molde F1","Blindagem","Banho de gel"]:expect(page.get_by_role("heading",name=n,exact=True)).to_be_visible()
   expect(page.locator(".service-card")).to_have_count(3)
@@ -63,7 +63,8 @@ with sync_playwright() as p:
     page.evaluate("window.scrollTo({top:0,behavior:'instant'})")
     page.wait_for_timeout(650)
     assert page.locator("#profissional img").count()==3
-    assert page.evaluate("Array.from(document.querySelectorAll('.reveal-ready')).every(e=>Number(getComputedStyle(e).opacity)===1)")
+    page.wait_for_function("()=>!document.querySelector('[data-reveal-state=active]')")
+    assert page.evaluate("Array.from(document.querySelectorAll('[data-reveal-state=done]')).every(e=>getComputedStyle(e).filter==='none' && Number(getComputedStyle(e).opacity)===1)")
     print("HOME_HEIGHT",name,width,mode,page.evaluate("document.documentElement.scrollHeight"),flush=True)
     cookies=page.context.cookies()
     print("BROWSER_STORAGE",name,mode,{"cookies":[{"name":c["name"],"domain":c["domain"],"httpOnly":c["httpOnly"],"secure":c["secure"],"sameSite":c["sameSite"]} for c in cookies],"keys":page.evaluate("({local:Object.keys(localStorage),session:Object.keys(sessionStorage)})")},flush=True)
@@ -103,7 +104,8 @@ with sync_playwright() as p:
     section.scroll_into_view_if_needed()
     for im in section.locator("img").all():
      assert im.evaluate("async e=>{e.loading='eager';await Promise.race([e.decode(),new Promise((_,reject)=>setTimeout(()=>reject(new Error('Portrait decode timeout')),10000))]);return e.naturalWidth===720 && e.naturalHeight===1080}")
-    expect(section).to_have_class(__import__("re").compile("revealed"))
+    expect(section.locator(".professional-name")).to_have_attribute("data-reveal-state","done",timeout=4000)
+    assert section.locator(".professional-name").evaluate("e=>getComputedStyle(e).filter==='none'&&Number(getComputedStyle(e).opacity)===1")
     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1"),(name,width,mode)
     for el in [section,section.locator(".professional-gallery"),section.locator(".professional-copy")]:
      box=el.bounding_box();assert box and box["width"]<=width+1,(name,width,box)

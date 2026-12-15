@@ -21,12 +21,15 @@ def evidence(page,label):
   section.scroll_into_view_if_needed()
   for im in section.locator("img").all():
    assert im.evaluate("async e=>{await e.decode();return e.naturalWidth>0}")
- page.evaluate("window.scrollTo({top:0,behavior:'instant'})");page.wait_for_timeout(650)
+ page.evaluate("window.scrollTo({top:0,behavior:'instant'})");page.wait_for_timeout(1500)
+ page.wait_for_function("()=>!document.querySelector('[data-reveal-state=active]')")
  page.screenshot(path=str(OUT/(label+"-full.jpg")),full_page=True,type="jpeg",quality=80)
  for selector,part in [(".signature-hero","hero"),(".services-section","services"),(".lookbook-section","portfolio"),("#profissional","professional"),(".process","process")]:
   el=page.locator(selector)
   if el.count():
    el.scroll_into_view_if_needed()
+   page.wait_for_timeout(1250)
+   page.wait_for_function("()=>!document.querySelector('[data-reveal-state=active]')")
    image=el.screenshot(path=str(OUT/(label+"-"+part+".jpg")),type="jpeg",quality=65)
    if part in ("services","professional") and label.startswith("chromium"):
     print("QA_CLEANUP_IMAGE "+label+"-"+part+" "+base64.b64encode(image).decode(),flush=True)

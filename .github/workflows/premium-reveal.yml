@@ -1,0 +1,33 @@
+name: Premium scroll reveal QA
+on:
+  push:
+    branches: [fix/luence-premium-reveal]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  reveal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tests/check-source.mjs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright==1.56.0
+      - run: python -m playwright install --with-deps chromium webkit
+      - run: |
+          mkdir -p /tmp/luence-qa-www
+          ln -s "$PWD" /tmp/luence-qa-www/luence_space
+          python -m http.server 8000 --directory /tmp/luence-qa-www >/tmp/luence-qa-http.log 2>&1 &
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8000/luence_space/ >/dev/null && break; sleep 1; done
+          python tests/scroll-reveal.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: premium-scroll-reveal
+          path: test-results/
