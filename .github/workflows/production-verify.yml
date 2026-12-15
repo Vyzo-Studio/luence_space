@@ -42,6 +42,7 @@ jobs:
       - run: |
           python tests/public-release.py
           python tests/ambient-recovery.py
+          python tests/ambient-isolation.py
         env:
           LUENCE_TEST_URL: https://vyzo-studio.github.io/luence_space/
       - uses: actions/upload-artifact@v4
