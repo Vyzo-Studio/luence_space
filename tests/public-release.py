@@ -10,9 +10,9 @@ with sync_playwright() as p:
   errors=[];page.on("pageerror",lambda e:errors.append(str(e)))
   r=page.goto(URL,wait_until="domcontentloaded");assert r.status==200
   # Real entry URLs must invalidate the prior UI cache without clearing login/storage.
-  expect(page.locator('meta[name="luence-ui-revision"]')).to_have_attribute("content","agenda-20261212")
-  expect(page.locator('script[type="module"]')).to_have_attribute("src","./src/public.mjs?v=agenda-20261212")
-  expect(page.locator('link[rel="stylesheet"][href*="theme.css"]')).to_have_attribute("href","./src/theme.css?v=agenda-20261212")
+  expect(page.locator('meta[name="luence-ui-revision"]')).to_have_attribute("content","mobile-motion-20261214")
+  expect(page.locator('script[type="module"]')).to_have_attribute("src","./src/public.mjs?v=mobile-motion-20261214")
+  expect(page.locator('link[rel="stylesheet"][href*="theme.css"]')).to_have_attribute("href","./src/theme.css?v=mobile-motion-20261214")
   expect(page.get_by_role("heading",name="Detalhes que fazem a diferença.")).to_be_visible()
   for n in ["Molde F1","Blindagem","Banho de gel"]:expect(page.get_by_role("heading",name=n,exact=True)).to_be_visible()
   expect(page.locator(".service-card")).to_have_count(3)
@@ -43,6 +43,20 @@ with sync_playwright() as p:
     fn=f"{name}-{width}-{mode}"
     page.screenshot(path=str(OUT/(fn+".jpg")),full_page=True,type="jpeg",quality=75)
     print("QA_IMAGE "+fn+" "+base64.b64encode(page.screenshot(type="jpeg",quality=40)).decode(),flush=True)
+  # All five mobile destinations and active state, including portfolio.
+  page.set_viewport_size({"width":320,"height":700})
+  nav=page.locator("nav.public-nav")
+  expect(nav.locator("a")).to_have_count(5)
+  for label,route in [("Início","inicio"),("Serviços","servicos"),("Portfólio","portfolio"),("Agendar","agendar"),("Conta","conta")]:
+   target=nav.get_by_role("link",name=label,exact=True)
+   expect(target).to_be_visible()
+   box=target.bounding_box();assert box and box["height"]>=44 and box["width"]>=44,(label,box)
+   target.click();expect(target).to_have_attribute("aria-current","page")
+   assert page.evaluate("location.hash")==("#"+route)
+  page.go_back();expect(nav.get_by_role("link",name="Agendar",exact=True)).to_have_attribute("aria-current","page")
+  page.go_forward();expect(nav.get_by_role("link",name="Conta",exact=True)).to_have_attribute("aria-current","page")
+  nav.get_by_role("link",name="Início",exact=True).click()
+  expect(page.locator("#profissional")).to_be_visible()
   # Scroll through the actual homepage, no profile route or modal.
   for width in [320,390,768,1440,1920]:
    page.set_viewport_size({"width":width,"height":844 if width<768 else 1000})
@@ -83,6 +97,16 @@ with sync_playwright() as p:
    assert int(canvas.get_attribute("data-vertices"))>1000
    f=int(canvas.get_attribute("data-frame"));rot=canvas.get_attribute("data-rotation");page.wait_for_timeout(1600)
    assert int(canvas.get_attribute("data-frame"))>f and canvas.get_attribute("data-rotation")!=rot
+   # Isolated browser context-loss cycle; check actual restored drawing.
+   if not os.environ.get("LUENCE_TEST_URL") or "127.0.0.1" in URL:
+    supported=canvas.evaluate("""e=>{const ext=e.getContext('webgl').getExtension('WEBGL_lose_context');if(!ext)return false;window.__qaLost=ext;ext.loseContext();return true}""")
+    if supported:
+     expect(canvas).not_to_have_attribute("data-webgl","active")
+     canvas.evaluate("e=>window.__qaLost.restoreContext()")
+     expect(canvas).to_have_attribute("data-webgl","active",timeout=15000)
+     frame=canvas.get_attribute("data-frame");page.wait_for_timeout(800);assert canvas.get_attribute("data-frame")!=frame
+     print("CONTEXT RESTORATION PASS "+name,flush=True)
+    else:print("CONTEXT RESTORATION UNTESTED: extension unavailable "+name,flush=True)
    print("REAL WEBGL SILK PASS "+name,flush=True)
   else: print("WEBGL UNAVAILABLE: SVG fallback only "+name,flush=True)
   before=page.locator(".silk").evaluate("(e)=>getComputedStyle(e).transform");page.wait_for_timeout(1600)
