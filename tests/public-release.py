@@ -3,6 +3,20 @@ from playwright.sync_api import sync_playwright,expect
 import os, pathlib, base64
 URL=os.environ.get("LUENCE_TEST_URL","http://127.0.0.1:8000/luence_space/")
 OUT=pathlib.Path("test-results");OUT.mkdir(exist_ok=True)
+# Both CSS keyframes and direct SVG fallback affect screen-space geometry.
+# Multiple samples avoid false failures at symmetric alternate-animation poses.
+def assert_ambient_motion(page):
+ layer=page.locator(".ambient-silk")
+ expect(layer).to_be_visible()
+ fold=layer.locator(".ambient-fold")
+ samples=[]
+ for i in range(8):
+  sample=fold.evaluate("""e=>{const m=e.getScreenCTM();return m?[m.a,m.b,m.c,m.d,m.e,m.f]:null}""")
+  assert sample is not None,"Ambient SVG has no screen-space geometry"
+  samples.append(sample)
+  if any(max(abs(a-b) for a,b in zip(sample,previous))>.25 for previous in samples[:-1]):return
+  page.wait_for_timeout(650)
+ raise AssertionError(("Ambient SVG remained stationary",samples,layer.get_attribute("data-motion-state"),layer.get_attribute("data-motion-mode")))
 with sync_playwright() as p:
  for name,engine in [("chromium",p.chromium),("webkit",p.webkit)]:
   browser=engine.launch()
@@ -95,9 +109,7 @@ with sync_playwright() as p:
      box=el.bounding_box();assert box and box["width"]<=width+1,(name,width,box)
     expect(section.get_by_role("link",name="Conheça os serviços")).to_have_attribute("href","#servicos")
     expect(section.get_by_role("link",name="Agendar atendimento")).to_have_attribute("href","#agendar")
-    before=page.locator(".ambient-fold").evaluate("(e)=>getComputedStyle(e).transform")
-    page.wait_for_timeout(700)
-    assert before!=page.locator(".ambient-fold").evaluate("(e)=>getComputedStyle(e).transform")
+    assert_ambient_motion(page)
     if width in [390,1440]:
      fn=f"{name}-professional-{width}-{mode}"
      section.screenshot(path=str(OUT/(fn+".jpg")),type="jpeg",quality=87)
@@ -133,8 +145,8 @@ with sync_playwright() as p:
    for width in [390,1440]:
     page.set_viewport_size({"width":width,"height":844 if width==390 else 1000})
     frame0=page.screenshot(path=str(OUT/(f"{name}-ambient-{width}-{mode}-0.jpg")),type="jpeg",quality=80)
-    before=page.locator(".ambient-fold").evaluate("(e)=>getComputedStyle(e).transform");page.wait_for_timeout(1300)
-    assert before!=page.locator(".ambient-fold").evaluate("(e)=>getComputedStyle(e).transform")
+    assert_ambient_motion(page)
+    page.wait_for_timeout(700)
     frame1=page.screenshot(path=str(OUT/(f"{name}-ambient-{width}-{mode}-1.jpg")),type="jpeg",quality=80)
     assert frame0!=frame1, (name,width,mode,"identical motion captures")
   for img in page.locator(".look img").all():
