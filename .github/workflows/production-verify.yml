@@ -42,7 +42,6 @@ jobs:
       - run: |
           python tests/public-release.py
           python tests/visual-cleanup.py
-          python tests/scroll-reveal.py
           python tests/ambient-recovery.py
         env:
           LUENCE_TEST_URL: https://vyzo-studio.github.io/luence_space/

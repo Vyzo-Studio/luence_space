@@ -1,7 +1,14 @@
 name: Premium scroll reveal QA
 on:
   push:
-    branches: [fix/luence-premium-reveal]
+    branches: [fix/luence-premium-reveal, main]
+    paths:
+      - 'src/scroll-reveal.mjs'
+      - 'src/public.mjs'
+      - 'src/theme.css'
+      - 'index.html'
+      - 'tests/scroll-reveal.py'
+      - '.github/workflows/premium-reveal.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -28,7 +35,32 @@ jobs:
           python-version: '3.12'
       - run: pip install playwright==1.56.0
       - run: python -m playwright install --with-deps "$REVEAL_ENGINE"
-      - run: |
+      - name: Confirm exact hosted revision
+        if: github.ref == 'refs/heads/main'
+        run: |
+          set -eu
+          BASE=https://vyzo-studio.github.io/luence_space/
+          matched=false
+          for n in $(seq 1 36); do
+            matched=true
+            for file in index.html src/public.mjs src/theme.css src/scroll-reveal.mjs src/ambient.js src/sculpture.mjs; do
+              if ! curl -fsSL --max-time 15 "${BASE}${file}?rev=${GITHUB_SHA}" -o /tmp/reveal-served || ! cmp -s /tmp/reveal-served "$file"; then
+                matched=false; break
+              fi
+            done
+            if [ "$matched" = true ]; then break; fi
+            sleep 10
+          done
+          test "$matched" = true
+          echo "VERIFIED_REVEAL_SHA=${GITHUB_SHA}"
+      - name: Test actual hosted reveal
+        if: github.ref == 'refs/heads/main'
+        env:
+          LUENCE_TEST_URL: https://vyzo-studio.github.io/luence_space/
+        run: python tests/scroll-reveal.py
+      - name: Test candidate reveal
+        if: github.ref != 'refs/heads/main'
+        run: |
           mkdir -p /tmp/luence-qa-www
           ln -s "$PWD" /tmp/luence-qa-www/luence_space
           python -m http.server 8000 --directory /tmp/luence-qa-www >/tmp/luence-qa-http.log 2>&1 &
