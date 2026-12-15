@@ -10,9 +10,9 @@ with sync_playwright() as p:
   errors=[];page.on("pageerror",lambda e:errors.append(str(e)))
   r=page.goto(URL,wait_until="domcontentloaded");assert r.status==200
   # Real entry URLs must invalidate the prior UI cache without clearing login/storage.
-  expect(page.locator('meta[name="luence-ui-revision"]')).to_have_attribute("content","motion-recovery-20261214")
-  expect(page.locator('script[type="module"]')).to_have_attribute("src","./src/public.mjs?v=motion-recovery-20261214")
-  expect(page.locator('link[rel="stylesheet"][href*="theme.css"]')).to_have_attribute("href","./src/theme.css?v=motion-recovery-20261214")
+  expect(page.locator('meta[name="luence-ui-revision"]')).to_have_attribute("content","visual-cleanup-20261214")
+  expect(page.locator('script[type="module"]')).to_have_attribute("src","./src/public.mjs?v=visual-cleanup-20261214")
+  expect(page.locator('link[rel="stylesheet"][href*="theme.css"]')).to_have_attribute("href","./src/theme.css?v=visual-cleanup-20261214")
   expect(page.get_by_role("heading",name="Detalhes que fazem a diferença.")).to_be_visible()
   for n in ["Molde F1","Blindagem","Banho de gel"]:expect(page.get_by_role("heading",name=n,exact=True)).to_be_visible()
   expect(page.locator(".service-card")).to_have_count(3)
@@ -77,7 +77,8 @@ with sync_playwright() as p:
     page.evaluate("(mode)=>{document.documentElement.dataset.theme=mode}",mode)
     section=page.locator("#profissional")
     expect(section).to_have_count(1)
-    expect(section.get_by_role("heading",name="Conheça a profissional",exact=True)).to_be_visible()
+    expect(section.get_by_role("heading",name="Larissa Luenda",exact=True,level=2)).to_be_visible()
+    expect(section.locator(".professional-kicker")).to_have_count(0)
     expect(section.get_by_role("heading",name="Larissa Luenda",exact=True)).to_be_visible()
     expect(section.locator(".professional-role")).to_contain_text("Ceilândia, DF")
     expect(section.locator(".professional-bio")).to_contain_text("À frente da Luence Space")

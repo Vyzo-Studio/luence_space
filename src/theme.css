@@ -164,3 +164,32 @@ body.public{isolation:isolate}
 @keyframes ambient-fold-recovery{0%{transform:translate(-6%,-3%) rotate(-8deg)}100%{transform:translate(5%,4%) rotate(7deg)}}
 @media(max-width:760px){.public .ambient-silk{opacity:.29}:root[data-theme=dark] .public .ambient-silk{opacity:.37}}
 @media(prefers-reduced-motion:reduce){.public .ambient-fold{animation:none!important;transform:none!important}}
+
+/* Public editorial cleanup: no empty kicker/index slots, keep functional content and motion untouched. */
+.public .section-head{align-items:center;gap:12px;margin-bottom:14px}
+.public .section-head h2{margin:0}
+.public .hero-copy h1{margin-top:0}
+.public .signature-hero .hero-photos{padding-bottom:0}
+.public .service-editorial .service-top{min-height:0;justify-content:flex-end;margin:0 0 3px}
+.public .service-editorial .service-card h3{margin-top:0}
+.public .look-caption{margin:8px 0 6px;align-items:center}
+.public .look-category{display:block;color:var(--muted);font-size:.73rem;line-height:1.4;font-weight:600;letter-spacing:0;text-transform:none;margin:0 0 3px}
+.public .look-caption h3{margin:0}
+.public .professional-copy .professional-name{font-size:clamp(2rem,3.7vw,3.3rem);line-height:1.04;margin:0 0 8px;letter-spacing:-.025em}
+.public .atelier-panel{grid-template-columns:minmax(0,1fr);gap:12px}
+.public .process ol{counter-reset:none}
+.public .process li{counter-increment:none}
+.public .process li:before{content:none;display:none}
+.public .look-dialog .row.spread{justify-content:flex-end}
+.public .visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(max-width:760px){
+ .public .section-head{margin-bottom:10px;gap:8px;align-items:flex-start}
+ .public .section-head h2{margin:0}
+ .public .service-editorial .service-top{margin:0;justify-content:flex-end}
+ .public .look-caption{margin:6px 0 4px}
+ .public .look-category{font-size:.72rem}
+ .public .professional-copy .professional-name{font-size:1.95rem;margin:0 0 8px}
+ .public .process li{display:block;padding:10px 0}
+ .public .process li strong{display:block;margin-bottom:3px}
+ .public .process li p{margin:0}
+}

@@ -41,6 +41,7 @@ jobs:
           python -m playwright install --with-deps chromium webkit firefox
       - run: |
           python tests/public-release.py
+          python tests/visual-cleanup.py
           python tests/ambient-recovery.py
         env:
           LUENCE_TEST_URL: https://vyzo-studio.github.io/luence_space/
