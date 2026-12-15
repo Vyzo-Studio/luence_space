@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {normalizeEmail,appointmentEnd,dateOffset,isMonthlyWorkingDay,passwordChecks} from '../src/domain/rules.mjs';
+test('normalize email without inventing identity',()=>{assert.equal(normalizeEmail('  Cliente@EXAMPLE.COM '),'cliente@example.com');for(const x of ['','a@','a b@example.com'])assert.throws(()=>normalizeEmail(x))});
+test('F1 end time and month/leap transitions',()=>{assert.equal(appointmentEnd('16:00',150),'18:30');assert.equal(appointmentEnd('08:00',150),'10:30');assert.throws(()=>appointmentEnd('23:00',150));assert.equal(dateOffset('2028-02-28',1),'2028-02-29');assert.equal(dateOffset('2026-12-31',1),'2027-01-01');assert.equal(isMonthlyWorkingDay('2027-01-31'),true)});
+test('password requirements',()=>{assert.ok(Object.values(passwordChecks('QaStrong!2026')).every(Boolean));assert.ok(!Object.values(passwordChecks('aaaaaaaa')).every(Boolean))});

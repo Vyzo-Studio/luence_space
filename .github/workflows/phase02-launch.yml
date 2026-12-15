@@ -1,0 +1,67 @@
+name: Phase 02 independent launch QA
+on:
+  push:
+    branches: [fix/luence-phase02-launch, main]
+    paths:
+      - 'src/public.mjs'
+      - 'src/admin.mjs'
+      - 'src/ui.mjs'
+      - 'src/api.mjs'
+      - 'src/domain/rules.mjs'
+      - 'tests/phase02-*'
+      - '.github/workflows/phase02-launch.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-and-domain:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tests/check-source.mjs
+      - run: npm test
+      - run: node --test tests/monthly-policy.test.mjs tests/phase02-domain.test.mjs
+      - run: node tests/hosted-readonly.mjs
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright==1.56.0
+      - run: python -m playwright install --with-deps chromium webkit
+      - name: Hosted exact revision and public read-only smoke
+        if: github.ref == 'refs/heads/main'
+        env:
+          LUENCE_TEST_URL: https://vyzo-studio.github.io/luence_space/
+        run: |
+          set -eu
+          for n in $(seq 1 30); do
+            matched=true
+            for path in index.html admin3.html src/public.mjs src/admin.mjs src/ui.mjs src/api.mjs src/domain/rules.mjs src/ambient.js src/scroll-reveal.mjs; do
+              if ! curl -fsSL --max-time 15 "${LUENCE_TEST_URL}${path}?rev=${GITHUB_SHA}" -o /tmp/ls-served || ! cmp -s /tmp/ls-served "$path"; then matched=false; break; fi
+            done
+            if [ "$matched" = true ]; then break; fi
+            sleep 10
+          done
+          test "$matched" = true
+          echo "VERIFIED_PHASE02_SHA=${GITHUB_SHA}"
+          python tests/phase02-public.py
+      - name: Candidate read-only browser smoke
+        if: github.ref != 'refs/heads/main'
+        run: |
+          mkdir -p /tmp/luence-qa-www
+          ln -s "$PWD" /tmp/luence-qa-www/luence_space
+          python -m http.server 8000 --directory /tmp/luence-qa-www >/tmp/luence-http.log 2>&1 &
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8000/luence_space/ >/dev/null && break; sleep 1; done
+          python tests/phase02-public.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase02-public-evidence
+          path: test-results/

@@ -72,3 +72,8 @@ export function summarizeCredits(quantity,events){
 }
 
 export function isMonthlyWorkingDay(date,effective='2026-12-01'){dayNumber(date);dayNumber(effective);if(date<effective)return false;const [y,m,d]=date.split('-').map(Number),[ey,em]=effective.split('-').map(Number);return d%2===((y-ey)*12+m-em)%2}
+
+// Presentation/validation helpers only. The server decides slot availability and identity.
+export function normalizeEmail(value){const s=String(value??'').trim().toLowerCase();if(s.length>254||! /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s))throw new RangeError('Informe um e-mail válido.');return s}
+export function appointmentEnd(start,duration){if(typeof start!=='string'||!/^\d{2}:\d{2}(?::\d{2})?$/.test(start)||!Number.isInteger(duration)||duration<=0)throw new RangeError('Duração ou horário inválido.');const [h,m]=start.split(':').map(Number);const end=h*60+m+duration;if(h>23||m>59||end>=1440)throw new RangeError('Atendimento fora do dia.');return String(Math.floor(end/60)).padStart(2,'0')+':'+String(end%60).padStart(2,'0')}
+export function dateOffset(day,days){const n=dayNumber(day);if(!Number.isInteger(days))throw new RangeError('Intervalo inválido');return new Date((n+days)*86400000).toISOString().slice(0,10)}

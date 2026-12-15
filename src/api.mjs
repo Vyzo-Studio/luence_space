@@ -1,3 +1,4 @@
+import {normalizeEmail,passwordChecks} from './domain/rules.mjs?v=phase02-20261215';
 import {config} from './config.mjs?v=agenda-20261212';
 const KEY='luence.session.v1.'+config.url;let session=null,refreshing=null;
 let storageAvailable=true;function readSession(){if(!storageAvailable)return session;try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch{storageAvailable=false;return session}}
@@ -32,12 +33,12 @@ async function token(){refreshLocal();if(!session)return null;if(session.expires
   }catch(e){const latest=refreshLocal();if(!sameSession(latest,current))return latest?.access_token??null;if(e.status===400||e.status===401)store(null);throw e}
  })).finally(()=>{refreshing=null});return refreshing}
 export async function user(){const t=await token();if(!t)return null;try{return await request('/auth/v1/user',{token:t})}catch(e){if(e.status===401){await withSessionLock(()=>{if(refreshLocal()?.access_token===t)store(null)});return null}throw e}}
-export async function login(email,password){return withSessionLock(async()=>accept(await request('/auth/v1/token?grant_type=password',{method:'POST',body:{email,password},write:true})))}
-export async function signup(email,password,name,phone,first,last){if(!signupOperational)throw new ApiError('Cadastro aguardando validação do e-mail.');return request('/auth/v1/signup',{method:'POST',body:{email,password,data:{full_name:name,phone,first_name:first,last_name:last}},write:true})}
-export async function verifyEmail(email,code){return withSessionLock(async()=>accept(await request('/auth/v1/verify',{method:'POST',body:{email,token:code,type:'signup'},write:true})))}
-export async function recover(email){if(!recoveryOperational)throw new ApiError('Recuperação aguardando validação do e-mail.');await request('/auth/v1/recover',{method:'POST',body:{email},write:true})}
-export async function verifyRecovery(email,code){return withSessionLock(async()=>accept(await request('/auth/v1/verify',{method:'POST',body:{email,token:code,type:'recovery'},write:true})))}
-export async function changePassword(password){const t=await token();if(!t)throw new ApiError('Sessão necessária.');await request('/auth/v1/user',{method:'PUT',token:t,body:{password},write:true});await logout('global')}
+export async function login(email,password){return withSessionLock(async()=>accept(await request('/auth/v1/token?grant_type=password',{method:'POST',body:{email:normalizeEmail(email),password},write:true})))}
+export async function signup(email,password,name,phone,first,last){if(!signupOperational)throw new ApiError('Cadastro aguardando validação do e-mail.');if(!Object.values(passwordChecks(password)).every(Boolean))throw new ApiError('Confira os requisitos da senha.');return request('/auth/v1/signup',{method:'POST',body:{email:normalizeEmail(email),password,data:{full_name:name,phone,first_name:first,last_name:last}},write:true})}
+export async function verifyEmail(email,code){if(!signupOperational)throw new ApiError('Confirmação ainda não liberada.');if(!/^\d{6,10}$/.test(code))throw new ApiError('Informe o código numérico.');return withSessionLock(async()=>accept(await request('/auth/v1/verify',{method:'POST',body:{email:normalizeEmail(email),token:code,type:'signup'},write:true})))}
+export async function recover(email){if(!recoveryOperational)throw new ApiError('Recuperação aguardando validação do e-mail.');await request('/auth/v1/recover',{method:'POST',body:{email:normalizeEmail(email)},write:true})}
+export async function verifyRecovery(email,code){if(!recoveryOperational)throw new ApiError('Recuperação ainda não liberada.');if(!/^\d{6,10}$/.test(code))throw new ApiError('Informe o código numérico.');return withSessionLock(async()=>accept(await request('/auth/v1/verify',{method:'POST',body:{email:normalizeEmail(email),token:code,type:'recovery'},write:true})))}
+export async function changePassword(password){if(!Object.values(passwordChecks(password)).every(Boolean))throw new ApiError('Confira os requisitos da senha.');const t=await token();if(!t)throw new ApiError('Sessão necessária.');await request('/auth/v1/user',{method:'PUT',token:t,body:{password},write:true});await logout('global')}
 export async function logout(scope='global'){const t=await token();return withSessionLock(async()=>{const current=refreshLocal();if(!current)return;try{if(current.access_token)await request('/auth/v1/logout?scope='+scope,{method:'POST',token:current.access_token})}finally{if(sameSession(refreshLocal(),current))store(null)}})}
 export async function rpc(name,args={},write=false){if(config.publicApiReady===false)throw new ApiError('Integração de dados ainda não liberada.');if(!/^ls_[a-z_]+$/.test(name))throw new ApiError('Operação inválida.');return request('/rest/v1/rpc/'+name,{method:'POST',body:args,token:await token(),write})}
 export async function catalog(){return rpc('ls_catalog')}
@@ -83,3 +84,5 @@ export async function intakeAdmin(action='read',payload={}){return rpc('ls_intak
 export async function bookingClients(){return rpc('ls_booking_clients')}
 
 export async function calendarMonth(service,month){return rpc('ls_calendar_month',{p_service:service,p_month:month})}
+
+export async function resendSignup(email){if(!signupOperational)throw new ApiError('Cadastro aguardando validação do e-mail.');await request('/auth/v1/resend',{method:'POST',body:{email:normalizeEmail(email),type:'signup'},write:true})}
