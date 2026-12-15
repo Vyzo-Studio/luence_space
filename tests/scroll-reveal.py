@@ -20,9 +20,9 @@ def visit(page,selector):
  settle(page)
  sharp(page,selector)
 with sync_playwright() as p:
- for name in ("chromium","webkit"):
+ for name in ([os.environ["REVEAL_ENGINE"]] if "REVEAL_ENGINE" in os.environ else ["chromium","webkit"]):
   browser=getattr(p,name).launch()
-  for width in (390,768,1440):
+  for width in ([int(os.environ["REVEAL_WIDTH"])] if "REVEAL_WIDTH" in os.environ else [390,768,1440]):
    for theme in ("light","dark"):
     ctx=browser.new_context(viewport={"width":width,"height":844 if width<1024 else 1000},reduced_motion="no-preference")
     page=ctx.new_page();page.add_init_script(TRACK);page.add_init_script("localStorage.setItem('luence.theme',"+json.dumps(theme)+")")
@@ -36,8 +36,11 @@ with sync_playwright() as p:
     assert target.get_attribute("data-reveal-state") is None,("early professional reveal",label)
     # Bring the actual professional title into view without a synthetic event.
     target.evaluate("e=>window.scrollTo({top:e.getBoundingClientRect().top+scrollY-innerHeight*.45,behavior:'instant'})")
-    expect(target).to_have_attribute("data-reveal-state","active",timeout=4000)
-    page.wait_for_function("""()=>{const e=document.querySelector('.professional-name');const s=getComputedStyle(e);return Number(s.opacity)<.98&&s.filter!=='none'}""",timeout=2000)
+    try:
+     page.wait_for_function("""()=>{const e=document.querySelector('.professional-name');const s=getComputedStyle(e);return e.dataset.revealState==='active'&&Number(s.opacity)<.98&&s.filter!=='none'}""",timeout=4000,polling="raf")
+    except Exception:
+     print("REVEAL_DIAGNOSTIC",label,page.evaluate("""()=>__revealLog.slice(-24).map(x=>({tag:x.el.tagName,cls:x.el.className,filter:x.frames[0].filter,delay:x.delay,connected:x.el.isConnected,state:x.el.dataset.revealState}))"""),flush=True)
+     raise
     early=target.evaluate("e=>({opacity:Number(getComputedStyle(e).opacity),filter:getComputedStyle(e).filter,translate:getComputedStyle(e).translate})")
     capture(page,label+"-during",True);settle(page)
     expect(target).to_have_attribute("data-reveal-state","done")
@@ -74,7 +77,10 @@ with sync_playwright() as p:
     assert not errors,errors
     print("SCROLL_REVEAL_PASS "+label+" "+json.dumps({"early":early,**stats}),flush=True)
     ctx.close()
-  # Accessibility and failure paths, real content not a mocked page.
+  # Accessibility and failure paths, once per engine in the CI matrix.
+  if os.environ.get("REVEAL_WIDTH") not in (None,"390"):
+   browser.close()
+   continue
   ctx=browser.new_context(viewport={"width":390,"height":844},reduced_motion="reduce")
   page=ctx.new_page();page.add_init_script(TRACK);page.goto(URL,wait_until="domcontentloaded")
   expect(page.locator(".signature-hero")).to_be_visible()

@@ -72,7 +72,11 @@ export function createScrollReveal(root){
  }
  const observer=new IntersectionObserver(entries=>{
   const counts=new Map();
-  for(const entry of entries){
+  // Allocate scarce blur surfaces to headings, then photographs, before
+  // secondary copy. Preserve group staggering even during a large scroll jump.
+  const priority=entry=>entry.target.matches('h1,h2,h3')?0:entry.target.matches('img')?1:entry.target.matches('.price,.included')?2:3;
+  const ordered=entries.filter(entry=>entry.isIntersecting&&pending.has(entry.target)).sort((a,b)=>priority(a)-priority(b)||Math.abs(a.boundingClientRect.top-innerHeight*.45)-Math.abs(b.boundingClientRect.top-innerHeight*.45));
+  for(const entry of ordered){
    const el=entry.target,info=pending.get(el);
    if(!info||!entry.isIntersecting)continue;
    pending.delete(el);observer.unobserve(el);
