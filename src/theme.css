@@ -117,3 +117,6 @@
  .public .professional-actions a{min-height:44px}
  .public .footer{padding-bottom:20px}
 }
+
+/* Preserve exact desktop navigation composition: portfolio icon is mobile-only. */
+@media(min-width:901px){.public-header .desktop-portfolio svg{display:none}}
