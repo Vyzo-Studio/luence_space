@@ -1,7 +1,7 @@
-import * as api from './api.mjs?v=phase02-20261215';
+import * as api from './api.mjs?v=phase02-auth-20261215';
 import {sendImage,previewImage} from './media.mjs?v=agenda-20261212';
 import {quotePlan,cashChange,normalizeBrazilPhone} from './domain/rules.mjs';
-import {$,esc,money,dayLabel,today,theme,notice,bindForm,field,area,formStatus,button,heading,empty,setNav,calendar,showRecords,route,enhanceNav} from './ui.mjs?v=phase02-20261215';
+import {$,esc,money,dayLabel,today,theme,notice,bindForm,field,area,formStatus,button,heading,empty,setNav,calendar,showRecords,route,enhanceNav} from './ui.mjs?v=phase02-auth-20261215';
 const root=$('#content'),nav=$('#admin-nav');theme();let generation=0,selectedDay=today(),search='',catalog=[],activeModule='hoje';
 const tabs=[['hoje','Hoje'],['agenda','Agenda'],['clientes','Clientes'],['planos','Planos'],['mais','Mais']];
 const more=[['financeiro','Financeiro'],['site','Meu site'],['configuracoes','Configurações'],['materiais','Materiais'],['relatorios','Relatórios'],['privacidade','Solicitações de privacidade'],['auditoria','Segurança e auditoria'],['legado','Histórico preservado']];

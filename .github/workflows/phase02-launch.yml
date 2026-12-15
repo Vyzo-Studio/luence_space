@@ -43,7 +43,7 @@ jobs:
           set -eu
           for n in $(seq 1 30); do
             matched=true
-            for path in index.html admin3.html src/public.mjs src/admin.mjs src/ui.mjs src/api.mjs src/domain/rules.mjs src/ambient.js src/scroll-reveal.mjs; do
+            for path in index.html admin3.html src/public.mjs src/admin.mjs src/ui.mjs src/api.mjs src/domain/rules.mjs src/theme.css src/ambient.js src/scroll-reveal.mjs; do
               if ! curl -fsSL --max-time 15 "${LUENCE_TEST_URL}${path}?rev=${GITHUB_SHA}" -o /tmp/ls-served || ! cmp -s /tmp/ls-served "$path"; then matched=false; break; fi
             done
             if [ "$matched" = true ]; then break; fi

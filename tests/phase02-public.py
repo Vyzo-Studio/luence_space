@@ -1,31 +1,62 @@
-"""Actual hosted backend read-only and public UI; no simulated availability or credentials."""
+"""Real browser UI, no mocked signup, login or availability; production writes prohibited."""
 import os,pathlib,base64
 from playwright.sync_api import sync_playwright,expect
 URL=os.environ.get("LUENCE_TEST_URL","http://127.0.0.1:8000/luence_space/")
 OUT=pathlib.Path("test-results/phase02");OUT.mkdir(parents=True,exist_ok=True)
+def capture(page,label):
+ page.wait_for_function("()=>!document.querySelector('[data-reveal-state=active]')")
+ im=page.screenshot(path=str(OUT/(label+".jpg")),type="jpeg",quality=78,full_page=True)
+ if label in ("chromium-390-light-login","webkit-390-dark-signup"):
+  print("PHASE02_IMAGE "+label+" "+base64.b64encode(im).decode(),flush=True)
 with sync_playwright() as p:
  for name in ("chromium","webkit"):
   browser=getattr(p,name).launch()
-  page=browser.new_page(viewport={"width":390,"height":844})
-  errors=[];page.on("pageerror",lambda e:errors.append(str(e)))
   for width in (320,390,430,768,1440):
-   page.set_viewport_size({"width":width,"height":844})
    for theme in ("light","dark"):
+    ctx=browser.new_context(viewport={"width":width,"height":844})
+    page=ctx.new_page()
+    errors=[];page.on("pageerror",lambda e:errors.append(str(e)))
+    writes=[]
+    page.on("request",lambda r:writes.append(r.url) if '/auth/v1/' in r.url and r.method!='GET' else None)
+    page.add_init_script("localStorage.setItem('luence.theme','"+theme+"')")
+    page.goto(URL+"#conta",wait_until="domcontentloaded")
+    expect(page.get_by_role("heading",name="Acesse sua conta")).to_be_visible()
+    expect(page.get_by_text("Ainda não possui uma conta?",exact=False)).to_be_visible()
+    expect(page.get_by_text("Já tenho conta — Entrar",exact=True)).to_have_count(0)
+    expect(page.locator("#auth input[name=first_name]")).to_have_count(0)
+    expect(page.locator("#auth [name=email]")).to_have_attribute("autocomplete","email")
+    expect(page.locator("#auth [name=password]")).to_have_attribute("autocomplete","current-password")
+    page.get_by_role("button",name="Mostrar senha").click()
+    expect(page.locator("#auth [name=password]")).to_have_attribute("type","text")
+    page.get_by_role("button",name="Ocultar senha").click()
+    if width==390:capture(page,f"{name}-{width}-{theme}-login")
+    page.get_by_role("link",name="Cadastre-se").click()
+    expect(page.get_by_role("heading",name="Crie sua conta")).to_be_visible()
+    expect(page.get_by_text("Novos cadastros temporariamente indisponíveis",exact=False)).to_be_visible()
+    expect(page.get_by_role("button",name="Criar minha conta")).to_be_disabled()
+    for n in ("first_name","last_name","phone","email","password","confirm","account_ack"):expect(page.locator("#auth [name="+n+"]")).to_have_count(1)
+    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
+    if width==390:capture(page,f"{name}-{width}-{theme}-signup")
+    page.go_back();expect(page.get_by_role("heading",name="Acesse sua conta")).to_be_visible()
+    page.go_forward();expect(page.get_by_role("heading",name="Crie sua conta")).to_be_visible()
+    page.get_by_role("link",name="Entrar",exact=True).click()
+    expect(page.get_by_role("heading",name="Acesse sua conta")).to_be_visible()
+    page.get_by_role("link",name="Esqueci minha senha").click()
+    expect(page.get_by_role("heading",name="Recupere sua senha")).to_be_visible()
+    expect(page.get_by_role("button",name="Solicitar código")).to_be_disabled()
     page.goto(URL,wait_until="domcontentloaded")
-    page.evaluate("(m)=>{localStorage.setItem('luence.theme',m);document.documentElement.dataset.theme=m}",theme)
     service=page.locator(".service-card").filter(has=page.get_by_role("heading",name="Molde F1",exact=True))
     service.get_by_role("button").click()
     expect(page.get_by_role("heading",name="Acesse sua conta")).to_be_visible()
-    expect(page.get_by_text("Serviço escolhido: Molde F1",exact=False)).to_be_visible()
-    expect(page.get_by_text("Novos cadastros: validação de e-mail pendente.")).to_be_visible()
-    expect(page.locator("#booking")).to_have_count(0)
-    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
-    page.reload(wait_until="domcontentloaded");expect(page.get_by_text("Serviço escolhido: Molde F1",exact=False)).to_be_visible()
-    assert page.evaluate("JSON.parse(sessionStorage.getItem('luence.booking.intent')).service")== "molde-f1"
-    if width==390:
-     im=page.screenshot(path=str(OUT/(name+"-"+theme+".jpg")),type="jpeg",quality=75)
-     print("PHASE02_IMAGE "+name+"-"+theme+" "+base64.b64encode(im).decode(),flush=True)
-    print("PHASE02_GUEST_PASS",name,width,theme,flush=True)
-  page.goto(URL+"admin3.html");expect(page.get_by_role("heading",name="Administração")).to_be_visible();expect(page.locator("#admin-nav")).to_be_hidden()
-  assert not errors,errors
-  browser.close()
+    expect(page.get_by_text("Seu agendamento",exact=True)).to_be_visible()
+    page.get_by_role("link",name="Cadastre-se").click()
+    expect(page.get_by_text("Molde F1",exact=False)).to_be_visible()
+    page.reload(wait_until="domcontentloaded");expect(page.get_by_role("heading",name="Crie sua conta")).to_be_visible()
+    assert page.evaluate("JSON.parse(sessionStorage.getItem('luence.booking.intent')).service")=="molde-f1"
+    assert page.evaluate("JSON.parse(sessionStorage.getItem('luence.booking.intent')).resume") is True
+    assert page.locator("#booking").count()==0
+    assert not writes,writes
+    assert not errors,errors
+    print("PHASE02_AUTH_UI_PASS",name,width,theme,flush=True)
+    ctx.close()
+  page=browser.new_page();page.goto(URL+"admin3.html");expect(page.get_by_role("heading",name="Administração")).to_be_visible();expect(page.locator("#admin-nav")).to_be_hidden();browser.close()

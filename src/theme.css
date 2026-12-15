@@ -193,3 +193,16 @@ body.public{isolation:isolate}
  .public .process li strong{display:block;margin-bottom:3px}
  .public .process li p{margin:0}
 }
+
+/* Phase 02 auth/booking only; existing ambient and reveal rules unchanged. */
+.auth-shell{max-width:560px;margin:0 auto;padding-bottom:16px}
+.auth-shell h1{margin:0 0 16px}
+.auth-card{width:100%;box-sizing:border-box}
+.auth-switch{text-align:center;margin:18px 0 0;overflow-wrap:anywhere}
+.auth-switch a,.auth-forgot,.auth-card .check a{color:var(--accent);text-decoration:underline;text-underline-offset:3px;font-weight:600}
+.auth-forgot{min-height:44px;display:flex;align-items:center;justify-content:flex-end}
+.auth-password-toggle{justify-self:end}
+.auth-card .check{align-items:flex-start}
+.auth-intent p{margin:4px 0}
+.auth-card input{min-width:0}
+@media(max-width:760px){.auth-shell h1{font-size:clamp(1.65rem,6vw,2.2rem)}.auth-card{padding:16px}.auth-switch{line-height:1.7}}

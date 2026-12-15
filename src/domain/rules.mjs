@@ -77,3 +77,5 @@ export function isMonthlyWorkingDay(date,effective='2026-12-01'){dayNumber(date)
 export function normalizeEmail(value){const s=String(value??'').trim().toLowerCase();if(s.length>254||! /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s))throw new RangeError('Informe um e-mail válido.');return s}
 export function appointmentEnd(start,duration){if(typeof start!=='string'||!/^\d{2}:\d{2}(?::\d{2})?$/.test(start)||!Number.isInteger(duration)||duration<=0)throw new RangeError('Duração ou horário inválido.');const [h,m]=start.split(':').map(Number);const end=h*60+m+duration;if(h>23||m>59||end>=1440)throw new RangeError('Atendimento fora do dia.');return String(Math.floor(end/60)).padStart(2,'0')+':'+String(end%60).padStart(2,'0')}
 export function dateOffset(day,days){const n=dayNumber(day);if(!Number.isInteger(days))throw new RangeError('Intervalo inválido');return new Date((n+days)*86400000).toISOString().slice(0,10)}
+
+export function normalizeMobilePhone(value){const normalized=normalizeBrazilPhone(value);if(!/^\+55\d{2}9\d{8}$/.test(normalized))throw new RangeError('Informe um celular brasileiro com DDD.');return normalized}
