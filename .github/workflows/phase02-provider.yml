@@ -35,7 +35,7 @@ jobs:
           subprocess.run(['psql',db,'-v','ON_ERROR_STOP=1','-f','supabase/candidates/rebuild.sql'],check=True)
           subprocess.run(['psql',db,'-v','ON_ERROR_STOP=1','-f','supabase/candidates/storage.sql'],check=True)
           subprocess.run(['psql',db,'-v','ON_ERROR_STOP=1','-f','supabase/candidates/operations.sql'],check=True)
-          for file in ['monthly-retirement.sql','intake.sql','booking-refinement.sql','legacy-policy-hardening.sql']:
+          for file in ['monthly-retirement.sql','intake.sql','booking-refinement.sql','legacy-policy-hardening.sql','phase02-admin-alias.sql']:
               subprocess.run(['psql',db,'-v','ON_ERROR_STOP=1','-f','supabase/candidates/'+file],check=True)
 
           subprocess.run(['psql',db,'-v','ON_ERROR_STOP=1','-c',"notify pgrst, 'reload schema'"],check=True)
