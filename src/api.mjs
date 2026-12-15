@@ -1,13 +1,18 @@
 import {config} from './config.mjs?v=agenda-20261212';
 const KEY='luence.session.v1.'+config.url;let session=null,refreshing=null;
-try{session=JSON.parse(localStorage.getItem(KEY)||'null')}catch{}
+let storageAvailable=true;function readSession(){if(!storageAvailable)return session;try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch{storageAvailable=false;return session}}
+session=readSession();
+const LOCK=KEY+'.refresh';
+function withSessionLock(fn){return globalThis.navigator?.locks?.request?globalThis.navigator.locks.request(LOCK,{mode:'exclusive'},fn):fn()}
+function refreshLocal(){session=readSession();return session}
+function sameSession(a,b){return a?.refresh_token===b?.refresh_token&&a?.access_token===b?.access_token}
 export class ApiError extends Error{constructor(message,status=0){super(message);this.status=status}}
 export const configured=Boolean(/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(config.url)&&/^sb_publishable_/.test(config.publishableKey));
 export const operational=configured&&(config.accountEnabled??config.writesEnabled);
 export const adminOperational=configured&&(config.adminEnabled??config.writesEnabled);
 export const signupOperational=configured&&(config.signupEnabled??config.writesEnabled);
 export const recoveryOperational=configured&&(config.recoveryEnabled??config.writesEnabled);
-function store(s){session=s;try{s?localStorage.setItem(KEY,JSON.stringify(s)):localStorage.removeItem(KEY)}catch{}}
+function store(s){session=s;try{s?localStorage.setItem(KEY,JSON.stringify(s)):localStorage.removeItem(KEY)}catch{storageAvailable=false}}
 addEventListener('storage',e=>{if(e.key===KEY){try{session=JSON.parse(e.newValue||'null')}catch{session=null}dispatchEvent(new Event('luence-session'))}});
 async function request(path,{method='GET',body,token,write=false,headers={}}={}){
  if(!configured)throw new ApiError('Ambiente ainda não configurado para acesso ao servidor.');
@@ -18,16 +23,22 @@ async function request(path,{method='GET',body,token,write=false,headers={}}={})
  const raw=await response.text();return raw?JSON.parse(raw):null
 }
 function accept(data){if(!data?.access_token||!data.refresh_token)throw new ApiError('Sessão não retornada pelo provedor.');store({access_token:data.access_token,refresh_token:data.refresh_token,expires_at:data.expires_at??Math.floor(Date.now()/1000)+(data.expires_in||3600)});return data.user}
-async function token(){if(!session)return null;if(session.expires_at>Date.now()/1000+60)return session.access_token;
- if(!refreshing)refreshing=(async()=>{try{accept(await request('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:{refresh_token:session.refresh_token}}));return session.access_token}catch(e){if(e.status===400||e.status===401)store(null);throw e}finally{refreshing=null}})();return refreshing}
-export async function user(){const t=await token();if(!t)return null;try{return await request('/auth/v1/user',{token:t})}catch(e){if(e.status===401){store(null);return null}throw e}}
-export async function login(email,password){return accept(await request('/auth/v1/token?grant_type=password',{method:'POST',body:{email,password},write:true}))}
+async function token(){refreshLocal();if(!session)return null;if(session.expires_at>Date.now()/1000+60)return session.access_token;
+ if(!refreshing)refreshing=Promise.resolve(withSessionLock(async()=>{
+  const current=refreshLocal();if(!current)return null;if(current.expires_at>Date.now()/1000+60)return current.access_token;
+  try{const data=await request('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:{refresh_token:current.refresh_token}});
+   const latest=refreshLocal();if(!sameSession(latest,current))return latest?.access_token??null;
+   accept(data);return session.access_token
+  }catch(e){const latest=refreshLocal();if(!sameSession(latest,current))return latest?.access_token??null;if(e.status===400||e.status===401)store(null);throw e}
+ })).finally(()=>{refreshing=null});return refreshing}
+export async function user(){const t=await token();if(!t)return null;try{return await request('/auth/v1/user',{token:t})}catch(e){if(e.status===401){await withSessionLock(()=>{if(refreshLocal()?.access_token===t)store(null)});return null}throw e}}
+export async function login(email,password){return withSessionLock(async()=>accept(await request('/auth/v1/token?grant_type=password',{method:'POST',body:{email,password},write:true})))}
 export async function signup(email,password,name,phone,first,last){if(!signupOperational)throw new ApiError('Cadastro aguardando validação do e-mail.');return request('/auth/v1/signup',{method:'POST',body:{email,password,data:{full_name:name,phone,first_name:first,last_name:last}},write:true})}
-export async function verifyEmail(email,code){return accept(await request('/auth/v1/verify',{method:'POST',body:{email,token:code,type:'signup'},write:true}))}
+export async function verifyEmail(email,code){return withSessionLock(async()=>accept(await request('/auth/v1/verify',{method:'POST',body:{email,token:code,type:'signup'},write:true})))}
 export async function recover(email){if(!recoveryOperational)throw new ApiError('Recuperação aguardando validação do e-mail.');await request('/auth/v1/recover',{method:'POST',body:{email},write:true})}
-export async function verifyRecovery(email,code){return accept(await request('/auth/v1/verify',{method:'POST',body:{email,token:code,type:'recovery'},write:true}))}
+export async function verifyRecovery(email,code){return withSessionLock(async()=>accept(await request('/auth/v1/verify',{method:'POST',body:{email,token:code,type:'recovery'},write:true})))}
 export async function changePassword(password){const t=await token();if(!t)throw new ApiError('Sessão necessária.');await request('/auth/v1/user',{method:'PUT',token:t,body:{password},write:true});await logout('global')}
-export async function logout(scope='global'){try{const t=await token();if(t)await request('/auth/v1/logout?scope='+scope,{method:'POST',token:t})}finally{store(null)}}
+export async function logout(scope='global'){const t=await token();return withSessionLock(async()=>{const current=refreshLocal();if(!current)return;try{if(current.access_token)await request('/auth/v1/logout?scope='+scope,{method:'POST',token:current.access_token})}finally{if(sameSession(refreshLocal(),current))store(null)}})}
 export async function rpc(name,args={},write=false){if(config.publicApiReady===false)throw new ApiError('Integração de dados ainda não liberada.');if(!/^ls_[a-z_]+$/.test(name))throw new ApiError('Operação inválida.');return request('/rest/v1/rpc/'+name,{method:'POST',body:args,token:await token(),write})}
 export async function catalog(){return rpc('ls_catalog')}
 export async function content(){return rpc('ls_content')}
@@ -40,7 +51,7 @@ export async function slots(service,date){return rpc('ls_slots',{p_service:servi
 export async function booking(payload){return rpc('ls_book',{p_payload:payload},true)}
 
 export async function mfaFactors(){const u=await user();return (u?.factors||[]).filter(f=>f.status==='verified'&&f.factor_type==='totp')}
-export async function mfaVerify(factor,code){const t=await token();const id=encodeURIComponent(factor);const challenge=await request('/auth/v1/factors/'+id+'/challenge',{method:'POST',token:t,body:{},write:true});return accept(await request('/auth/v1/factors/'+id+'/verify',{method:'POST',token:t,body:{challenge_id:challenge.id,code},write:true}))}
+export async function mfaVerify(factor,code){await token();return withSessionLock(async()=>{const current=refreshLocal();if(!current)throw new ApiError('Sessão necessária.');const t=current.access_token,id=encodeURIComponent(factor);const challenge=await request('/auth/v1/factors/'+id+'/challenge',{method:'POST',token:t,body:{},write:true});const result=await request('/auth/v1/factors/'+id+'/verify',{method:'POST',token:t,body:{challenge_id:challenge.id,code},write:true});if(!sameSession(refreshLocal(),current))throw new ApiError('Sessão alterada. Entre novamente.');return accept(result)})}
 
 export async function hold(payload){return rpc('ls_hold',{p_payload:payload},true)}
 export async function confirmHold(payload){return rpc('ls_confirm_hold',{p_payload:payload},true)}
