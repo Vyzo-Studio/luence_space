@@ -62,23 +62,5 @@ function intakeView(data,g){const risk="Declaro que tive acesso às informaçõe
  root.innerHTML=heading('Cadastro de segurança','Informações para seu atendimento','Confirme seus dados e informe apenas o que for relevante para os materiais utilizados.')+(data.pending_review?empty('Sua avaliação profissional está pendente. Você pode atualizar as informações ou conversar em particular.'): '')+'<form id="intake-form" class="card narrow stack">'+field('Nome','first_name','text','autocomplete="given-name" maxlength="79"')+field('Sobrenome','last_name','text','autocomplete="family-name" maxlength="79"')+field('WhatsApp com DDD','phone','tel','autocomplete="tel"')+'<fieldset class="stack"><legend>Você possui alergia, sensibilidade ou contraindicação médica relacionada aos materiais que podem ser utilizados nos procedimentos?</legend>'+[['no','Não'],['yes','Sim'],['unknown','Não sei'],['private','Prefiro informar em particular']].map(([k,v])=>'<label class="check"><input type="radio" name="answer" value="'+k+'" required> '+v+'</label>').join('')+'<label id="restriction-field" hidden>Materiais ou restrições relevantes (opcional)<textarea name="restrictions" maxlength="500"></textarea></label></fieldset><details><summary>Termos do atendimento</summary><p class="legal-copy">'+esc(data.terms)+'</p></details><details><summary>Aviso de privacidade</summary><p class="legal-copy">'+esc(data.privacy_notice)+'</p></details><p class="legal-copy">'+esc(risk)+'</p><label class="check"><input type="checkbox" name="terms" required>Li e aceito os termos.</label><label class="check"><input type="checkbox" name="privacy" required>Li o aviso de privacidade.</label><label class="check"><input type="checkbox" name="risk" required>Confirmo a declaração acima.</label><label class="check"><input type="checkbox" name="adult" required>Declaro ter 18 anos ou mais.</label><label class="check"><input type="checkbox" name="health_consent">Consinto no tratamento das informações de saúde exclusivamente para avaliação do atendimento. Se não consentir, a avaliação ocorrerá em particular.</label>'+button('Salvar e continuar')+formStatus+'</form>';
  const form=$('#intake-form');form.elements.first_name.value=data.first_name||'';form.elements.last_name.value=data.last_name||'';form.addEventListener('change',()=>{const show=form.elements.answer.value==='yes'&&form.elements.health_consent.checked;$('#restriction-field').hidden=!show;if(!show)form.elements.restrictions.value=''});bindForm(form,async(d,f,status)=>{const r=await api.intake('save',{...d,phone:normalizeBrazilPhone(d.phone),version:data.version,terms:d.terms==='on',privacy:d.privacy==='on',risk:d.risk==='on',adult:d.adult==='on',health_consent:d.health_consent==='on'});if(g!==generation)return;if(r.ready){if(route()==='agendar')render();else location.hash='agendar'}else notice(status,'Informações registradas. Aguarde avaliação da profissional antes de agendar.')})}
 
-// CSS ambient animation is independent of all route-owned WebGL scenes.
-const ambientPreference=matchMedia('(prefers-reduced-motion: reduce)');
-let ambientSample=null;
-function checkAmbient(){
- if(document.hidden||ambientPreference.matches){ambientSample=null;return}
- const fold=document.querySelector('.ambient-fold');if(!fold)return;
- const animation=fold.getAnimations?.().find(a=>a.animationName==='ambient-fold');
- if(!animation)return;
- if(animation.playState==='paused'||animation.playState==='finished'||animation.playState==='idle'){animation.play();ambientSample=null;return}
- const t=animation.currentTime;
- if(t!=null&&ambientSample!=null&&Math.abs(t-ambientSample)<1){animation.cancel();animation.play();ambientSample=null;return}
- ambientSample=t
-}
-function resetAmbient(){ambientSample=null;checkAmbient()}
-document.addEventListener('visibilitychange',resetAmbient);
-window.addEventListener('pageshow',resetAmbient);window.addEventListener('focus',resetAmbient);
-ambientPreference.addEventListener('change',()=>{resetAmbient();revealSections()});
-let ambientWatch=setInterval(checkAmbient,2500);
-window.addEventListener('pagehide',()=>{clearInterval(ambientWatch);ambientWatch=0;ambientSample=null});
-window.addEventListener('pageshow',()=>{if(!ambientWatch)ambientWatch=setInterval(checkAmbient,2500)});
+// Section reveal accessibility only. Persistent ambient motion belongs to ambient.js.
+matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',revealSections);

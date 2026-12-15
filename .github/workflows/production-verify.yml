@@ -15,7 +15,7 @@ jobs:
         run: |
           set -eu
           BASE=https://vyzo-studio.github.io/luence_space/
-          paths='index.html admin3.html membership.html src/public.mjs src/admin.mjs src/api.mjs src/ui.mjs src/media.mjs src/theme-init.js src/theme.css src/domain/rules.mjs src/public-catalog.mjs src/config.mjs src/looks.mjs src/atelier.mjs src/sculpture.mjs'
+          paths='index.html admin3.html membership.html src/public.mjs src/admin.mjs src/api.mjs src/ui.mjs src/media.mjs src/theme-init.js src/theme.css src/domain/rules.mjs src/public-catalog.mjs src/config.mjs src/looks.mjs src/atelier.mjs src/sculpture.mjs src/ambient.js'
           paths="$paths $(find assets -type f | sort | tr '\n' ' ')"
           matched=false
           for n in $(seq 1 36); do
@@ -35,11 +35,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install playwright==1.56.0
+      - run: pip install playwright==1.56.0 pillow==11.3.0
       - run: |
           sudo apt-get update
-          python -m playwright install --with-deps chromium webkit
-      - run: python tests/public-release.py
+          python -m playwright install --with-deps chromium webkit firefox
+      - run: |
+          python tests/public-release.py
+          python tests/ambient-recovery.py
         env:
           LUENCE_TEST_URL: https://vyzo-studio.github.io/luence_space/
       - uses: actions/upload-artifact@v4

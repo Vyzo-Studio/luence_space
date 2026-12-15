@@ -55,10 +55,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install playwright==1.56.0
+      - run: pip install playwright==1.56.0 pillow==11.3.0
       - run: |
           sudo apt-get update
-          python -m playwright install --with-deps chromium webkit
+          python -m playwright install --with-deps chromium webkit firefox
       - run: |
           mkdir -p /tmp/luence-qa-www
           ln -s "$PWD" /tmp/luence-qa-www/luence_space
@@ -67,6 +67,7 @@ jobs:
           python tests/browser_qa.py
           python tests/public-release.py
           python tests/session-tabs.py
+          python tests/ambient-recovery.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -83,8 +84,8 @@ jobs:
       - run: node tests/hosted-readonly.mjs
 
   motion-endurance:
-    # Exact motion source and keyframes unchanged in the closeout branch; reuse 49432447246.
-    if: github.ref == 'refs/heads/feat/luence-rebuild' || github.event_name == 'workflow_dispatch'
+    # Motion lifecycle changed: run fresh real elapsed tests on closeout branch too.
+    if: github.ref == 'refs/heads/feat/luence-rebuild' || github.ref == 'refs/heads/fix/luence-phase01-closeout' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
