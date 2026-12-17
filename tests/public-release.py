@@ -24,9 +24,9 @@ with sync_playwright() as p:
   errors=[];page.on("pageerror",lambda e:errors.append(str(e)))
   r=page.goto(URL,wait_until="domcontentloaded");assert r.status==200
   # Real entry URLs must invalidate the prior UI cache without clearing login/storage.
-  expect(page.locator('meta[name="luence-ui-revision"]')).to_have_attribute("content","phase02-auth-20261215")
-  expect(page.locator('script[type="module"]')).to_have_attribute("src","./src/public.mjs?v=auth-inputs-20261216")
-  expect(page.locator('link[rel="stylesheet"][href*="theme.css"]')).to_have_attribute("href","./src/theme.css?v=phase02-auth-20261215")
+  expect(page.locator('meta[name="luence-ui-revision"]')).to_have_attribute("content","auth21-20261216")
+  expect(page.locator('script[type="module"]')).to_have_attribute("src","./src/public.mjs?v=auth21-20261216")
+  expect(page.locator('link[rel="stylesheet"][href*="theme.css"]')).to_have_attribute("href","./src/theme.css?v=auth21-20261216")
   expect(page.get_by_role("heading",name="Detalhes que fazem a diferença.")).to_be_visible()
   for n in ["Molde F1","Blindagem","Banho de gel"]:expect(page.get_by_role("heading",name=n,exact=True)).to_be_visible()
   expect(page.locator(".service-card")).to_have_count(3)
@@ -79,9 +79,15 @@ with sync_playwright() as p:
    target=nav.get_by_role("link",name=label,exact=True)
    expect(target).to_be_visible()
    box=target.bounding_box();assert box and box["height"]>=44 and box["width"]>=44,(label,box)
-   target.click();expect(target).to_have_attribute("aria-current","page")
+   target.click()
+   if route=="agendar":
+    expect(page.get_by_role("heading",name="Acesse sua conta")).to_be_visible()
+    expect(page.get_by_text("Seu agendamento",exact=True)).to_be_visible()
+    assert page.evaluate("location.hash")=="#conta"
+    continue
+   expect(target).to_have_attribute("aria-current","page")
    assert page.evaluate("location.hash")==("#"+route)
-  page.go_back();expect(nav.get_by_role("link",name="Agendar",exact=True)).to_have_attribute("aria-current","page")
+  page.go_back();expect(nav.get_by_role("link",name="Portfólio",exact=True)).to_have_attribute("aria-current","page")
   page.go_forward();expect(nav.get_by_role("link",name="Conta",exact=True)).to_have_attribute("aria-current","page")
   nav.get_by_role("link",name="Início",exact=True).click()
   expect(page.locator("#profissional")).to_be_visible()

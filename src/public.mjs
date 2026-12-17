@@ -1,5 +1,5 @@
 import {createScrollReveal} from './scroll-reveal.mjs?v=premium-reveal-20261215';
-import * as api from './api.mjs?v=phase02-auth-20261215';
+import * as api from './api.mjs?v=auth21-20261216';
 import {publicCatalog} from './public-catalog.mjs?v=agenda-20261212';
 import {initialLooks,localFavorites,toggleLocal,getBrief,saveBrief} from './looks.mjs';
 import {atelierMarkup,bindAtelier} from './atelier.mjs?v=visual-cleanup-20261214';
@@ -37,26 +37,100 @@ function authNavigate(path,replace=false){if(route()===path){render();return}if(
 function resetAuthContext(){recoveryEmail='';recoveryVerified=false;resendUntil=0;api.abandonRecovery()}
 function resumeAccount(){resetAuthContext();authMode='login';if(bookingIntent){bookingIntent=false;saveBookingIntent();authNavigate('agendar',true)}else authNavigate('conta',true)}
 function authContext(){const service=publicCatalog.find(s=>s.id===bookingService);const ref=allLooks.find(p=>p.id===selectedLook);const brief=getBrief();return bookingIntent?'<div class="notice auth-intent"><strong>Seu agendamento</strong>'+(service?'<p>'+esc(service.name)+' · '+money(service.price_cents)+(service.duration_minutes?' · '+service.duration_minutes+' min':' · Duração em confirmação')+'</p>':'<p>Continue para escolher seu serviço.</p>')+(ref?'<p>Referência: '+esc(ref.title)+'</p>':'')+(brief?'<p>Preferências: '+esc(brief.shape)+' · '+esc(brief.finish)+'</p>':'')+'</div>':''}
+function bindAuthFields(form,mode){
+ const {phone,code,password,confirm}=form.elements;
+ if(phone){
+  phone.maxLength=24;
+  const digits=s=>s.replace(/\D/g,'');
+  phone.addEventListener('beforeinput',e=>{
+   const n=phone.selectionStart;
+   if(n!==phone.selectionEnd)return;
+   if(e.inputType==='deleteContentBackward'&&n&&/\D/.test(phone.value[n-1]))
+    phone.setSelectionRange(phone.value.slice(0,n).replace(/\d\D*$/,'').length,n);
+   if(e.inputType==='deleteContentForward'&&/\D/.test(phone.value[n]||''))
+    phone.setSelectionRange(n,n+(phone.value.slice(n).match(/^\D*\d/)?.[0].length||0));
+  });
+  phone.addEventListener('input',()=>{
+   const raw=phone.value;
+   let v=digits(raw),pos=digits(raw.slice(0,phone.selectionStart)).length;
+   if(raw.startsWith('+')&&v.length<13)return;
+   if(v.length===13&&v.startsWith('55')){v=v.slice(2);pos-=2}
+   if(v.length>11)return;
+   phone.value=v.length<=2?v:'('+v.slice(0,2)+') '+v.slice(2,7)+(v.length>7?'-'+v.slice(7):'');
+   let i=0;
+   while(i<phone.value.length&&pos>0)if(/\d/.test(phone.value[i++]))pos--;
+   phone.setSelectionRange(i,i);
+  });
+ }
+ if(code)code.addEventListener('paste',e=>{
+  const v=e.clipboardData?.getData('text').replace(/[\s-]/g,'');
+  if(/^\d{6,10}$/.test(v)){e.preventDefault();code.value=v;code.dispatchEvent(new Event('input',{bubbles:true}))}
+ });
+ function error(f){
+  if(f.type==='checkbox')return f.checked?'':'Confirme a leitura para continuar.';
+  if(!f.value.trim())return 'Preencha este campo.';
+  if(['first_name','last_name'].includes(f.name)&&!/^\p{L}[\p{L}\p{M}]*(?:[ ’'-]+[\p{L}\p{M}]+)*$/u.test(f.value.trim()))return 'Use letras e separadores de nome.';
+  if(f===phone){try{normalizeMobilePhone(f.value)}catch{return 'Informe o DDD e os nove dígitos do celular.'}}
+  if(f.name==='email'){try{normalizeEmail(f.value)}catch{return 'Informe um e-mail válido.'}}
+  if(f===password&&confirm&&!Object.values(passwordChecks(f.value)).every(Boolean))return 'Confira os requisitos de senha abaixo.';
+  if(f===confirm&&password.value!==f.value)return 'As senhas não coincidem.';
+  if(f===code&&!/^\d{6,10}$/.test(f.value))return 'Digite o código numérico recebido.';
+  return f.validity.valid?'':'Confira o formato deste campo.';
+ }
+ const fields=[...form.querySelectorAll('input[required]')];
+ function validate(f){
+  const message=error(f),hint=document.getElementById('hint-'+f.name);
+  hint.textContent=message;hint.hidden=!message;
+  f.setAttribute('aria-invalid',String(!!message));
+  return !!message;
+ }
+ for(const f of fields){
+  const hint=document.createElement('small');
+  hint.id='hint-'+f.name;hint.hidden=true;hint.className='auth-hint';
+  hint.setAttribute('aria-live','polite');f.setAttribute('aria-describedby',hint.id);
+  f.closest('label').after(hint);
+  for(const event of ['blur','input','change'])f.addEventListener(event,()=>{
+   validate(f);if(f===password&&confirm?.value)validate(confirm);
+  });
+ }
+ form.noValidate=true;
+ form.addEventListener('submit',e=>{
+  const invalid=fields.filter(validate);
+  if(invalid.length){e.preventDefault();e.stopImmediatePropagation();invalid[0].focus()}
+ });
+}
 function authView(mode='login'){
  clearInterval(resendClock);authMode=mode;
  const signup=mode==='signup',recover=mode==='recover',confirm=mode==='confirm',otp=mode==='otp',next=mode==='new';
- if((confirm||otp)&&!recoveryEmail){authNavigate(confirm?'conta/cadastro':'conta/recuperar',true);return}
+ if((confirm||otp)&&!recoveryEmail)resendUntil=Date.now()+60000;
  if(next&&!recoveryVerified){authNavigate('conta/recuperar',true);return}
  let title='Acesse sua conta',fields=field('E-mail','email','email','autocomplete="email" maxlength="254"')+field('Senha','password','password','autocomplete="current-password"')+'<button type="button" class="quiet auth-password-toggle" data-toggle-password aria-pressed="false">Mostrar senha</button>',label='Entrar',blocked='';
- if(signup){title='Crie sua conta';fields=field('Nome','first_name','text','autocomplete="given-name" maxlength="79"')+field('Sobrenome','last_name','text','autocomplete="family-name" maxlength="79"')+field('Celular / WhatsApp com DDD','phone','tel','autocomplete="tel" inputmode="tel" maxlength="19" placeholder="(61) 99999-9999"')+field('E-mail','email','email','autocomplete="email" maxlength="254"')+passwords()+'<label class="check"><input type="checkbox" name="account_ack" required> <span>Li as informações de <a href="#privacidade">privacidade</a> e os termos aplicáveis à criação da conta.</span></label>';label='Criar minha conta';if(!api.signupOperational)blocked='Novos cadastros temporariamente indisponíveis: a entrega dos códigos por e-mail e as informações legais da conta aguardam validação. Nenhum cadastro será enviado nesta etapa.'}
- if(confirm){title='Confirme seu e-mail';fields=field('Código enviado por e-mail','code','text','inputmode="numeric" pattern="[0-9]{6,10}" maxlength="10" autocomplete="one-time-code"');label='Verificar código';if(!api.signupOperational)blocked='A confirmação de cadastro ainda não está liberada.'}
+ if(signup){title='Crie sua conta';fields=field('Nome','first_name','text','autocomplete="given-name" maxlength="79"')+field('Sobrenome','last_name','text','autocomplete="family-name" maxlength="79"')+field('Celular / WhatsApp com DDD','phone','tel','autocomplete="tel" inputmode="tel" maxlength="19" placeholder="(61) 99999-9999"')+field('E-mail','email','email','autocomplete="email" maxlength="254"')+passwords()+'<label class="check"><input type="checkbox" name="account_ack" required> <span>Li as informações de <a href="#privacidade" target="_blank" rel="noopener">privacidade</a> e os termos aplicáveis à criação da conta.</span></label>';label='Criar minha conta';if(!api.signupOperational)blocked='Novos cadastros temporariamente indisponíveis: a entrega dos códigos por e-mail e as informações legais da conta aguardam validação. Nenhum cadastro será enviado nesta etapa.'}
+ if(confirm){title='Confirme seu e-mail';fields=field('Código enviado por e-mail','code','text','inputmode="numeric" pattern="[0-9]{6,10}" maxlength="10" autocomplete="one-time-code"');label='Verificar e-mail';if(!api.signupOperational)blocked='A confirmação de cadastro ainda não está liberada.'}
  if(recover){title='Recupere sua senha';fields=field('E-mail','email','email','autocomplete="email" maxlength="254"');label='Solicitar código';if(!api.recoveryOperational)blocked='Recuperação temporariamente indisponível: a entrega real dos códigos por e-mail aguarda validação.'}
  if(otp){title='Valide o código';fields=field('Código de recuperação','code','text','inputmode="numeric" pattern="[0-9]{6,10}" maxlength="10" autocomplete="one-time-code"');label='Verificar código';if(!api.recoveryOperational)blocked='A recuperação ainda não está liberada.'}
  if(next){title='Defina sua nova senha';fields=passwords();label='Salvar nova senha';if(!api.recoveryOperational)blocked='A recuperação ainda não está liberada.'}
+ if((confirm||otp)&&!recoveryEmail)fields=field('E-mail que recebeu o código','email','email','autocomplete="email" maxlength="254"')+fields;
  const navigation=mode==='login'?'<p class="auth-switch">Ainda não possui uma conta? <a href="#conta/cadastro">Cadastre-se</a></p>':signup?'<p class="auth-switch">Já possui uma conta? <a href="#conta">Entrar</a></p>':'<p class="auth-switch"><a href="#conta">Voltar para Entrar</a></p>';
- root.innerHTML='<section class="auth-shell"><h1>'+esc(title)+'</h1>'+authContext()+((confirm||otp)?'<p class="muted">Código destinado a '+esc(recoveryEmail)+'.</p>':'')+(blocked?'<p role="status" class="notice">'+esc(blocked)+'</p>':'')+'<div class="card narrow auth-card"><form class="stack" id="auth">'+fields+(mode==='login'?'<a class="auth-forgot" href="#conta/recuperar">Esqueci minha senha</a>':'')+button(label)+formStatus+'</form>'+navigation+'</div></section>';
+ root.innerHTML='<section class="auth-shell"><h1>'+esc(title)+'</h1>'+authContext()+((confirm||otp)&&recoveryEmail?'<p class="muted">Código destinado a '+esc(recoveryEmail)+'.</p>':'')+(blocked?'<p role="status" class="notice">'+esc(blocked)+'</p>':'')+'<div class="card narrow auth-card"><form class="stack" id="auth">'+fields+(mode==='login'?'<a class="auth-forgot" href="#conta/recuperar">Esqueci minha senha</a>':'')+button(label)+formStatus+'</form>'+navigation+'</div></section>';
  const form=$('#auth');
+ if(blocked){
+  const info=root.querySelector('.auth-shell > [role=status]');
+  info.id='auth-unavailable';
+  info.textContent=signup?'Novos cadastros temporariamente indisponíveis. A confirmação por e-mail ainda não foi liberada. Volte mais tarde ou entre com uma conta existente.':blocked;
+  const details=document.createElement('details');
+  details.innerHTML='<summary>Consultar campos • envio indisponível</summary><p>Não insira dados pessoais. Este formulário está apenas para consulta.</p>';
+  form.before(details);details.append(form);form.autocomplete='off';
+  form.querySelector('[type=submit]').setAttribute('aria-describedby',info.id);
+ }else if(signup||recover||mode==='login'&&api.signupOperational){
+  form.insertAdjacentHTML('afterend','<p class="auth-switch"><a href="#conta/'+(recover?'codigo':'verificar')+'">Já recebi o código'+(recover?' de recuperação':' de cadastro')+'</a></p>');
+ }
  if(authNotice){notice($('[data-status]',root),authNotice);authNotice=''}
- if(!blocked&&(confirm||otp)){const b=document.createElement('button'),status=document.createElement('p');b.className='quiet';b.type='button';status.className='muted';status.setAttribute('aria-live','polite');form.after(b,status);const tick=()=>{if(!b.isConnected){clearInterval(resendClock);return}const seconds=Math.max(0,Math.ceil((resendUntil-Date.now())/1000));b.disabled=seconds>0||b.dataset.busy==='1';b.textContent=seconds?'Reenviar código em '+seconds+' s':'Reenviar código'};tick();resendClock=setInterval(tick,1000);b.onclick=async()=>{b.dataset.busy='1';tick();try{if(confirm)await api.resendSignup(recoveryEmail);else await api.recover(recoveryEmail);resendUntil=Date.now()+60000;notice(status,'Se o endereço estiver apto a receber mensagens, um novo código será enviado.')}catch(e){notice(status,e.message,true);if(e.status===429)resendUntil=Date.now()+60000}finally{delete b.dataset.busy;tick()}}}
+ if(!blocked&&(confirm||otp)){const b=document.createElement('button'),status=document.createElement('p');b.className='quiet';b.type='button';status.className='muted';status.setAttribute('aria-live','polite');form.after(b,status);const tick=()=>{if(!b.isConnected){clearInterval(resendClock);return}const seconds=Math.max(0,Math.ceil((resendUntil-Date.now())/1000));b.disabled=seconds>0||b.dataset.busy==='1';b.textContent=seconds?'Reenviar código em '+seconds+' s':'Reenviar código'};tick();resendClock=setInterval(tick,1000);b.onclick=async()=>{b.dataset.busy='1';tick();try{const email=recoveryEmail||normalizeEmail(form.elements.email.value);if(confirm)await api.resendSignup(email);else await api.recover(email);resendUntil=Date.now()+60000;notice(status,'Se o endereço estiver apto a receber mensagens, um novo código será enviado.')}catch(e){notice(status,e.message,true);if(e.status===429)resendUntil=Date.now()+60000}finally{delete b.dataset.busy;tick()}}}
  const toggle=$('[data-toggle-password]',root);if(toggle)toggle.onclick=()=>{const show=$('[name=password]',root).type==='password';root.querySelectorAll('[name=password],[name=confirm]').forEach(e=>e.type=show?'text':'password');toggle.setAttribute('aria-pressed',String(show));toggle.textContent=(show?'Ocultar ':'Mostrar ')+(form.elements.confirm?'senhas':'senha')};
  const pwd=$('[name=password]',root),confirmation=$('[name=confirm]',root),checks=$('[data-checks]',root);
  if(pwd&&checks){const showChecks=()=>{const values={...passwordChecks(pwd.value),match:!!pwd.value&&pwd.value===confirmation?.value};checks.textContent=Object.entries(values).map(([k,v])=>(v?'✓ ':'○ ')+({length:'8 caracteres',upper:'Maiúscula',lower:'Minúscula',number:'Número',symbol:'Símbolo',match:'Senhas iguais'}[k])).join(' · ')};pwd.addEventListener('input',showChecks);confirmation?.addEventListener('input',showChecks);showChecks()}
- const phone=form.elements.phone;if(phone)phone.addEventListener('input',()=>{let v=phone.value.replace(/\D/g,'');if(v.length===13&&v.startsWith('55'))v=v.slice(2);v=v.slice(0,11);phone.value=v.length<=2?v:'('+v.slice(0,2)+') '+v.slice(2,7)+(v.length>7?'-'+v.slice(7):'')});
+ bindAuthFields(form,mode);
  if(blocked){
   form.querySelector('[type=submit]').disabled=true;
   form.addEventListener('submit',e=>e.preventDefault());
@@ -66,10 +140,13 @@ function authView(mode='login'){
  bindForm(form,async(d,form,status)=>{
   if(generation!==generationAtMount)return;
   if(mode==='login'){await api.login(d.email,d.password);if(generation===generationAtMount)resumeAccount();return}
-  if(signup){validatePassword(d);const first=d.first_name.trim().replace(/\s+/g,' '),last=d.last_name.trim().replace(/\s+/g,' ');if(!first||!last||d.account_ack!=='on')throw new Error('Confira os dados e os aceites obrigatórios.');const email=normalizeEmail(d.email);await api.signup(email,d.password,first+' '+last,normalizeMobilePhone(d.phone),first,last);if(generation!==generationAtMount)return;recoveryEmail=email;resendUntil=Date.now()+60000;authNavigate('conta/verificar');return}
-  if(confirm){await api.verifyEmail(recoveryEmail,d.code);if(generation===generationAtMount)resumeAccount();return}
+  if(signup){validatePassword(d);const first=d.first_name.trim().replace(/\s+/g,' '),last=d.last_name.trim().replace(/\s+/g,' ');if(!first||!last||d.account_ack!=='on')throw new Error('Confira os dados e os aceites obrigatórios.');const email=normalizeEmail(d.email);const submit=form.querySelector('[type=submit]');submit.textContent='Criando sua conta...';
+   try{await api.signup(email,d.password,first+' '+last,normalizeMobilePhone(d.phone),first,last)}
+   catch(e){submit.textContent='Tentar novamente';throw e}
+   submit.textContent='Verificar e-mail';if(generation!==generationAtMount)return;recoveryEmail=email;resendUntil=Date.now()+60000;authNavigate('conta/verificar');return}
+  if(confirm){await api.verifyEmail(recoveryEmail||normalizeEmail(d.email),d.code);if(generation===generationAtMount)resumeAccount();return}
   if(recover){const email=normalizeEmail(d.email);await api.recover(email);if(generation!==generationAtMount)return;recoveryEmail=email;resendUntil=Date.now()+60000;authNavigate('conta/codigo');return}
-  if(otp){await api.verifyRecovery(recoveryEmail,d.code);if(generation!==generationAtMount){api.abandonRecovery();return}recoveryVerified=true;authNavigate('conta/nova-senha');return}
+  if(otp){await api.verifyRecovery(recoveryEmail||normalizeEmail(d.email),d.code);if(generation!==generationAtMount){api.abandonRecovery();return}recoveryVerified=true;authNavigate('conta/nova-senha');return}
   if(next){if(!recoveryVerified)throw new Error('Valide o código primeiro.');validatePassword(d);await api.changePassword(d.password);resetAuthContext();authNotice='Senha atualizada. Entre novamente.';authNavigate('conta',true)}
  });
 }

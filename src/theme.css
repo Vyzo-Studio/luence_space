@@ -206,3 +206,9 @@ body.public{isolation:isolate}
 .auth-intent p{margin:4px 0}
 .auth-card input{min-width:0}
 @media(max-width:760px){.auth-shell h1{font-size:clamp(1.65rem,6vw,2.2rem)}.auth-card{padding:16px}.auth-switch{line-height:1.7}}
+
+.auth-card summary{cursor:pointer;padding-block:12px;line-height:1.5}
+.auth-card .auth-hint{color:var(--ink);font-weight:600;margin-top:-6px}
+.auth-card input[aria-invalid=true]{outline:2px solid currentColor}
+.auth-card [aria-describedby=auth-unavailable]:disabled{cursor:default}
+.auth-shell{overflow-wrap:anywhere}

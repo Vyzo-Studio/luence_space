@@ -9,9 +9,9 @@ def capture(page,label):
  if label in ("chromium-390-light-login","webkit-390-dark-signup"):
   print("PHASE02_IMAGE "+label+" "+base64.b64encode(im).decode(),flush=True)
 with sync_playwright() as p:
- for name in ("chromium","webkit"):
-  browser=getattr(p,name).launch()
-  for width in (320,390,430,768,1440):
+ for name in ("chromium","webkit","firefox"):
+  browser=getattr(p,name).launch(executable_path=os.getenv("CHROMIUM_PATH") if name=="chromium" else None)
+  for width in (320,360,390,430,768,1024,1440):
    for theme in ("light","dark"):
     ctx=browser.new_context(viewport={"width":width,"height":844})
     page=ctx.new_page()
@@ -33,6 +33,8 @@ with sync_playwright() as p:
     page.get_by_role("link",name="Cadastre-se").click()
     expect(page.get_by_role("heading",name="Crie sua conta")).to_be_visible()
     expect(page.get_by_text("Novos cadastros temporariamente indisponíveis",exact=False)).to_be_visible()
+    expect(page.locator("#auth")).to_be_hidden()
+    page.locator(".auth-card summary").click()
     expect(page.get_by_role("button",name="Criar minha conta")).to_be_disabled()
     for n in ("first_name","last_name","phone","email","password","confirm","account_ack"):expect(page.locator("#auth [name="+n+"]")).to_have_count(1)
     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
@@ -54,6 +56,8 @@ with sync_playwright() as p:
     expect(page.get_by_role("heading",name="Acesse sua conta")).to_be_visible()
     page.get_by_role("link",name="Esqueci minha senha").click()
     expect(page.get_by_role("heading",name="Recupere sua senha")).to_be_visible()
+    expect(page.locator("#auth")).to_be_hidden()
+    page.locator(".auth-card summary").click()
     expect(page.get_by_role("button",name="Solicitar código")).to_be_disabled()
     page.locator("#auth [name=email]").fill("ana@example.invalid")
     page.locator("#auth [name=email]").press("Enter")

@@ -1,5 +1,5 @@
 import {normalizeEmail,passwordChecks} from './domain/rules.mjs?v=phase02-auth-20261215';
-import {config} from './config.mjs?v=agenda-20261212';
+import {config} from './config.mjs?v=auth21-20261216';
 const KEY='luence.session.v1.'+config.url;let session=null,refreshing=null;
 let storageAvailable=true;function readSession(){if(!storageAvailable)return session;try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch{storageAvailable=false;return session}}
 session=readSession();
@@ -11,8 +11,8 @@ export class ApiError extends Error{constructor(message,status=0){super(message)
 export const configured=Boolean(/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(config.url)&&/^sb_publishable_/.test(config.publishableKey));
 export const operational=configured&&(config.accountEnabled??config.writesEnabled);
 export const adminOperational=configured&&(config.adminEnabled??config.writesEnabled);
-export const signupOperational=configured&&(config.signupEnabled??config.writesEnabled);
-export const recoveryOperational=configured&&(config.recoveryEnabled??config.writesEnabled);
+export const signupOperational=operational&&config.writesEnabled===true&&config.signupEnabled===true;
+export const recoveryOperational=operational&&config.writesEnabled===true&&config.recoveryEnabled===true;
 function store(s){session=s;try{s?localStorage.setItem(KEY,JSON.stringify(s)):localStorage.removeItem(KEY)}catch{storageAvailable=false}}
 addEventListener('storage',e=>{if(e.key===KEY){try{session=JSON.parse(e.newValue||'null')}catch{session=null}dispatchEvent(new Event('luence-session'))}});
 async function request(path,{method='GET',body,token,write=false,headers={}}={}){
@@ -20,7 +20,7 @@ async function request(path,{method='GET',body,token,write=false,headers={}}={})
  if(write&&!config.writesEnabled)throw new ApiError('Operação indisponível até a homologação do ambiente.');
  const h={apikey:config.publishableKey,...headers};if(token)h.Authorization='Bearer '+token;if(body!==undefined)h['Content-Type']='application/json';
  let response;try{response=await fetch(config.url+path,{method,headers:h,body:body===undefined?undefined:JSON.stringify(body),cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(15000)})}catch{throw new ApiError('Não foi possível conectar. Tente novamente.')}
- if(!response.ok){let code='';try{const err=await response.json();code=err.error_code||err.code||''}catch{}const messages={otp_expired:'Código inválido ou expirado. Solicite outro código.',invalid_credentials:'E-mail ou senha inválidos.',email_not_confirmed:'E-mail ou senha inválidos, ou confirmação pendente.',weak_password:'A senha não atende à política de segurança do provedor.',over_email_send_rate_limit:'Muitas solicitações de e-mail. Aguarde antes de tentar novamente.',over_request_rate_limit:'Muitas tentativas. Aguarde e tente novamente.'};const conflict=code==='23505'||response.status===409;throw new ApiError(conflict?'Conflito. Atualize os dados antes de tentar novamente.':messages[code]||(response.status===401?'Sessão ou credenciais inválidas.':response.status===403?'Acesso não autorizado.':response.status===429?'Muitas tentativas. Aguarde e tente novamente.':'Não foi possível concluir a operação.'),conflict?409:response.status)}
+ if(!response.ok){let code='';try{const err=await response.json();code=err.error_code||err.code||''}catch{}const messages={same_password:'Escolha uma senha diferente da anterior.',email_address_not_authorized:'O serviço de e-mail ainda não está disponível para este endereço.',signup_disabled:'Novos cadastros temporariamente indisponíveis.',otp_expired:'Código inválido ou expirado. Solicite outro código.',invalid_credentials:'E-mail ou senha inválidos.',email_not_confirmed:'E-mail ou senha inválidos, ou confirmação pendente.',weak_password:'A senha não atende à política de segurança do provedor.',over_email_send_rate_limit:'Muitas solicitações de e-mail. Aguarde antes de tentar novamente.',over_request_rate_limit:'Muitas tentativas. Aguarde e tente novamente.'};const conflict=code==='23505'||response.status===409;throw new ApiError(conflict?'Conflito. Atualize os dados antes de tentar novamente.':messages[code]||(response.status===401?'Sessão ou credenciais inválidas.':response.status===403?'Acesso não autorizado.':response.status===429?'Muitas tentativas. Aguarde e tente novamente.':'Não foi possível concluir a operação.'),conflict?409:response.status)}
  const raw=await response.text();return raw?JSON.parse(raw):null
 }
 function accept(data){if(!data?.access_token||!data.refresh_token)throw new ApiError('Sessão não retornada pelo provedor.');store({access_token:data.access_token,refresh_token:data.refresh_token,expires_at:data.expires_at??Math.floor(Date.now()/1000)+(data.expires_in||3600)});return data.user}
