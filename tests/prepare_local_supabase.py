@@ -16,11 +16,11 @@ def set_option(section,key,value):
 set_option("auth","minimum_password_length","8")
 set_option("auth","password_requirements",'"lower_upper_letters_digits_symbols"')
 set_option("auth.email","enable_confirmations","true")
-set_option("auth.email","max_frequency",'"1s"')
+set_option("auth.email","max_frequency",'"60s"')
 set_option("auth.email","otp_length","6")
 set_option("auth.email","otp_expiry","300")
 set_option("auth.mfa.totp","enroll_enabled","true")
 set_option("auth.mfa.totp","verify_enabled","true")
-s+='\n[auth.email.template.confirmation]\nsubject = "Luence - Confirmação"\ncontent_path = "./supabase/templates/confirmation.html"\n[auth.email.template.recovery]\nsubject = "Luence - Recuperação"\ncontent_path = "./supabase/templates/recovery.html"\n'
+s+='\n[auth.email.template.confirmation]\nsubject = "Seu código de verificação | Luence Space"\ncontent_path = "./supabase/templates/confirmation.html"\n[auth.email.template.recovery]\nsubject = "Recuperação de senha | Luence Space"\ncontent_path = "./supabase/templates/recovery.html"\n'
 s+='\n[functions.luence-media]\nverify_jwt = false\n'
 p.write_text(s)

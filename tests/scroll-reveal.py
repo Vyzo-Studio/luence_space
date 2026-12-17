@@ -3,7 +3,7 @@ import os,pathlib,json,base64
 from playwright.sync_api import sync_playwright,expect
 URL=os.environ.get("LUENCE_TEST_URL","http://127.0.0.1:8000/luence_space/")
 OUT=pathlib.Path("test-results/scroll-reveal");OUT.mkdir(parents=True,exist_ok=True)
-TRACK="""(()=>{const original=Element.prototype.animate;window.__revealLog=[];Element.prototype.animate=function(frames,opts){const a=original.call(this,frames,opts);if(opts&&opts.duration===840&&opts.easing==='cubic-bezier(0.22, 1, 0.36, 1)'){window.__revealLog.push({el:this,frames,delay:opts.delay,active:document.querySelectorAll('[data-reveal-state=active]').length});}return a}})()"""
+TRACK="""(()=>{const original=Element.prototype.animate;window.__revealLog=[];window.__professionalFrames=[];Element.prototype.animate=function(frames,opts){const a=original.call(this,frames,opts);if(opts&&opts.duration===840&&opts.easing==='cubic-bezier(0.22, 1, 0.36, 1)'){window.__revealLog.push({el:this,frames,delay:opts.delay,active:document.querySelectorAll('[data-reveal-state=active]').length}); if(this.matches('.professional-name')){const el=this;let framesSeen=0;function sample(){const s=getComputedStyle(el);if(el.isConnected&&el.dataset.revealState==='active'&&Number(s.opacity)<.98&&s.filter!=='none'){window.__professionalFrames.push({opacity:Number(s.opacity),filter:s.filter,translate:s.translate,state:el.dataset.revealState});return}if(++framesSeen<120&&a.playState!=='finished'&&a.playState!=='idle')requestAnimationFrame(sample)}requestAnimationFrame(sample)} }return a}})()"""
 def settle(page):
  page.wait_for_timeout(1300)
  page.wait_for_function("()=>!document.querySelector('[data-reveal-state=active]')",timeout=5000)
@@ -37,12 +37,15 @@ with sync_playwright() as p:
     # Bring the actual professional title into view without a synthetic event.
     target.evaluate("e=>window.scrollTo({top:e.getBoundingClientRect().top+scrollY-innerHeight*.45,behavior:'instant'})")
     try:
-     page.wait_for_function("""()=>{const e=document.querySelector('.professional-name');const s=getComputedStyle(e);return e.dataset.revealState==='active'&&Number(s.opacity)<.98&&s.filter!=='none'}""",timeout=4000,polling="raf")
+     page.wait_for_function("()=>__professionalFrames.length>0",timeout=4000,polling="raf")
     except Exception:
      print("REVEAL_DIAGNOSTIC",label,page.evaluate("""()=>__revealLog.slice(-24).map(x=>({tag:x.el.tagName,cls:x.el.className,filter:x.frames[0].filter,delay:x.delay,connected:x.el.isConnected,state:x.el.dataset.revealState}))"""),flush=True)
      raise
-    early=target.evaluate("e=>({opacity:Number(getComputedStyle(e).opacity),filter:getComputedStyle(e).filter,translate:getComputedStyle(e).translate})")
-    capture(page,label+"-during",True);settle(page)
+    early=page.evaluate("()=>__professionalFrames[0]")
+    assert early["state"]=="active" and early["opacity"]<.98 and early["filter"]!="none"
+    # Capture a during image only if still animating; recorded in-page computed styles are the evidence.
+    if target.get_attribute("data-reveal-state")=="active":capture(page,label+"-during",True)
+    settle(page)
     expect(target).to_have_attribute("data-reveal-state","done")
     sharp(page,".professional-name")
     capture(page,label+"-sharp")

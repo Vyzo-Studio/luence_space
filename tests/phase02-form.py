@@ -68,7 +68,7 @@ with sync_playwright() as pw:
     fill('email','form@qa.invalid')
     expect(form.locator('[name=code]')).to_have_attribute('autocomplete','one-time-code')
     if live:
-        fill('code',ctx['find_code']('form@qa.invalid','Confirmação'))
+        fill('code',ctx['find_code']('form@qa.invalid','verificação'))
         submit.click()
         expect(page.get_by_text('Olá, Ana Silva',exact=True)).to_be_visible(timeout=15000)
         page.reload()
@@ -78,7 +78,7 @@ with sync_playwright() as pw:
         expect(submit).to_have_text('Solicitar código')
         fill('email','form@qa.invalid');submit.click()
         expect(page.get_by_role('heading',name='Valide o código')).to_be_visible()
-        fill('code',ctx['find_code']('form@qa.invalid','Recuperação'));submit.click()
+        fill('code',ctx['find_code']('form@qa.invalid','Recuperação de senha'));submit.click()
         expect(submit).to_have_text('Salvar nova senha')
         assert not page.evaluate("Object.keys(localStorage).some(k=>k.startsWith('luence.session.'))")
         newpwd='Changed!2'+secrets.token_hex(10)

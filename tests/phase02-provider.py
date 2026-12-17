@@ -31,7 +31,7 @@ def auth(path,body,token=None,method=None,ok=True):return request("/auth/v1/"+pa
 def rpc(name,p=None,token=None,ok=True):return request("/rest/v1/rpc/"+name,p or {},token,ok=ok)
 def sql(q):
     subprocess.run(["psql",DB,"-v","ON_ERROR_STOP=1","-q","-c",q],check=True,stdout=subprocess.DEVNULL)
-def find_code(email,subject):
+def find_code(email,subject,previous=None):
     for _ in range(40):
         data=request("/api/v1/messages",base=MAIL,auth=False)
         for m in data.get("messages",[]):
@@ -39,14 +39,14 @@ def find_code(email,subject):
             if email.lower() not in json.dumps(m.get("To",[])).lower():continue
             detail=request("/api/v1/message/"+m["ID"],base=MAIL,auth=False)
             match=re.search(r"(?<![0-9])([0-9]{6})(?![0-9])",detail.get("Text","")+" "+detail.get("HTML",""))
-            if match:return match.group(1)
+            if match and match.group(1)!=previous:return match.group(1)
         time.sleep(.5)
     raise AssertionError("Expected local email not received")
 def signup(email,name,phone):
     password="QaStrong!2026"
     auth("signup",dict(email=email,password=password,data=dict(full_name=name,phone=phone)))
     auth("token?grant_type=password",dict(email=email,password=password),ok=False)
-    code=find_code(email,"Confirmação")
+    code=find_code(email,"verificação")
     wrong="000000" if code!="000000" else "111111"
     auth("verify",dict(email=email,token=wrong,type="signup"),ok=False)
     session=auth("verify",dict(email=email,token=code,type="signup"))
@@ -63,6 +63,13 @@ def totp(secret):
     return str((struct.unpack(">I",digest[offset:offset+4])[0]&0x7fffffff)%1000000).zfill(6)
 
 # Phase 02: current schema, real local Auth, PostgREST and Mailpit. No hosted writes.
+# Start the 300-second OTP expiry clock before the rest of the acceptance tests.
+expiry_email="phase02-expiry@qa.invalid"
+auth("signup",dict(email=expiry_email,password="ExpiryStrong!2026",data=dict(full_name="QA Expiry",phone="+5561999990004")))
+expiry_code=find_code(expiry_email,"verificação")
+expiry_started=time.monotonic()
+auth("resend",dict(email=expiry_email,type="signup"),ok=False)
+print("LOCAL RESEND COOLDOWN PASS",flush=True)
 auth("signup",dict(email="weak@qa.invalid",password="aaaaaaaa"),ok=False)
 a,pwa=signup("phase02-a@qa.invalid","QA Cliente A","+5561999990002")
 b,pwb=signup("phase02-b@qa.invalid","QA Cliente B","+5561999990003")
@@ -88,7 +95,7 @@ rpc("ls_schedule_control",dict(p_ready=True),admin2,False)
 assert not rpc("ls_intake",dict(p_action="read"),ta)["policy_ready"]
 # Numeric recovery actually delivered into isolated mail transport, and replay rejected.
 auth("recover",dict(email="phase02-a@qa.invalid"))
-code=find_code("phase02-a@qa.invalid","Recuperação")
+code=find_code("phase02-a@qa.invalid","Recuperação de senha")
 auth("verify",dict(email="phase02-a@qa.invalid",token="000000" if code!="000000" else "111111",type="recovery"),ok=False)
 reset=auth("verify",dict(email="phase02-a@qa.invalid",token=code,type="recovery"))
 auth("verify",dict(email="phase02-a@qa.invalid",token=code,type="recovery"),ok=False)
@@ -177,4 +184,13 @@ act("remove_exception",dict(id=opening["id"]),admin2)
 assert not slots(other)
 print("B06 LOCAL PASS: real authorized duration and interval exceptions",flush=True)
 auth("logout",{},ta,ok=True)
+# Test elapsed expiry against the unchanged 300-second provider configuration.
+time.sleep(max(0,expiry_started+305-time.monotonic()))
+auth("verify",dict(email=expiry_email,token=expiry_code,type="signup"),ok=False)
+auth("resend",dict(email=expiry_email,type="signup"))
+new_code=find_code(expiry_email,"verificação",previous=expiry_code)
+auth("verify",dict(email=expiry_email,token=expiry_code,type="signup"),ok=False)
+assert auth("verify",dict(email=expiry_email,token=new_code,type="signup")).get("access_token")
+auth("verify",dict(email=expiry_email,token=new_code,type="signup"),ok=False)
+print("B05 LOCAL OTP EXPIRED AFTER 300 SECONDS; RESEND AND REPLAY REJECTION PASS",flush=True)
 print("PHASE02 ISOLATED PROVIDER PASS — not hosted acceptance",flush=True)
