@@ -79,11 +79,17 @@ challenge=auth("factors/"+factor["id"]+"/challenge",{},admin1)
 admin2=auth("factors/"+factor["id"]+"/verify",dict(challenge_id=challenge["id"],code=totp(factor["totp"]["secret"])),admin1)["access_token"]
 assert rpc("ls_admin_access",token=admin2)["allowed"]
 assert not rpc("ls_operational_status")["booking_ready"]
+profile=rpc("ls_account",token=ta)["profile"]
+assert profile["full_name"]=="QA Cliente A" and profile["phone"]=="+5561999990002"
+assert rpc("ls_account",token=ta)["profile"]==profile
+assert rpc("ls_account",token=tb)["profile"]["full_name"]=="QA Cliente B"
+print("ACCOUNT PROFILE PASS while booking closed",flush=True)
 rpc("ls_schedule_control",dict(p_ready=True),admin2,False)
 assert not rpc("ls_intake",dict(p_action="read"),ta)["policy_ready"]
 # Numeric recovery actually delivered into isolated mail transport, and replay rejected.
 auth("recover",dict(email="phase02-a@qa.invalid"))
 code=find_code("phase02-a@qa.invalid","Recuperação")
+auth("verify",dict(email="phase02-a@qa.invalid",token="000000" if code!="000000" else "111111",type="recovery"),ok=False)
 reset=auth("verify",dict(email="phase02-a@qa.invalid",token=code,type="recovery"))
 auth("verify",dict(email="phase02-a@qa.invalid",token=code,type="recovery"),ok=False)
 newpw="NewQa!2026Strong"

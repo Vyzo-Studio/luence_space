@@ -1,7 +1,7 @@
 name: Phase 02 actual isolated provider QA
 on:
   push:
-    branches: [fix/luence-phase02-launch]
+    branches: [fix/luence-phase02-launch, fix/luence-auth21, main]
     paths:
       - 'supabase/**'
       - 'tests/phase02-provider.py'
