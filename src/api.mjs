@@ -42,7 +42,13 @@ let recoverySession=null;
 export function abandonRecovery(){const current=recoverySession;recoverySession=null;if(current?.access_token)request('/auth/v1/logout?scope=local',{method:'POST',token:current.access_token}).catch(()=>{})}
 export async function verifyRecovery(email,code){if(!recoveryOperational)throw new ApiError('Recuperação ainda não liberada.');if(!/^\d{6,10}$/.test(code))throw new ApiError('Informe o código numérico.');abandonRecovery();const data=await request('/auth/v1/verify',{method:'POST',body:{email:normalizeEmail(email),token:code,type:'recovery'},write:true});if(!data?.access_token)throw new ApiError('Código não confirmado pelo provedor.');recoverySession={access_token:data.access_token,expires_at:data.expires_at??Math.floor(Date.now()/1000)+(data.expires_in||3600)};return true}
 export async function changePassword(password){if(!Object.values(passwordChecks(password)).every(Boolean))throw new ApiError('Confira os requisitos da senha.');const current=recoverySession;if(!current||current.expires_at<=Date.now()/1000)throw new ApiError('Valide um novo código de recuperação.');await request('/auth/v1/user',{method:'PUT',token:current.access_token,body:{password},write:true});recoverySession=null;await request('/auth/v1/logout?scope=global',{method:'POST',token:current.access_token});}
-export async function logout(scope='global'){const t=await token();return withSessionLock(async()=>{const current=refreshLocal();if(!current)return;try{if(current.access_token)await request('/auth/v1/logout?scope='+scope,{method:'POST',token:current.access_token})}finally{if(sameSession(refreshLocal(),current))store(null)}})}
+export async function logout(scope='global'){
+ const initial=refreshLocal();
+ try{await token()}catch(error){
+  await withSessionLock(()=>{if(sameSession(refreshLocal(),initial))store(null)});
+  throw error;
+ }
+ return withSessionLock(async()=>{const current=refreshLocal();if(!current)return;try{if(current.access_token)await request('/auth/v1/logout?scope='+scope,{method:'POST',token:current.access_token})}finally{if(sameSession(refreshLocal(),current))store(null)}})}
 export async function rpc(name,args={},write=false){if(config.publicApiReady===false)throw new ApiError('Integração de dados ainda não liberada.');if(!/^ls_[a-z_]+$/.test(name))throw new ApiError('Operação inválida.');return request('/rest/v1/rpc/'+name,{method:'POST',body:args,token:await token(),write})}
 export async function catalog(){return rpc('ls_catalog')}
 export async function content(){return rpc('ls_content')}

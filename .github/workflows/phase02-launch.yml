@@ -36,6 +36,10 @@ jobs:
       - run: pip install playwright==1.56.0
       - run: python -m playwright install --with-deps chromium webkit firefox
       - run: python tests/phase02-form.py
+      - name: Session refresh and offline logout
+        run: |
+          python -m http.server 8088 --bind 127.0.0.1 >/tmp/session-server.log 2>&1 &
+          LUENCE_TEST_URL=http://127.0.0.1:8088/ python tests/session-tabs.py
       - name: Hosted exact revision and public read-only smoke
         if: github.ref == 'refs/heads/main'
         env:

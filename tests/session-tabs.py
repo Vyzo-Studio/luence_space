@@ -1,10 +1,10 @@
 """Synthetic isolated HTTP fixture; tests browser session coordination, never real customer data."""
-import re,time
+import re,time,os
 from playwright.sync_api import sync_playwright
-URL="http://127.0.0.1:8000/luence_space/"
+URL=os.getenv("LUENCE_TEST_URL","http://127.0.0.1:8000/luence_space/")
 with sync_playwright() as p:
  for name,engine in [("chromium",p.chromium),("webkit",p.webkit)]:
-  browser=engine.launch()
+  browser=engine.launch(executable_path=os.getenv("CHROMIUM_PATH") if name=="chromium" else None)
   ctx=browser.new_context()
   calls=[]
   ctx.route(re.compile(r"/src/config\.mjs(?:\?.*)?$"),lambda r:r.fulfill(content_type="text/javascript",body='export const config={url:"https://qa.supabase.co",publishableKey:"sb_publishable_SYNTHETIC_QA_ONLY",writesEnabled:true}'))
@@ -29,4 +29,9 @@ with sync_playwright() as p:
   a.evaluate("()=>window.qaApi.logout()")
   assert b.evaluate("()=>window.qaApi.user()") is None
   print("CROSS_TAB_LOGOUT_PASS",name,flush=True)
+  a.evaluate("""()=>localStorage.setItem('luence.session.v1.https://qa.supabase.co',JSON.stringify({access_token:'expired',refresh_token:'offline',expires_at:1}))""")
+  a.route('https://qa.supabase.co/**',lambda route:route.abort())
+  assert a.evaluate('()=>window.qaApi.logout().then(()=>false,()=>true)')
+  assert b.evaluate('()=>window.qaApi.user()') is None
+  print("OFFLINE_LOCAL_LOGOUT_PASS",name,flush=True)
   browser.close()
