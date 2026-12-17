@@ -65,9 +65,21 @@ export function createScrollReveal(root){
    const job={animation,blur,timer:0};active.set(el,job);
    el.dataset.revealState='active';el.dataset.revealDelay=String(delay);
    animation.onfinish=()=>finish(el);animation.oncancel=()=>finish(el);
-   // Native effects naturally expire. This also clears a paused/cancelled
-   // effect or a lost finish event; no CSS class can leave content hidden.
-   job.timer=setTimeout(()=>finish(el),DURATION+delay+160);
+   // Commit the initial pose before progressing the animation clock. WebKit
+   // can skip the entire short effect when desktop layout/compositing work
+   // delays its first paint. Two native frames preserve the original pose,
+   // easing, duration and stagger without changing the ambient animation.
+   animation.pause();animation.currentTime=0;
+   // Absolute fail-open watchdog: if painting or playback is unavailable,
+   // never leave content blurred or translucent indefinitely.
+   job.timer=setTimeout(()=>finish(el),DURATION+delay+2000);
+   requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    if(active.get(el)!==job)return;
+    try{
+     animation.play();clearTimeout(job.timer);
+     job.timer=setTimeout(()=>finish(el),DURATION+delay+160);
+    }catch{finish(el)}
+   }));
   }catch{el.dataset.revealState='done'}
  }
  const observer=new IntersectionObserver(entries=>{

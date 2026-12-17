@@ -24,8 +24,8 @@ with sync_playwright() as p:
   errors=[];page.on("pageerror",lambda e:errors.append(str(e)))
   r=page.goto(URL,wait_until="domcontentloaded");assert r.status==200
   # Real entry URLs must invalidate the prior UI cache without clearing login/storage.
-  expect(page.locator('meta[name="luence-ui-revision"]')).to_have_attribute("content","auth21-20261216")
-  expect(page.locator('script[type="module"]')).to_have_attribute("src","./src/public.mjs?v=auth21-20261216")
+  expect(page.locator('meta[name="luence-ui-revision"]')).to_have_attribute("content","phase02-reveal-20261217")
+  expect(page.locator('script[type="module"]')).to_have_attribute("src","./src/public.mjs?v=phase02-reveal-20261217")
   expect(page.locator('link[rel="stylesheet"][href*="theme.css"]')).to_have_attribute("href","./src/theme.css?v=auth21-20261216")
   expect(page.get_by_role("heading",name="Detalhes que fazem a diferença.")).to_be_visible()
   for n in ["Molde F1","Blindagem","Banho de gel"]:expect(page.get_by_role("heading",name=n,exact=True)).to_be_visible()

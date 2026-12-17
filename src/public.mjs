@@ -1,4 +1,4 @@
-import {createScrollReveal} from './scroll-reveal.mjs?v=premium-reveal-20261215';
+import {createScrollReveal} from './scroll-reveal.mjs?v=phase02-reveal-20261217';
 import * as api from './api.mjs?v=auth21-20261216';
 import {publicCatalog} from './public-catalog.mjs?v=agenda-20261212';
 import {initialLooks,localFavorites,toggleLocal,getBrief,saveBrief} from './looks.mjs';
