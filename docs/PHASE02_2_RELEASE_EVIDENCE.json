@@ -1,0 +1,14 @@
+{
+  "project": "ftczbzgpezammxnjtyri",
+  "status": "PARTIALLY COMPLETED",
+  "checks": {
+    "external_numeric_confirmation_delivery": {"status": "BLOCKED", "evidence": ""},
+    "hosted_identity_verification_and_session": {"status": "BLOCKED", "evidence": ""},
+    "hosted_numeric_recovery_and_password_replacement": {"status": "BLOCKED", "evidence": ""},
+    "account_terms_privacy_and_recording": {"status": "BLOCKED", "evidence": ""},
+    "hosted_admin_mfa_and_protected_operations": {"status": "BLOCKED", "evidence": ""},
+    "hosted_calendar_booking_and_cleanup": {"status": "BLOCKED", "evidence": ""},
+    "hosted_customer_isolation_and_session_lifecycle": {"status": "BLOCKED", "evidence": ""},
+    "full_public_journey_and_regressions": {"status": "BLOCKED", "evidence": ""}
+  }
+}
