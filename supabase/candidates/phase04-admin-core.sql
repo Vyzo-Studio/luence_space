@@ -119,9 +119,9 @@ begin
  if p_from is null or p_to is null or p_to<p_from or p_to-p_from>30 then raise exception 'Invalid calendar range' using errcode='22023';end if;
  select * into cfg from public.ls_schedule where id;
  select duration_minutes into dur from public.ls_services where id=p_service and active and archived_at is null;
- select coalesce(jsonb_agg(jsonb_build_object('day',d.day,'windows',d.windows,'exceptions',d.exceptions,'breaks',d.breaks,'bookings',d.bookings,'slot_count',d.slot_count,
+ select coalesce(jsonb_agg(jsonb_build_object('day',d.day,'windows',d.windows,'exceptions',d.exceptions,'breaks',d.breaks,'bookings',d.bookings,'slot_count',jsonb_array_length(d.slots),'slots',d.slots,
  'state',case when d.closed then 'closed' when jsonb_array_length(d.windows)=0 then 'closed' when d.day<ls_private.local_day() then 'past'
- when d.day>ls_private.local_day()+cfg.horizon or dur is null then 'unavailable' when d.slot_count=0 then 'full' else 'available' end) order by d.day),'[]') into out
+ when d.day>ls_private.local_day()+cfg.horizon or dur is null then 'unavailable' when jsonb_array_length(d.slots)=0 then 'full' else 'available' end) order by d.day),'[]') into out
  from (
  select g.day::date as day,
  (select coalesce(jsonb_agg(jsonb_build_object('start_time',w.a,'end_time',w.b) order by w.a),'[]') from ls_private.phase04_windows(g.day::date) w) windows,
@@ -129,7 +129,7 @@ begin
  (select coalesce(jsonb_agg(to_jsonb(r) order by r.start_time),'[]') from ls_private.recurring_breaks r where extract(dow from g.day::date)::integer=any(r.weekdays) and (r.first_day is null or r.first_day<=g.day::date) and (r.last_day is null or r.last_day>=g.day::date)) breaks,
  (select coalesce(jsonb_agg(to_jsonb(k)-'phone'-'request_id'-'note'-'intake_reconfirmed_at' order by k.start_time),'[]') from public.ls_bookings k where k.day=g.day::date and (k.status<>'held' or k.expires_at>now())) bookings,
  (exists(select 1 from public.ls_exceptions e where e.day=g.day::date and e.kind='closed') or exists(select 1 from ls_private.recurring_breaks r where extract(dow from g.day::date)::integer=any(r.weekdays) and (r.first_day is null or r.first_day<=g.day::date) and (r.last_day is null or r.last_day>=g.day::date) and r.start_time=time '00:00' and r.end_time=time '24:00')) closed,
- (select count(*) from ls_private.phase04_slots(g.day::date,dur,null,p_service)) slot_count
+ (select coalesce(jsonb_agg(to_char(slot.start_time,'HH24:MI') order by slot.start_time),'[]') from ls_private.phase04_slots(g.day::date,dur,null,p_service) slot) slots
  from generate_series(p_from,p_to,interval '1 day') g(day)
  ) d;
  return jsonb_build_object('days',out,'schedule',to_jsonb(cfg),'service_id',p_service,'duration_minutes',dur,

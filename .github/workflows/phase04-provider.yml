@@ -47,7 +47,7 @@ jobs:
       - run: |
           npm test
           node tests/check-source.mjs
-          node --test tests/monthly-policy.test.mjs tests/phase02-domain.test.mjs
+          node --test tests/monthly-policy.test.mjs tests/phase02-domain.test.mjs tests/admin-timeline.test.mjs
       - uses: supabase/setup-cli@v1
         with:
           version: 2.116.0

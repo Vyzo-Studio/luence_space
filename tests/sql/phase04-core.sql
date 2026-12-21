@@ -24,6 +24,7 @@ do $$declare d date; b uuid; r jsonb; req uuid:=gen_random_uuid(); pr uuid:=gen_
  if jsonb_array_length(public.ls_slots('molde-f1',d))<>0 then raise exception 'Public release bypass';end if;
  r:=public.ls_admin_core('manual_booking',jsonb_build_object('customer_id','44000000-0000-4000-8000-000000000003','service_id','molde-f1','day',d,'start_time','08:00','request_id',gen_random_uuid(),'intake_reconfirmed',true));b:=(r->>'id')::uuid;
  if jsonb_array_length(public.ls_admin_calendar(d,d,'molde-f1')->'days'->0->'bookings')<>1 then raise exception 'Manual booking invisible';end if;
+ r:=public.ls_admin_calendar(d,d,'molde-f1')->'days'->0; if (r->>'slot_count')::integer<>jsonb_array_length(r->'slots') or (r->'slots') ? '08:00' then raise exception 'Timeline does not match authoritative free starts';end if;
  begin perform public.ls_admin_core('reschedule',jsonb_build_object('id',b,'day',d,'start_time','18:00','expected_day',d,'expected_start','08:00','request_id',req,'intake_reconfirmed',true));raise exception 'Invalid move accepted';exception when unique_violation then null;end;
  if public.ls_admin_booking_detail(b)->'booking'->>'start_time'<>'08:00:00' then raise exception 'Original appointment lost';end if;
  perform public.ls_admin_core('reschedule',jsonb_build_object('id',b,'day',d,'start_time','14:00','expected_day',d,'expected_start','08:00','request_id',req,'intake_reconfirmed',true));

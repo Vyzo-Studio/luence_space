@@ -235,3 +235,26 @@ body.public{isolation:isolate}
 .admin .phase04-weekdays{display:flex;flex-wrap:wrap;gap:9px;border:1px solid var(--border);border-radius:10px;padding:10px;min-width:0}
 .admin .phase04-weekdays .check{flex:0 0 auto;white-space:nowrap}
 .policy-text{white-space:pre-wrap;overflow-wrap:anywhere;max-height:320px;overflow:auto;padding:12px;border:1px solid var(--border);border-radius:10px}
+/* Exact shared-clock schedule, scrolls within its region on narrow screens. */
+.admin .phase04-timeline{margin-bottom:20px;min-width:0}
+.admin .phase04-time-legend{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:.8rem}
+.admin .phase04-time-legend span{display:flex;align-items:center;gap:6px}
+.admin .phase04-time-legend i{width:15px;height:14px;border:1px solid var(--border);border-radius:3px;display:inline-block}
+.admin .phase04-time-scroller{overflow-x:auto;padding:10px 0 15px;max-width:100%;scrollbar-width:thin}
+.admin .phase04-time-grid{display:grid;grid-template-columns:46px repeat(var(--columns),minmax(150px,1fr));gap:5px;min-width:calc(51px + var(--columns)*155px)}
+.admin .phase04-time-column,.admin .phase04-time-axis{min-width:0;display:grid;grid-template-rows:32px auto}
+.admin .phase04-time-column>strong,.admin .phase04-time-axis>strong{font-size:.8rem;text-align:center;align-content:center}
+.admin .phase04-time-track{position:relative;height:var(--clock-height);isolation:isolate;overflow:visible}
+.admin .phase04-time-column .phase04-time-track{border:1px solid var(--border);border-radius:5px;background:repeating-linear-gradient(to bottom,transparent 0,transparent calc(var(--hour) - 1px),var(--border) calc(var(--hour) - 1px),var(--border) var(--hour));background-color:var(--raised)}
+.admin .phase04-time-bar{position:absolute;top:var(--start);height:var(--length);overflow:hidden;border-radius:4px}
+.admin .phase04-time-bar.work,.admin .phase04-time-legend .work{background:#d7b97735;border-color:#a28149}
+.admin .phase04-time-bar.work{inset-inline:1px;z-index:0}
+.admin .phase04-time-bar.pause,.admin .phase04-time-legend .pause{background:repeating-linear-gradient(135deg,#98705b45 0 4px,#98705b90 4px 7px);border-color:#98705b}
+.admin .phase04-time-bar.pause{inset-inline:1px;z-index:1}
+.admin .phase04-time-bar.occupied,.admin .phase04-time-legend .occupied{background:#765a35;color:#fff;border-color:#765a35}
+.admin .phase04-time-bar.occupied{inset-inline:4px 12px;z-index:2;padding:3px;display:flex;flex-direction:column;gap:2px;font-size:.66rem;line-height:1.1}
+.admin .phase04-time-slot{position:absolute;top:var(--start);right:2px;width:8px;height:3px;background:#377b59;z-index:3}
+.admin .phase04-time-legend .slot{background:#377b59}
+.admin .phase04-time-tick{position:absolute;top:var(--start);right:0;font-size:.65rem;transform:translateY(-50%);font-variant-numeric:tabular-nums}
+.admin .phase04-time-closed{display:block;text-align:center;padding:10px 2px;font-size:.75rem}
+.admin .phase04-slots-text{font-variant-numeric:tabular-nums;line-height:1.9}

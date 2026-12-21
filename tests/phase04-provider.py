@@ -206,6 +206,10 @@ with sync_playwright() as pw:
         expect(page.get_by_role("heading",name="Atendimentos e disponibilidade")).to_be_visible(timeout=25000)
         page.get_by_role("button",name="Semana",exact=True).click()
         expect(page.locator(".phase04-week .phase04-day")).to_have_count(7,timeout=25000)
+        expect(page.locator(".phase04-timeline .phase04-time-column")).to_have_count(7)
+        expected_week=rpc("ls_admin_calendar",dict(p_from=(today-datetime.timedelta(days=today.weekday())).isoformat(),p_to=(today+datetime.timedelta(days=6-today.weekday())).isoformat(),p_service="molde-f1"),t2)["days"]
+        assert page.locator(".phase04-time-slot").count() == sum(d["slot_count"] for d in expected_week)
+        if width in [390,1440]:page.screenshot(path=f"test-results/phase04/{name}-{width}-{theme}-week.jpg",full_page=True,type="jpeg")
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
         page.get_by_role("button",name="Mês",exact=True).click()
         expect(page.locator(".phase04-month")).to_be_visible(timeout=25000)

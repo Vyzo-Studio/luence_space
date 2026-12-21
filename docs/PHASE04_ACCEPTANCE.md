@@ -1,6 +1,6 @@
 # LUENCE SPACE — Phase 04 · matriz rastreável (checkpoint 21/12/2026)
 
-**Produção não alterada nesta fase.** A coluna P03 é a linha de base auditada; candidato é uma classificação de trabalho, não homologação. Não promovemos linhas a VERIFIED sem evidência de produção. PASS isolado não equivale a PASS hospedado. A terceira revisão acrescenta termos e eventos; os testes nessa revisão ainda precisam concluir.
+**Produção não alterada nesta fase.** A coluna P03 é a linha de base auditada; candidato é uma classificação de trabalho, não homologação. Não promovemos linhas a VERIFIED sem evidência de produção. PASS isolado não equivale a PASS hospedado. A terceira revisão acrescentou termos e eventos (SQL fixture aprovado); a quarta acrescenta a linha do tempo proporcional. Regressão integral da revisão mais recente ainda precisa concluir.
 
 ## 196 critérios P03 — preservação individual
 
@@ -262,7 +262,8 @@ Mantidos os status históricos e suas evidências; não somar aos 196 nem imputa
 
 ## Evidências e dependências
 
-- CI SQL isolado: https://github.com/Vyzo-Studio/luence_space/actions/runs/50852480561 (job sql-contract aprovado na revisão f26ea52; actual-provider pendente no checkpoint).
+- CI SQL isolado: https://github.com/Vyzo-Studio/luence_space/actions/runs/50852480561 (sql-contract e actual-provider aprovados na revisão f26ea52, incluindo 42 combinações autenticadas e 300 segundos reais de hold).
+- Terceira revisão f5d5484: https://github.com/Vyzo-Studio/luence_space/actions/runs/50854276921 — sql-contract PASS, actual-provider pendente no checkpoint; regressão Phase 02: https://github.com/Vyzo-Studio/luence_space/actions/runs/50854276774.
 - Candidato: feat/luence-phase04; sem alterações em main ou banco hospedado.
 - SMTP externo/OTP, MFA administradora, confirmação do negócio, política de conta/intake e durações não fornecidas, backup/restore, autorização e configuração de entrega e homologação hospedada continuam pendentes.
-- Adicionais com preço/duração, mídia por serviço, fluxo offline completo de intake, política de reembolso/no-show para plano, atualização realtime, CMS integral, segurança e UX final ainda exigem trabalho.
+- Adicionais com preço/duração, mídia por serviço, fluxo offline completo de intake, política de reembolso/no-show para plano, atualização realtime, CMS integral, segurança e UX final ainda exigem trabalho. Linha do tempo proporcional diária/semanal implementada, ainda sem prova CI na quarta revisão.
