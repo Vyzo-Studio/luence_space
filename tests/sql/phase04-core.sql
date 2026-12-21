@@ -1,0 +1,69 @@
+\set ON_ERROR_STOP on
+begin;
+insert into auth.users values
+ ('44000000-0000-4000-8000-000000000001',now(),'{"full_name":"QA admin","phone":"+5561999800001"}'),
+ ('44000000-0000-4000-8000-000000000002',now(),'{"full_name":"QA client","phone":"+5561999800002"}');
+insert into public.luence_admin_users(user_id) values('44000000-0000-4000-8000-000000000001');
+update public.ls_release_flags set admin_enabled=true,account_enabled=true,booking_enabled=true,commercial_enabled=true where id;
+update public.ls_schedule set anchor='2026-12-01',start_time='08:00',end_time='18:30',step=30,horizon=30,hold=5,release_ready=false where id;
+update public.ls_business_settings set confirmed=true where id;
+insert into ls_private.intake_policy(id,terms,privacy_notice,responsible) values(true,'Synthetic fixture policy only, not production.','Synthetic fixture privacy only, not production.','44000000-0000-4000-8000-000000000001');
+insert into public.ls_customers(id,user_id,full_name,phone) values('44000000-0000-4000-8000-000000000003','44000000-0000-4000-8000-000000000002','QA Client','+5561999800002');
+insert into ls_private.intake(customer_id,first_name,last_name,policy_version,answer,health_consent) select '44000000-0000-4000-8000-000000000003','QA','Client',version,'no',true from ls_private.intake_policy;
+select set_config('request.jwt.claim.sub','44000000-0000-4000-8000-000000000001',true);
+select set_config('request.jwt.claims','{"aal":"aal1"}',true);
+set local role authenticated;
+do $$begin begin perform public.ls_admin_services();raise exception 'AAL1 access allowed';exception when insufficient_privilege then null;end;end$$;
+reset role;
+select set_config('request.jwt.claims','{"aal":"aal2"}',true);
+set local role authenticated;
+do $$declare d date; b uuid; r jsonb; req uuid:=gen_random_uuid(); pr uuid:=gen_random_uuid(); begin
+ select x::date into d from generate_series((now() at time zone 'America/Sao_Paulo')::date+1,(now() at time zone 'America/Sao_Paulo')::date+10,interval '1 day') x
+ where (extract(day from x)::int%2)=mod((extract(year from x)::int-2026)*12+extract(month from x)::int-12,2) order by x limit 1;
+ if not exists(select 1 from jsonb_array_elements(public.ls_admin_slots(d,'molde-f1')) x where x->>'start_time'='16:00') then raise exception 'Admin closed agenda unavailable';end if;
+ if jsonb_array_length(public.ls_slots('molde-f1',d))<>0 then raise exception 'Public release bypass';end if;
+ r:=public.ls_admin_core('manual_booking',jsonb_build_object('customer_id','44000000-0000-4000-8000-000000000003','service_id','molde-f1','day',d,'start_time','08:00','request_id',gen_random_uuid(),'intake_reconfirmed',true));b:=(r->>'id')::uuid;
+ if jsonb_array_length(public.ls_admin_calendar(d,d,'molde-f1')->'days'->0->'bookings')<>1 then raise exception 'Manual booking invisible';end if;
+ r:=public.ls_admin_calendar(d,d,'molde-f1')->'days'->0; if (r->>'slot_count')::integer<>jsonb_array_length(r->'slots') or (r->'slots') ? '08:00' then raise exception 'Timeline does not match authoritative free starts';end if;
+ begin perform public.ls_admin_core('reschedule',jsonb_build_object('id',b,'day',d,'start_time','18:00','expected_day',d,'expected_start','08:00','request_id',req,'intake_reconfirmed',true));raise exception 'Invalid move accepted';exception when unique_violation then null;end;
+ if public.ls_admin_booking_detail(b)->'booking'->>'start_time'<>'08:00:00' then raise exception 'Original appointment lost';end if;
+ perform public.ls_admin_core('reschedule',jsonb_build_object('id',b,'day',d,'start_time','14:00','expected_day',d,'expected_start','08:00','request_id',req,'intake_reconfirmed',true));
+ perform public.ls_admin_core('reschedule',jsonb_build_object('id',b,'day',d,'start_time','14:00','expected_day',d,'expected_start','08:00','request_id',req,'intake_reconfirmed',true));
+ if public.ls_admin_booking_detail(b)->'booking'->>'end_time'<>'16:30:00' then raise exception 'Snapshot lost';end if;
+ if jsonb_array_length(public.ls_admin_booking_detail(b)->'changes')<>1 then raise exception 'Duplicate history';end if;
+ if not exists(select 1 from jsonb_array_elements(public.ls_admin_outbox()->'events') x where x->>'kind'='reschedule' and x->>'state'='awaiting_provider') then raise exception 'Missing outbox event';end if;
+ begin perform public.ls_admin_rule_action('break_save',jsonb_build_object('weekdays',jsonb_build_array(0,1,2,3,4,5,6),'first_day',d,'last_day',d,'start_time','14:00','end_time','15:00'));raise exception 'Conflict accepted';exception when unique_violation then null;end;
+ perform public.ls_admin_core('staff_note',jsonb_build_object('id',b,'note','private synthetic note'));
+ if public.ls_admin_booking_detail(b)->>'staff_note'<>'private synthetic note' then raise exception 'Missing note';end if;
+ perform public.ls_admin_payment('booking_receipt',jsonb_build_object('booking_id',b,'agreed_cents',8500,'amount_cents',1000,'method','credit_card','verified_payment',true,'request_id',pr));
+ perform public.ls_admin_payment('booking_receipt',jsonb_build_object('booking_id',b,'agreed_cents',8500,'amount_cents',1000,'method','credit_card','verified_payment',true,'request_id',pr));
+ if (public.ls_admin_booking_detail(b)->'receipts'->0->>'method')<>'credit_card' or jsonb_array_length(public.ls_admin_booking_detail(b)->'receipts')<>1 then raise exception 'Payment method or idempotency failed';end if;
+ if (public.ls_admin_overview()->>'received_today')::integer<>1000 then raise exception 'Dashboard receipt wrong';end if;
+ if (public.ls_admin_customers('QA',0,25)->>'total')::int<>1 then raise exception 'CRM count wrong';end if;
+ perform public.ls_admin_account_terms('Synthetic account terms version. Never production text.','Synthetic account privacy version. Never production text.',true);
+end $$;
+reset role;
+select set_config('request.jwt.claim.sub','44000000-0000-4000-8000-000000000002',true);
+select set_config('request.jwt.claims','{"aal":"aal1"}',true);
+set local role authenticated;
+do $$begin
+ begin perform public.ls_account();raise exception 'Account terms bypass';exception when insufficient_privilege then null;end;
+ perform public.ls_account_terms_accept((public.ls_account_terms()->>'version')::uuid);
+ perform public.ls_account_terms_accept((public.ls_account_terms()->>'version')::uuid);
+ if not (public.ls_account_terms()->>'accepted')::boolean then raise exception 'Terms acceptance missing';end if;
+ if public.ls_account()::text like '%private synthetic note%' then raise exception 'Leaked staff note';end if;
+ if not exists(select 1 from jsonb_array_elements(public.ls_customer_options('read')->'notices') x where x->>'title'='Atendimento remarcado') then raise exception 'Missing owned customer notice';end if;
+ begin perform public.ls_admin_rules();raise exception 'Unauthorized rule access';exception when insufficient_privilege then null;end;
+end$$;
+reset role;
+select set_config('request.jwt.claim.sub','44000000-0000-4000-8000-000000000001',true);
+select set_config('request.jwt.claims','{"aal":"aal2"}',true);
+set local role authenticated;
+do $$begin
+ if (public.ls_admin_customers_filtered(p_filter=>'linked')->>'total')::int<>1 then raise exception 'Customer filter mismatch';end if;
+ perform public.ls_admin_customer_note('44000000-0000-4000-8000-000000000003','Synthetic private CRM note');
+ if public.ls_admin_customer_detail('44000000-0000-4000-8000-000000000003')->>'staff_note'<>'Synthetic private CRM note' then raise exception 'CRM note not persisted';end if;
+end$$;
+reset role;
+rollback;
+\echo PHASE04 SQL FIXTURE PASS (not actual provider or hosted verification)

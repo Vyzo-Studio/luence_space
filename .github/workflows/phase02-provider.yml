@@ -1,7 +1,7 @@
 name: Phase 02 actual isolated provider QA
 on:
   push:
-    branches: [fix/luence-phase02-launch, fix/luence-auth21, main]
+    branches: [fix/luence-phase02-launch, fix/luence-auth21, feat/luence-phase04, main]
     paths:
       - 'supabase/**'
       - 'tests/phase02-provider.py'
@@ -36,14 +36,14 @@ jobs:
           subprocess.run(['psql',db,'-v','ON_ERROR_STOP=1','-f','supabase/candidates/rebuild.sql'],check=True)
           subprocess.run(['psql',db,'-v','ON_ERROR_STOP=1','-f','supabase/candidates/storage.sql'],check=True)
           subprocess.run(['psql',db,'-v','ON_ERROR_STOP=1','-f','supabase/candidates/operations.sql'],check=True)
-          for file in ['monthly-retirement.sql','intake.sql','booking-refinement.sql','legacy-policy-hardening.sql','phase02-admin-alias.sql']:
+          for file in ['monthly-retirement.sql','intake.sql','booking-refinement.sql','legacy-policy-hardening.sql','phase02-admin-alias.sql','phase04-admin-core.sql','phase04-finance.sql','phase04-account-events.sql']:
               subprocess.run(['psql',db,'-v','ON_ERROR_STOP=1','-f','supabase/candidates/'+file],check=True)
 
           subprocess.run(['psql',db,'-v','ON_ERROR_STOP=1','-c',"notify pgrst, 'reload schema'"],check=True)
           PY
       - run: pip install Pillow==11.3.0
       - run: python3 tests/phase02-provider.py
-      - run: pip install playwright==1.56.0 && python -m playwright install --with-deps chromium
+      - run: pip install playwright==1.56.0 && (python -m playwright install --with-deps chromium || { sleep 10; python -m playwright install --with-deps chromium; })
       - run: python3 tests/phase02-form.py --provider
       - if: always()
         run: supabase stop --no-backup

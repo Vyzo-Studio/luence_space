@@ -1,0 +1,247 @@
+"""Phase 04 actual provider regression. The imported harness rejects every non-local endpoint."""
+from pathlib import Path
+exec(Path('tests/phase02-provider.py').read_text().split('# Phase 02:')[0],globals())
+a,_=signup("phase04-a@qa.invalid","QA Phase Four A","+5561999800001")
+b,_=signup("phase04-b@qa.invalid","QA Phase Four B","+5561999800002")
+admin,_=signup("phase04-admin@qa.invalid","QA Phase Four Admin","+5561999800003")
+ta,tb,t1=a["access_token"],b["access_token"],admin["access_token"]
+sql("insert into public.luence_admin_users(user_id) values ('"+str(uuid.UUID(admin["user"]["id"]))+"')")
+sql("update public.ls_release_flags set account_enabled=true,admin_enabled=true,booking_enabled=true,commercial_enabled=true,media_enabled=true,stock_enabled=true where id")
+factor=auth("factors",dict(factor_type="totp",friendly_name="Phase04 QA"),t1)
+challenge=auth("factors/"+factor["id"]+"/challenge",{},t1)
+session=auth("factors/"+factor["id"]+"/verify",dict(challenge_id=challenge["id"],code=totp(factor["totp"]["secret"])),t1)
+t2=session["access_token"]
+assert rpc("ls_admin_access",token=t2)["allowed"]
+def core(action,payload,token=t2,ok=True): return rpc("ls_admin_core",dict(p_action=action,p_payload=payload),token,ok)
+def admin_slots(day,service="molde-f1",booking=None): return [x["start_time"] for x in rpc("ls_admin_slots",dict(p_day=day,p_service=service,p_booking=booking),t2)]
+def public_slots(day,service="molde-f1"): return [x["start_time"] for x in rpc("ls_slots",dict(p_service=service,p_day=day))]
+def cal(day,token=t2): return rpc("ls_admin_calendar",dict(p_from=day,p_to=day,p_service="molde-f1"),token)
+def detail(id):return rpc("ls_admin_booking_detail",dict(p_id=id),t2)
+today=datetime.datetime.now(ZoneInfo("America/Sao_Paulo")).date()
+def parity(d): return d.day%2==((d.year-2026)*12+d.month-12)%2
+day=next(today+datetime.timedelta(days=i) for i in range(1,12) if parity(today+datetime.timedelta(days=i))).isoformat()
+other=next(today+datetime.timedelta(days=i) for i in range(1,12) if not parity(today+datetime.timedelta(days=i))).isoformat()
+for token in (None,ta,t1):
+    rpc("ls_admin_calendar",dict(p_from=day,p_to=day,p_service="molde-f1"),token,False)
+    rpc("ls_admin_services",token=token,ok=False)
+    rpc("ls_admin_customers",dict(p_search="",p_page=0,p_size=25),token,False)
+    core("customer_save",dict(full_name="Unauthorized QA",phone="+5561999800099"),token,False)
+print("PHASE04 AUTHORIZATION PASS anon/customer/AAL1 denied",flush=True)
+rpc("ls_account",token=ta);rpc("ls_account",token=tb)
+customers=rpc("ls_admin_customers",dict(p_search="Phase Four",p_page=0,p_size=1),t2)
+assert customers["total"]==2 and len(customers["rows"])==1
+customers=rpc("ls_admin_customers",dict(p_search="Phase Four",p_page=0,p_size=25),t2)["rows"]
+ca=next(c["id"] for c in customers if c["full_name"].endswith(" A"))
+cb=next(c["id"] for c in customers if c["full_name"].endswith(" B"))
+payload=dict(customer_id=ca,service_id="molde-f1",day=day,start_time="08:00",request_id=rid(),intake_reconfirmed=True)
+core("manual_booking",payload,ok=False)
+assert not rpc("ls_operational_status")["booking_ready"]
+assert admin_slots(day)[-1]=="16:00" and public_slots(day)==[]
+assert cal(day)["days"][0]["state"]=="available" and cal(other)["days"][0]["state"]=="closed"
+def rule(action,payload,token=t2,ok=True):return rpc("ls_admin_rule_action",dict(p_action=action,p_payload=payload),token,ok)
+all_days=list(range(7))
+rule("schedule_rules",dict(weekdays=all_days,monthly_parity_enabled=True,min_advance_minutes=10080,confirmed=True))
+assert not admin_slots(day)
+rule("schedule_rules",dict(weekdays=all_days,monthly_parity_enabled=True,min_advance_minutes=0,confirmed=True))
+br=rule("break_save",dict(weekdays=all_days,start_time="08:00",end_time="10:30",first_day=day,last_day=day,reason="QA"))
+assert "08:00" not in admin_slots(day)
+rule("break_remove",dict(id=br["id"]))
+rule("service_rule_save",dict(service_id="molde-f1",weekdays=all_days,start_time="10:00",end_time="18:30"))
+assert admin_slots(day)[0]=="10:00"
+rule("service_rule_remove",dict(service_id="molde-f1"))
+assert admin_slots(day)[0]=="08:00"
+print("PHASE04 shared scheduling rules, minimum lead, recurring break, service restriction PASS",flush=True)
+
+rpc("ls_admin_setup",dict(p_payload=dict(controller="QA synthetic controller",legal_email="qa@qa.invalid",retention="Synthetic QA only.",confirmed=True)),t2)
+rpc("ls_intake_admin",dict(p_action="configure",p_payload=dict(legal_review=True,terms="Synthetic test terms only, never production text.",privacy_notice="Synthetic test privacy only, never production text.")),t2)
+for token,last,phone in [(ta,"A","+5561999800001"),(tb,"B","+5561999800002")]:
+    version=rpc("ls_intake",dict(p_action="read"),token)["version"]
+    assert rpc("ls_intake",dict(p_action="save",p_payload=dict(version=version,first_name="QA",last_name=last,phone=phone,answer="no",terms=True,privacy=True,risk=True,adult=True,health_consent=True)),token)["ready"]
+first=core("manual_booking",payload)
+assert core("manual_booking",payload)["id"]==first["id"]
+assert first["id"] in [k["id"] for k in cal(day)["days"][0]["bookings"]]
+rule("break_save",dict(weekdays=all_days,start_time="08:00",end_time="09:00",first_day=day,last_day=day,reason="Conflict"),ok=False)
+assert not rpc("ls_admin_rules",token=t2)["breaks"]
+assert not public_slots(day)
+rpc("ls_schedule_control",dict(p_ready=True),t2)
+assert "08:00" not in public_slots(day)
+second=core("manual_booking",dict(customer_id=cb,service_id="molde-f1",day=day,start_time="11:00",request_id=rid(),intake_reconfirmed=True))
+old=detail(first["id"])["booking"]
+move=dict(id=first["id"],day=day,start_time="11:30",expected_day=day,expected_start="08:00",request_id=rid(),intake_reconfirmed=True)
+core("reschedule",move,ok=False)
+assert detail(first["id"])["booking"]["start_time"]==old["start_time"]
+# Change catalogue while keeping historical booking snapshots intact.
+s=next(x for x in rpc("ls_admin_services",token=t2) if x["id"]=="molde-f1")
+update=dict(id=s["id"],name=s["name"],price_cents=9000,regular_price_cents=10000,duration_minutes=120,description=s["description"],sort_order=s["sort_order"],inclusions=s["inclusions"],promotional=True,active=True,archive=False)
+core("service_save",update)
+assert next(x for x in rpc("ls_catalog") if x["id"]=="molde-f1")["price_cents"]==9000
+assert detail(first["id"])["booking"]["duration_minutes"]==150
+move.update(start_time="14:00",request_id=rid())
+assert core("reschedule",move)["id"]==first["id"]
+assert core("reschedule",move)["id"]==first["id"]
+moved=detail(first["id"])
+assert moved["booking"]["start_time"]=="14:00:00" and moved["booking"]["end_time"]=="16:30:00"
+assert moved["booking"]["price_cents"]==8500 and len(moved["changes"])==1
+assert "08:00" in public_slots(day) and "14:00" not in public_slots(day)
+assert next(k for k in rpc("ls_account",token=ta)["bookings"] if k["id"]==first["id"])["start_time"]=="14:00:00"
+assert all(k["id"]!=first["id"] for k in rpc("ls_account",token=tb)["bookings"])
+print("PHASE04 atomic reschedule, retained snapshots, idempotency, availability and customer sync PASS",flush=True)
+# Competing move and real customer hold: exactly one can take overlapping intervals.
+move2=dict(id=first["id"],day=day,start_time="08:00",expected_day=day,expected_start="14:00",request_id=rid(),intake_reconfirmed=True)
+def compete(which):
+ try:
+    if which==0:return core("reschedule",move2)
+    return rpc("ls_hold",dict(p_payload=dict(service_id="molde-f1",day=day,start_time="08:30",request_id=rid(),intake_reconfirmed=True)),tb)
+ except AssertionError:return None
+with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool: results=list(pool.map(compete,[0,1]))
+assert len([r for r in results if r])==1
+if results[1]: rpc("ls_release_hold",dict(p_id=results[1]["id"]),tb)
+core("staff_note",dict(id=first["id"],note="Private synthetic operational note"))
+assert detail(first["id"])["staff_note"]=="Private synthetic operational note"
+assert "Private synthetic operational note" not in json.dumps(rpc("ls_account",token=ta))
+rpc("ls_admin_booking_detail",dict(p_id=first["id"]),ta,False)
+# Edit exception atomically; conflicting new window rolls back.
+e=act("exception",dict(day=day,kind="block",start_time="17:00",end_time="18:00",reason="QA"),t2)
+core("edit_exception",dict(id=e["id"],day=day,kind="block",start_time="11:00",end_time="12:00",reason="Conflict"),ok=False)
+assert next(k for k in cal(day)["days"][0]["exceptions"] if k["id"]==e["id"])["start_time"]=="17:00:00"
+core("edit_exception",dict(id=e["id"],day=day,kind="block",start_time="17:30",end_time="18:00",reason="Edited"))
+assert next(k for k in cal(day)["days"][0]["exceptions"] if k["id"]==e["id"])["start_time"]=="17:30:00"
+assert core("customer_save",dict(id=ca,full_name="QA Phase Four A edited",phone="+5561999800001",preferences="QA"))["id"]==ca
+assert rpc("ls_admin_customer_detail",dict(p_id=ca),t2)["customer"]["linked"]
+core("customer_save",dict(full_name="Duplicate QA",phone="+5561999800001"),ok=False)
+offline=core("customer_save",dict(full_name="Offline QA",phone="+5561999800004"))
+core("manual_booking",dict(customer_id=offline["id"],service_id="molde-f1",day=day,start_time="16:00",request_id=rid(),intake_reconfirmed=True),ok=False)
+new=core("service_save",dict(name="Test service",description="Synthetic",price_cents=3000,regular_price_cents=None,duration_minutes=45,sort_order=100,inclusions=[],promotional=False,active=True,archive=False))
+assert new["id"] in [x["id"] for x in rpc("ls_catalog")]
+core("service_save",dict(id=new["id"],name="Test service",description="Synthetic",price_cents=3000,duration_minutes=45,sort_order=100,inclusions=[],promotional=False,active=False,archive=True))
+assert new["id"] not in [x["id"] for x in rpc("ls_catalog")]
+print("PHASE04 service CRUD, exception rollback, private notes, CRM and offline safety PASS",flush=True)
+# Controlled fixture past appointment: no actual waiting or hosted write.
+sql("update public.ls_bookings set day=ls_private.local_day()-1 where id='"+str(uuid.UUID(second["id"]))+"'")
+core("no_show",dict(id=second["id"],request_id=rid()))
+assert detail(second["id"])["booking"]["status"]=="no_show"
+assert next(k for k in rpc("ls_account",token=tb)["bookings"] if k["id"]==second["id"])["status"]=="no_show"
+overview=rpc("ls_admin_overview",token=t2)
+assert overview["customer_count"]==3 and overview["received_today"]==0
+print("PHASE04 no-show and dashboard actual database aggregates PASS",flush=True)
+def payment(action,payload,token=t2,ok=True):return rpc("ls_admin_payment",dict(p_action=action,p_payload=payload),token,ok)
+pay=dict(booking_id=first["id"],agreed_cents=8500,amount_cents=1000,method="credit_card",verified_payment=True,request_id=rid())
+payment("booking_receipt",pay,ta,False)
+r1=payment("booking_receipt",pay)
+assert payment("booking_receipt",pay)["id"]==r1["id"]
+payment("booking_receipt",dict(pay,method="debit_card",amount_cents=2000,request_id=rid()))
+payment("booking_receipt",dict(pay,amount_cents=9000,request_id=rid()),ok=False)
+legacy=dict(pay,method="card",amount_cents=500,request_id=rid())
+act("booking_receipt",legacy,t2)
+payment("booking_receipt",dict(legacy,method="credit_card"),ok=False)
+payment("expense",dict(description="Synthetic QA expense",amount_cents=500,method="debit_card",request_id=rid()))
+finance=rpc("ls_admin_financial_summary",dict(p_from=today.isoformat(),p_to=today.isoformat()),t2)
+assert finance["receipts"]==3500 and finance["expenses"]==500 and finance["net_cents"]==3000
+assert {m["method"]:m["cents"] for m in finance["methods"]}=={"credit_card":1000,"debit_card":2000,"card":500}
+assert finance["service_receipts"][0]["received_cents"]==3500
+assert [r["method"] for r in detail(first["id"])["receipts"]].count("card")==1
+print("PHASE04 financial actual centavos, legacy method preservation, independent credit/debit and duplicate rejection PASS",flush=True)
+outbox=rpc("ls_admin_outbox",token=t2)
+assert not outbox["delivery_enabled"] and any(e["kind"]=="reschedule" for e in outbox["events"])
+assert any(e["kind"]=="confirmation" and e["state"]=="obsolete" for e in outbox["events"])
+rpc("ls_customer_options",dict(p_action="save",p_payload=dict(reminders=True)),ta)
+rpc("ls_admin_outbox_config",dict(p_lead_minutes=60),t2)
+assert any(e["kind"]=="reminder" and e["state"]=="awaiting_provider" for e in rpc("ls_admin_outbox",token=t2)["events"])
+rpc("ls_customer_options",dict(p_action="save",p_payload=dict(reminders=False)),ta)
+assert not any(e["kind"]=="reminder" and e["state"]=="awaiting_provider" for e in rpc("ls_admin_outbox",token=t2)["events"])
+
+rpc("ls_admin_outbox",token=ta,ok=False)
+assert any(n["title"]=="Atendimento remarcado" for n in rpc("ls_customer_options",dict(p_action="read"),ta)["notices"])
+assert not rpc("ls_account_terms")["configured"]
+version=rpc("ls_admin_account_terms",dict(p_terms="Synthetic ordinary terms for isolated QA only.",p_privacy="Synthetic privacy notice for isolated QA only.",p_confirmed=True),t2)["version"]
+rpc("ls_account",token=ta,ok=False)
+rpc("ls_account_terms_accept",dict(p_version=version),ta)
+assert rpc("ls_account_terms",token=ta)["accepted"] and not rpc("ls_account_terms",token=tb)["accepted"]
+rpc("ls_account_terms_accept",dict(p_version=version),tb)
+assert rpc("ls_admin_customers_filtered",dict(p_filter="offline"),t2)["total"]==1
+assert rpc("ls_admin_customers_filtered",dict(p_filter="no_show"),t2)["total"]==1
+rpc("ls_admin_customer_note",dict(p_customer=ca,p_note="private CRM QA note"),t2)
+assert rpc("ls_admin_customer_detail",dict(p_id=ca),t2)["staff_note"]=="private CRM QA note"
+assert "private CRM QA note" not in json.dumps(rpc("ls_account",token=ta))
+rpc("ls_admin_customer_note",dict(p_customer=ca,p_note="unauthorized"),ta,False)
+rpc("ls_admin_customers_filtered",dict(p_filter="all"),ta,False)
+
+assert rpc("ls_account",token=ta)["profile"]["full_name"]
+print("PHASE04 ordinary terms versioned acceptance, scope and internal notices/outbox PASS",flush=True)
+
+
+# Real elapsed appointment hold, not an edited timestamp.
+hold_start=public_slots(day)[0]
+hold=rpc("ls_hold",dict(p_payload=dict(service_id="molde-f1",day=day,start_time=hold_start,request_id=rid(),intake_reconfirmed=True)),tb)
+clock=time.monotonic()
+assert hold_start not in public_slots(day)
+# Actual provider session is kept only in runner memory for authenticated browser tests.
+from playwright.sync_api import sync_playwright,expect
+import threading
+from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
+class Quiet(SimpleHTTPRequestHandler):
+    def log_message(self,*args):pass
+server=ThreadingHTTPServer(("127.0.0.1",0),Quiet)
+threading.Thread(target=server.serve_forever,daemon=True).start()
+base="http://127.0.0.1:"+str(server.server_port)+"/"
+origin="https://isolated.supabase.co"
+config="export const config="+json.dumps(dict(url=origin,publishableKey="sb_publishable_local_only",accountEnabled=True,signupEnabled=True,recoveryEnabled=True,writesEnabled=True,adminEnabled=True,publicApiReady=True))
+Path("test-results/phase04").mkdir(parents=True,exist_ok=True)
+with sync_playwright() as pw:
+ for name in ["chromium","webkit","firefox"]:
+    browser=getattr(pw,name).launch()
+    for width in [320,360,390,430,768,1024,1440]:
+      for theme in ["light","dark"]:
+        page=browser.new_page(viewport={"width":width,"height":900},has_touch=width<=430)
+        def intercept(route):
+            req=route.request
+            if req.url.startswith(base+"src/config.mjs"):
+                return route.fulfill(content_type="application/javascript",body=config)
+            if req.url.startswith(base):return route.continue_()
+            if not req.url.startswith(origin+"/"):return route.abort()
+            path=req.url[len(origin):]
+            headers={"apikey":KEY,"content-type":"application/json"}
+            if "authorization" in req.headers:headers["authorization"]=req.headers["authorization"]
+            response=page.request.fetch(URL+path,method=req.method,data=req.post_data,headers=headers,max_redirects=0)
+            return route.fulfill(response=response,headers={"access-control-allow-origin":"*","content-type":"application/json"})
+        page.route("**/*",intercept)
+        payload=dict(access_token=session["access_token"],refresh_token=session["refresh_token"],expires_at=session.get("expires_at",int(time.time())+3600))
+        page.add_init_script("localStorage.setItem("+json.dumps("luence.session.v1."+origin)+","+json.dumps(json.dumps(payload))+");localStorage.setItem('luence.theme',"+json.dumps(theme)+")")
+        page.goto(base+"admin3.html#hoje")
+        expect(page.get_by_role("heading",name="Hoje",exact=True)).to_be_visible(timeout=25000)
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
+        page.goto(base+"admin3.html#agenda")
+        expect(page.get_by_role("heading",name="Atendimentos e disponibilidade")).to_be_visible(timeout=25000)
+        page.get_by_role("button",name="Semana",exact=True).click()
+        expect(page.locator(".phase04-week .phase04-day")).to_have_count(7,timeout=25000)
+        expect(page.locator(".phase04-timeline .phase04-time-column")).to_have_count(7)
+        expected_week=rpc("ls_admin_calendar",dict(p_from=(today-datetime.timedelta(days=today.weekday())).isoformat(),p_to=(today+datetime.timedelta(days=6-today.weekday())).isoformat(),p_service="molde-f1"),t2)["days"]
+        assert page.locator(".phase04-time-slot").count() == sum(d["slot_count"] for d in expected_week)
+        if width in [390,1440]:page.screenshot(path=f"test-results/phase04/{name}-{width}-{theme}-week.jpg",full_page=True,type="jpeg")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
+        page.get_by_role("button",name="Mês",exact=True).click()
+        expect(page.locator(".phase04-month")).to_be_visible(timeout=25000)
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
+        if width in [390,1440]:page.screenshot(path=f"test-results/phase04/{name}-{width}-{theme}-month.jpg",full_page=True,type="jpeg")
+        page.goto(base+"admin3.html#servicos")
+        expect(page.get_by_role("heading",name="Serviços",exact=True)).to_be_visible(timeout=25000)
+        expect(page.get_by_role("heading",name="Criar serviço")).to_be_visible()
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
+        page.goto(base+"admin3.html#clientes")
+        expect(page.get_by_role("heading",name="Clientes",exact=True)).to_be_visible(timeout=25000)
+        if width==390 and theme=="light":
+            page.get_by_label("Situação",exact=True).select_option("offline")
+            page.get_by_role("button",name="Buscar",exact=True).click()
+            expect(page.get_by_text("1 clientes · Página 1")).to_be_visible(timeout=25000)
+            page.get_by_role("button",name="Abrir ficha",exact=True).click()
+            expect(page.get_by_role("heading",name="Nota interna da cliente",exact=True)).to_be_visible(timeout=25000)
+
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
+        page.close()
+        print(f"PHASE04 AUTHENTICATED UI PASS {name} {width} {theme}",flush=True)
+    browser.close()
+server.shutdown()
+time.sleep(max(0,clock+305-time.monotonic()))
+assert hold_start in public_slots(day), "Hold interval still occupied after actual elapsed 300 seconds"
+rpc("ls_confirm_hold",dict(p_payload=dict(id=hold["id"])),tb,False)
+print("PHASE04 elapsed hold expiry 300s PASS",flush=True)
