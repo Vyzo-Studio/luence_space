@@ -56,5 +56,14 @@ do $$begin
  begin perform public.ls_admin_rules();raise exception 'Unauthorized rule access';exception when insufficient_privilege then null;end;
 end$$;
 reset role;
+select set_config('request.jwt.claim.sub','44000000-0000-4000-8000-000000000001',true);
+select set_config('request.jwt.claims','{"aal":"aal2"}',true);
+set local role authenticated;
+do $$begin
+ if (public.ls_admin_customers_filtered(p_filter=>'linked')->>'total')::int<>1 then raise exception 'Customer filter mismatch';end if;
+ perform public.ls_admin_customer_note('44000000-0000-4000-8000-000000000003','Synthetic private CRM note');
+ if public.ls_admin_customer_detail('44000000-0000-4000-8000-000000000003')->>'staff_note'<>'Synthetic private CRM note' then raise exception 'CRM note not persisted';end if;
+end$$;
+reset role;
 rollback;
 \echo PHASE04 SQL FIXTURE PASS (not actual provider or hosted verification)

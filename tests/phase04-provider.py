@@ -158,6 +158,14 @@ rpc("ls_account",token=ta,ok=False)
 rpc("ls_account_terms_accept",dict(p_version=version),ta)
 assert rpc("ls_account_terms",token=ta)["accepted"] and not rpc("ls_account_terms",token=tb)["accepted"]
 rpc("ls_account_terms_accept",dict(p_version=version),tb)
+assert rpc("ls_admin_customers_filtered",dict(p_filter="offline"),t2)["total"]==1
+assert rpc("ls_admin_customers_filtered",dict(p_filter="no_show"),t2)["total"]==1
+rpc("ls_admin_customer_note",dict(p_customer=ca,p_note="private CRM QA note"),t2)
+assert rpc("ls_admin_customer_detail",dict(p_id=ca),t2)["staff_note"]=="private CRM QA note"
+assert "private CRM QA note" not in json.dumps(rpc("ls_account",token=ta))
+rpc("ls_admin_customer_note",dict(p_customer=ca,p_note="unauthorized"),ta,False)
+rpc("ls_admin_customers_filtered",dict(p_filter="all"),ta,False)
+
 assert rpc("ls_account",token=ta)["profile"]["full_name"]
 print("PHASE04 ordinary terms versioned acceptance, scope and internal notices/outbox PASS",flush=True)
 
@@ -221,6 +229,13 @@ with sync_playwright() as pw:
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
         page.goto(base+"admin3.html#clientes")
         expect(page.get_by_role("heading",name="Clientes",exact=True)).to_be_visible(timeout=25000)
+        if width==390 and theme=="light":
+            page.get_by_label("Situação",exact=True).select_option("offline")
+            page.get_by_role("button",name="Buscar",exact=True).click()
+            expect(page.get_by_text("1 clientes · Página 1")).to_be_visible(timeout=25000)
+            page.get_by_role("button",name="Abrir ficha",exact=True).click()
+            expect(page.get_by_role("heading",name="Nota interna da cliente",exact=True)).to_be_visible(timeout=25000)
+
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
         page.close()
         print(f"PHASE04 AUTHENTICATED UI PASS {name} {width} {theme}",flush=True)

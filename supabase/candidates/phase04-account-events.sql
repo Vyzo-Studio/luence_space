@@ -183,5 +183,65 @@ revoke all on function public.ls_admin_outbox_config(integer) from public,anon,a
 grant execute on function public.ls_admin_outbox_config(integer) to authenticated;
 revoke all on function public.ls_admin_outbox() from public,anon,authenticated;
 grant execute on function public.ls_admin_outbox() to authenticated;
+
+-- CRM operations remain in the administrative security boundary. No health
+-- answers/restrictions are included in the generic customer record.
+create table ls_private.customer_staff_notes(
+ customer_id uuid primary key references public.ls_customers(id),
+ note text not null check(char_length(note)<=1000),actor uuid not null references auth.users(id),
+ updated_at timestamptz not null default now()
+);
+alter table ls_private.customer_staff_notes enable row level security;
+revoke all on ls_private.customer_staff_notes from public,anon,authenticated;
+create function public.ls_admin_customer_note(p_customer uuid,p_note text) returns jsonb
+language plpgsql security definer set search_path='' as $$
+begin
+ perform ls_private.require_admin();perform ls_private.require_feature('admin');
+ if p_note is null or char_length(p_note)>1000 or not exists(select 1 from public.ls_customers where id=p_customer) then raise exception 'Invalid customer note';end if;
+ insert into ls_private.customer_staff_notes(customer_id,note,actor) values(p_customer,trim(p_note),auth.uid())
+ on conflict(customer_id) do update set note=excluded.note,actor=excluded.actor,updated_at=now();
+ insert into public.ls_audit(actor,action,target) values(auth.uid(),'phase04_customer_note',p_customer);
+ return jsonb_build_object('ok',true);
+end $$;
+create function public.ls_admin_customers_filtered(p_search text default '',p_page integer default 0,p_size integer default 25,
+ p_filter text default 'all',p_from date default null,p_to date default null) returns jsonb
+language plpgsql stable security definer set search_path='' as $$
+declare q text:=trim(coalesce(p_search,''));out jsonb;
+begin
+ perform ls_private.require_admin();perform ls_private.require_feature('admin');
+ if p_filter is null or p_filter not in('all','linked','offline','returning','upcoming','completed','cancelled','no_show') or
+ p_page is null or p_size is null or p_page not between 0 and 10000 or p_size not between 1 and 100 or char_length(q)>160 or
+ (p_from is not null and p_to is not null and p_from>p_to) then raise exception 'Invalid customer filter';end if;
+ with customers as (
+ select c.id,c.full_name,c.phone,c.created_at,c.user_id is not null linked,
+ (select count(*) from public.ls_bookings b where b.customer_id=c.id and b.status='completed') completed
+ from public.ls_customers c
+ where (q='' or strpos(lower(c.full_name),lower(q))>0 or strpos(c.phone,q)>0)
+ and (p_from is null or (c.created_at at time zone 'America/Sao_Paulo')::date>=p_from)
+ and (p_to is null or (c.created_at at time zone 'America/Sao_Paulo')::date<=p_to)
+ and (p_filter not in('linked','offline') or (p_filter='linked')=(c.user_id is not null))
+ and (p_filter not in('upcoming','completed','cancelled','no_show') or exists(select 1 from public.ls_bookings b where b.customer_id=c.id and
+ (b.status=p_filter or p_filter='upcoming' and b.status in('pending','confirmed') and (b.day+b.start_time) at time zone 'America/Sao_Paulo'>now())))
+ ),filtered as (select * from customers where p_filter<>'returning' or completed>=2)
+ select jsonb_build_object('total',(select count(*) from filtered),'page',p_page,'size',p_size,'rows',
+ (select coalesce(jsonb_agg(to_jsonb(r) order by r.full_name,r.id),'[]') from (select * from filtered order by full_name,id limit p_size offset p_page::bigint*p_size) r)) into out;
+ return out;
+end $$;
+create or replace function public.ls_admin_customer_detail(p_id uuid) returns jsonb language plpgsql stable security definer set search_path='' as $$
+begin
+ perform ls_private.require_admin();perform ls_private.require_feature('admin');
+ if not exists(select 1 from public.ls_customers where id=p_id) then raise exception 'Customer not found';end if;
+ return jsonb_build_object('customer',(select to_jsonb(c)-'user_id'||jsonb_build_object('linked',c.user_id is not null) from public.ls_customers c where id=p_id),
+ 'staff_note',(select n.note from ls_private.customer_staff_notes n where n.customer_id=p_id),
+ 'customer_preferences',(select to_jsonb(s)-'customer_id' from public.ls_customer_settings s where s.customer_id=p_id),
+ 'account_acceptance',(select jsonb_build_object('version',a.version,'accepted_at',a.accepted_at,'current',a.version=v.version) from ls_private.account_acceptances a join public.ls_customers c on c.user_id=a.user_id left join ls_private.account_terms_current v on v.id where c.id=p_id order by a.accepted_at desc limit 1),
+ 'safety_review',(select jsonb_build_object('version',i.policy_version,'current',i.policy_version=p.version,'reviewed',i.reviewed,'withdrawn',i.withdrawn_at is not null,'updated_at',i.updated_at) from ls_private.intake i cross join ls_private.intake_policy p where i.customer_id=p_id and p.responsible=auth.uid()),
+ 'privacy_pending',(select count(*) from public.ls_privacy_requests q where q.customer_id=p_id and q.status='pending'),
+ 'bookings',(select coalesce(jsonb_agg(to_jsonb(k)-'phone'-'request_id' order by k.day desc,k.start_time desc),'[]') from (select * from public.ls_bookings where customer_id=p_id and status<>'held' order by day desc,start_time desc limit 100) k),
+ 'plans',(select coalesce(jsonb_agg(jsonb_build_object('id',p.id,'title',p.title,'agreed_cents',p.agreed_cents) order by p.created_at desc),'[]') from public.ls_plans p where p.customer_id=p_id));
+end $$;
+revoke all on function public.ls_admin_customer_note(uuid,text),public.ls_admin_customers_filtered(text,integer,integer,text,date,date) from public,anon,authenticated;
+grant execute on function public.ls_admin_customer_note(uuid,text),public.ls_admin_customers_filtered(text,integer,integer,text,date,date) to authenticated;
+
 notify pgrst,'reload schema';
 commit;
