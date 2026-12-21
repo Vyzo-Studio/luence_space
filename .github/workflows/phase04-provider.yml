@@ -6,6 +6,36 @@ on:
 permissions:
   contents: read
 jobs:
+  sql-contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: qa_only
+          POSTGRES_DB: luence_qa
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: qa_only
+      PGDATABASE: luence_qa
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          psql -v ON_ERROR_STOP=1 -f tests/sql/bootstrap.sql
+          for file in rebuild.sql operations.sql monthly-retirement.sql intake.sql booking-refinement.sql legacy-policy-hardening.sql phase02-admin-alias.sql phase04-admin-core.sql phase04-finance.sql; do
+            psql -v ON_ERROR_STOP=1 -f supabase/candidates/$file
+          done
+          psql -v ON_ERROR_STOP=1 -f tests/sql/phase04-core.sql
   actual-provider:
     runs-on: ubuntu-24.04
     timeout-minutes: 35
@@ -33,7 +63,7 @@ jobs:
           db=s.get('DB_URL','postgresql://postgres:postgres@127.0.0.1:54322/postgres')
           assert urlparse(db).hostname in ('localhost','127.0.0.1')
           subprocess.run(['psql',db,'-v','ON_ERROR_STOP=1','-c','create table public.luence_admin_users(user_id uuid primary key references auth.users)'],check=True)
-          for file in ['rebuild.sql','storage.sql','operations.sql','monthly-retirement.sql','intake.sql','booking-refinement.sql','legacy-policy-hardening.sql','phase02-admin-alias.sql','phase04-admin-core.sql']:
+          for file in ['rebuild.sql','storage.sql','operations.sql','monthly-retirement.sql','intake.sql','booking-refinement.sql','legacy-policy-hardening.sql','phase02-admin-alias.sql','phase04-admin-core.sql','phase04-finance.sql']:
               subprocess.run(['psql',db,'-v','ON_ERROR_STOP=1','-f','supabase/candidates/'+file],check=True)
           subprocess.run(['psql',db,'-v','ON_ERROR_STOP=1','-c',"notify pgrst, 'reload schema'"],check=True)
           PY

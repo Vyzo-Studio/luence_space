@@ -3,6 +3,21 @@ begin;
 -- Preserve the historical status vocabulary and append only a new outcome.
 alter table public.ls_bookings drop constraint ls_bookings_status_check;
 alter table public.ls_bookings add constraint ls_bookings_status_check check(status in ('held','pending','confirmed','completed','cancelled','expired','no_show'));
+alter table public.ls_schedule add column min_advance_minutes integer not null default 0 check(min_advance_minutes between 0 and 10080);
+alter table public.ls_schedule add column working_weekdays integer[] not null default array[0,1,2,3,4,5,6] check(cardinality(working_weekdays)>0 and working_weekdays <@ array[0,1,2,3,4,5,6] and array_position(working_weekdays,null) is null);
+alter table public.ls_schedule add column monthly_parity_enabled boolean not null default true;
+create table ls_private.recurring_breaks(
+ id uuid primary key default gen_random_uuid(), weekdays integer[] not null check(cardinality(weekdays)>0 and weekdays <@ array[0,1,2,3,4,5,6] and array_position(weekdays,null) is null),
+ start_time time not null,end_time time not null check(start_time<end_time), first_day date,last_day date,
+ reason text not null default '' check(char_length(reason)<=300),check(first_day is null or last_day is null or first_day<=last_day)
+);
+create table ls_private.service_availability(
+ service_id text primary key references public.ls_services(id), weekdays integer[] not null check(cardinality(weekdays)>0 and weekdays <@ array[0,1,2,3,4,5,6] and array_position(weekdays,null) is null),
+ start_time time not null,end_time time not null check(start_time<end_time)
+);
+alter table ls_private.recurring_breaks enable row level security;
+alter table ls_private.service_availability enable row level security;
+revoke all on ls_private.recurring_breaks,ls_private.service_availability from public,anon,authenticated;
 alter table public.ls_services add column regular_price_cents integer check(regular_price_cents is null or regular_price_cents>=price_cents);
 alter table public.ls_services add column promotional boolean not null default true;
 alter table public.ls_services add column inclusions jsonb not null default '[]'::jsonb check(jsonb_typeof(inclusions)='array');
@@ -41,31 +56,35 @@ create index ls_exceptions_day_idx on public.ls_exceptions(day,start_time,end_ti
 create function ls_private.phase04_windows(p_day date) returns table(a time,b time)
 language sql stable set search_path='' as $$
  select s.start_time,s.end_time from public.ls_schedule s
- where s.id and s.anchor is not null and ls_private.monthly_day(p_day,s.anchor)
+ where s.id and s.anchor is not null and extract(dow from p_day)::integer=any(s.working_weekdays) and (not s.monthly_parity_enabled or ls_private.monthly_day(p_day,s.anchor))
  union all select e.start_time,e.end_time from public.ls_exceptions e where e.day=p_day and e.kind='open'
 $$;
-create function ls_private.phase04_fits(p_day date,p_start time,p_end time,p_exclude uuid default null)
+create function ls_private.phase04_fits(p_day date,p_start time,p_end time,p_exclude uuid default null,p_service text default null)
 returns boolean language sql stable set search_path='' as $$
  select coalesce(p_start<p_end
  and not exists(select 1 from public.ls_exceptions e where e.day=p_day and e.kind='closed')
- and not exists(select 1 from generate_series(extract(epoch from p_start)::int,extract(epoch from p_end)::int-1,60) as z(second)
-  where not exists(select 1 from ls_private.phase04_windows(p_day) w
-    where z.second>=extract(epoch from w.a) and least(z.second+60,extract(epoch from p_end))<=extract(epoch from w.b)))
+ and coalesce((select range_agg(int4range(ceil(extract(epoch from w.a))::int,floor(extract(epoch from w.b))::int,'[)')) @>
+     int4range(extract(epoch from p_start)::int,extract(epoch from p_end)::int,'[)')
+    from ls_private.phase04_windows(p_day) w where w.a<w.b),false)
  and not exists(select 1 from public.ls_exceptions e where e.day=p_day and e.kind='block' and p_start<e.end_time and e.start_time<p_end)
+ and not exists(select 1 from ls_private.recurring_breaks r where extract(dow from p_day)::integer=any(r.weekdays)
+  and (r.first_day is null or r.first_day<=p_day) and (r.last_day is null or r.last_day>=p_day) and p_start<r.end_time and r.start_time<p_end)
+ and not exists(select 1 from ls_private.service_availability r where r.service_id=p_service
+   and (not extract(dow from p_day)::integer=any(r.weekdays) or p_start<r.start_time or p_end>r.end_time))
  and not exists(select 1 from public.ls_bookings k where k.day=p_day and k.id is distinct from p_exclude
   and k.status in('held','pending','confirmed','completed') and (k.status<>'held' or k.expires_at>now())
   and p_start<k.end_time and k.start_time<p_end),false)
 $$;
-create function ls_private.phase04_slots(p_day date,p_duration integer,p_exclude uuid default null)
+create function ls_private.phase04_slots(p_day date,p_duration integer,p_exclude uuid default null,p_service text default null)
 returns table(start_time time) language sql stable set search_path='' as $$
  select (time '00:00'+make_interval(mins=>g.m))::time
  from public.ls_schedule c cross join lateral generate_series(0,1439,c.step) g(m)
  where c.id and c.anchor is not null and c.start_time is not null and c.end_time is not null
   and p_duration between 1 and 720 and g.m+p_duration<1440
   and p_day between ls_private.local_day() and ls_private.local_day()+c.horizon
-  and (p_day+time '00:00'+make_interval(mins=>g.m)) at time zone 'America/Sao_Paulo'>now()
+  and (p_day+time '00:00'+make_interval(mins=>g.m)) at time zone 'America/Sao_Paulo'>now()+make_interval(mins=>c.min_advance_minutes)
   and ls_private.phase04_fits(p_day,(time '00:00'+make_interval(mins=>g.m))::time,
-       (time '00:00'+make_interval(mins=>g.m+p_duration))::time,p_exclude)
+       (time '00:00'+make_interval(mins=>g.m+p_duration))::time,p_exclude,p_service)
  order by 1
 $$;
 create function ls_private.phase04_write_ready() returns void language plpgsql stable set search_path='' as $$
@@ -83,7 +102,14 @@ begin
  end if;
 end $$;
 revoke all on function ls_private.phase04_write_ready() from public,anon,authenticated;
-revoke all on function ls_private.phase04_windows(date),ls_private.phase04_fits(date,time,time,uuid),ls_private.phase04_slots(date,integer,uuid) from public,anon,authenticated;
+revoke all on function ls_private.phase04_windows(date),ls_private.phase04_fits(date,time,time,uuid,text),ls_private.phase04_slots(date,integer,uuid,text) from public,anon,authenticated;
+
+create or replace function ls_private.available(p_service text,p_day date,p_exclude uuid default null)
+returns table(start_time time) language sql stable set search_path='' as $$
+ select a.start_time from public.ls_schedule c join public.ls_services s on s.id=p_service and s.duration_minutes is not null
+ cross join lateral ls_private.phase04_slots(p_day,s.duration_minutes,p_exclude,p_service) a
+ where c.id and c.release_ready and c.hold is not null and (select booking_enabled from public.ls_release_flags where id)
+$$;
 
 create function public.ls_admin_calendar(p_from date,p_to date,p_service text default 'molde-f1') returns jsonb
 language plpgsql stable security definer set search_path='' as $$
@@ -93,16 +119,17 @@ begin
  if p_from is null or p_to is null or p_to<p_from or p_to-p_from>30 then raise exception 'Invalid calendar range' using errcode='22023';end if;
  select * into cfg from public.ls_schedule where id;
  select duration_minutes into dur from public.ls_services where id=p_service and active and archived_at is null;
- select coalesce(jsonb_agg(jsonb_build_object('day',d.day,'windows',d.windows,'exceptions',d.exceptions,'bookings',d.bookings,'slot_count',d.slot_count,
+ select coalesce(jsonb_agg(jsonb_build_object('day',d.day,'windows',d.windows,'exceptions',d.exceptions,'breaks',d.breaks,'bookings',d.bookings,'slot_count',d.slot_count,
  'state',case when d.closed then 'closed' when jsonb_array_length(d.windows)=0 then 'closed' when d.day<ls_private.local_day() then 'past'
  when d.day>ls_private.local_day()+cfg.horizon or dur is null then 'unavailable' when d.slot_count=0 then 'full' else 'available' end) order by d.day),'[]') into out
  from (
- select g.day::date day,
+ select g.day::date as day,
  (select coalesce(jsonb_agg(jsonb_build_object('start_time',w.a,'end_time',w.b) order by w.a),'[]') from ls_private.phase04_windows(g.day::date) w) windows,
  (select coalesce(jsonb_agg(to_jsonb(e) order by e.start_time),'[]') from public.ls_exceptions e where e.day=g.day::date) exceptions,
+ (select coalesce(jsonb_agg(to_jsonb(r) order by r.start_time),'[]') from ls_private.recurring_breaks r where extract(dow from g.day::date)::integer=any(r.weekdays) and (r.first_day is null or r.first_day<=g.day::date) and (r.last_day is null or r.last_day>=g.day::date)) breaks,
  (select coalesce(jsonb_agg(to_jsonb(k)-'phone'-'request_id'-'note'-'intake_reconfirmed_at' order by k.start_time),'[]') from public.ls_bookings k where k.day=g.day::date and (k.status<>'held' or k.expires_at>now())) bookings,
- exists(select 1 from public.ls_exceptions e where e.day=g.day::date and e.kind='closed') closed,
- (select count(*) from ls_private.phase04_slots(g.day::date,dur,null)) slot_count
+ (exists(select 1 from public.ls_exceptions e where e.day=g.day::date and e.kind='closed') or exists(select 1 from ls_private.recurring_breaks r where extract(dow from g.day::date)::integer=any(r.weekdays) and (r.first_day is null or r.first_day<=g.day::date) and (r.last_day is null or r.last_day>=g.day::date) and r.start_time=time '00:00' and r.end_time=time '24:00')) closed,
+ (select count(*) from ls_private.phase04_slots(g.day::date,dur,null,p_service)) slot_count
  from generate_series(p_from,p_to,interval '1 day') g(day)
  ) d;
  return jsonb_build_object('days',out,'schedule',to_jsonb(cfg),'service_id',p_service,'duration_minutes',dur,
@@ -111,6 +138,21 @@ begin
  where k.status='open' order by k.first_day limit 100) w));
 end $$;
 
+create or replace function public.ls_calendar_month(p_service text,p_month date) returns jsonb language plpgsql stable security definer set search_path='' as $$
+declare c public.ls_schedule%rowtype;first_day date;last_day date;d date;st text;out jsonb:='[]'::jsonb;
+begin
+ if auth.uid() is null or not exists(select 1 from auth.users where id=auth.uid() and email_confirmed_at is not null) then raise exception 'Verified account required' using errcode='42501';end if;
+ select * into c from public.ls_schedule where id;
+ if p_month is null or p_month<date_trunc('month',ls_private.local_day())::date or p_month>ls_private.local_day()+90 then return out;end if;
+ first_day:=date_trunc('month',p_month)::date;last_day:=(first_day+interval '1 month - 1 day')::date;
+ for d in select generate_series(first_day,last_day,interval '1 day')::date loop
+ st:=case when d<ls_private.local_day() then 'past'
+ when not c.release_ready or c.horizon is null or d>ls_private.local_day()+c.horizon or not exists(select 1 from public.ls_services where id=p_service and active and duration_minutes is not null) then 'unavailable'
+ when exists(select 1 from public.ls_exceptions where day=d and kind='closed') or not exists(select 1 from ls_private.phase04_windows(d)) or exists(select 1 from ls_private.recurring_breaks r where extract(dow from d)::integer=any(r.weekdays) and (r.first_day is null or r.first_day<=d) and (r.last_day is null or r.last_day>=d) and r.start_time=time '00:00' and r.end_time=time '24:00') then 'closed'
+ when exists(select 1 from ls_private.available(p_service,d)) then 'available' else 'full' end;
+ out:=out||jsonb_build_array(jsonb_build_object('day',d,'state',st));
+ end loop;return out;
+end $$;
 create function public.ls_admin_slots(p_day date,p_service text,p_booking uuid default null) returns jsonb
 language plpgsql stable security definer set search_path='' as $$
 declare dur integer;
@@ -121,7 +163,7 @@ begin
  else
   select duration_minutes into dur from public.ls_services where id=p_service and active and archived_at is null;
  end if;
- return (select coalesce(jsonb_agg(jsonb_build_object('start_time',to_char(s.start_time,'HH24:MI')) order by s.start_time),'[]') from ls_private.phase04_slots(p_day,dur,p_booking) s);
+ return (select coalesce(jsonb_agg(jsonb_build_object('start_time',to_char(s.start_time,'HH24:MI')) order by s.start_time),'[]') from ls_private.phase04_slots(p_day,dur,p_booking,p_service) s);
 end $$;
 
 create function public.ls_admin_booking_detail(p_id uuid) returns jsonb
@@ -172,10 +214,17 @@ begin
 end $$;
 
 create function public.ls_admin_overview() returns jsonb language plpgsql stable security definer set search_path='' as $$
-declare d date:=ls_private.local_day(); m date:=date_trunc('month',d)::date;
+declare d date:=ls_private.local_day(); m date:=date_trunc('month',d)::date; work_minutes integer; occupied_minutes integer;
 begin
  perform ls_private.require_admin();perform ls_private.require_feature('admin');
+ select count(*),count(*) filter(where exists(select 1 from public.ls_bookings b where b.day=d and b.status in('held','pending','confirmed','completed') and (b.status<>'held' or b.expires_at>now()) and tm.t>=b.start_time and tm.t<b.end_time))
+ into work_minutes,occupied_minutes from (select (time '00:00'+make_interval(mins=>q.m))::time t from generate_series(0,1439) q(m)) tm
+ where exists(select 1 from ls_private.phase04_windows(d) w where tm.t>=w.a and tm.t<w.b)
+ and not exists(select 1 from public.ls_exceptions e where e.day=d and (e.kind='closed' or e.kind='block' and tm.t>=e.start_time and tm.t<e.end_time))
+ and not exists(select 1 from ls_private.recurring_breaks r where extract(dow from d)::integer=any(r.weekdays) and (r.first_day is null or r.first_day<=d) and (r.last_day is null or r.last_day>=d) and tm.t>=r.start_time and tm.t<r.end_time);
  return jsonb_build_object(
+ 'working_minutes',work_minutes,'occupied_minutes',occupied_minutes,
+ 'f1_slots_today',(select count(*) from public.ls_services s cross join lateral ls_private.phase04_slots(d,s.duration_minutes,null,s.id) where s.id='molde-f1' and s.active),
  'today_count',(select count(*) from public.ls_bookings where day=d and status in('pending','confirmed','completed','no_show','cancelled')),
  'upcoming_count',(select count(*) from public.ls_bookings where (day+start_time) at time zone 'America/Sao_Paulo'>now() and status in('pending','confirmed')),
  'pending_count',(select count(*) from public.ls_bookings where day>=d and status='pending'),
@@ -192,7 +241,7 @@ begin
  'refunds_month',(select coalesce(sum(amount_cents),0) from public.ls_refunds where (created_at at time zone 'America/Sao_Paulo')::date between m and d),
  'expenses_month',(select coalesce(sum(amount_cents),0) from public.ls_expenses where (created_at at time zone 'America/Sao_Paulo')::date between m and d),
  'pending_cents',(select coalesce(sum(greatest(coalesce(b.negotiated_cents,b.price_cents)-(select coalesce(sum(r.amount_cents),0) from public.ls_receipts r where r.booking_id=b.id),0)),0) from public.ls_bookings b where b.status in('confirmed','completed') and b.plan_line_id is null),
- 'bookings',(select coalesce(jsonb_agg(to_jsonb(b)-'phone'-'request_id'-'note' order by day,start_time),'[]') from (select * from public.ls_bookings where day>=d and status in('pending','confirmed') order by day,start_time limit 20)b)
+ 'bookings',(select coalesce(jsonb_agg(to_jsonb(b)-'phone'-'request_id'-'note' order by day,start_time),'[]') from (select * from public.ls_bookings where (day+start_time) at time zone 'America/Sao_Paulo'>now() and status in('pending','confirmed') order by day,start_time limit 20)b)
  );
 end $$;
 
@@ -220,7 +269,7 @@ begin
    raise exception 'Request conflict' using errcode='23505';
   end if;
   select * into s from public.ls_services where id=x->>'service_id' and active and archived_at is null and duration_minutes is not null;
-  if not found or not exists(select 1 from ls_private.phase04_slots(d,s.duration_minutes,null) a where a.start_time=t) then raise exception 'Slot unavailable' using errcode='23505';end if;
+  if not found or not exists(select 1 from ls_private.phase04_slots(d,s.duration_minutes,null,s.id) a where a.start_time=t) then raise exception 'Slot unavailable' using errcode='23505';end if;
   insert into public.ls_bookings(customer_id,customer_name,phone,service_id,service_name,price_cents,duration_minutes,day,start_time,end_time,note,status,request_id,intake_reconfirmed_at)
   values(c.id,c.full_name,c.phone,s.id,s.name,s.price_cents,s.duration_minutes,d,t,t+make_interval(mins=>s.duration_minutes),coalesce(x->>'note',''),'confirmed',rid,now()) returning id into v_id;
  elsif p_action='reschedule' then
@@ -237,7 +286,7 @@ begin
   if (x->>'expected_day')::date is distinct from b.day or (x->>'expected_start')::time is distinct from b.start_time then raise exception 'Booking changed' using errcode='23505';end if;
   perform ls_private.require_intake(b.customer_id);
   if x->>'intake_reconfirmed' is distinct from 'true' then raise exception 'Reconfirm intake' using errcode='42501';end if;
-  if not exists(select 1 from ls_private.phase04_slots(d,b.duration_minutes,b.id) a where a.start_time=t) then raise exception 'Slot unavailable' using errcode='23505';end if;
+  if not exists(select 1 from ls_private.phase04_slots(d,b.duration_minutes,b.id,b.service_id) a where a.start_time=t) then raise exception 'Slot unavailable' using errcode='23505';end if;
   if b.plan_line_id is not null and not exists(select 1 from public.ls_plan_lines l join public.ls_plans p on p.id=l.plan_id where l.id=b.plan_line_id and p.valid_until>=d and not p.refunded) then raise exception 'Plan expired';end if;
   old_val:=jsonb_build_object('day',b.day,'start_time',b.start_time,'end_time',b.end_time);
   en:=t+make_interval(mins=>b.duration_minutes);new_val:=jsonb_build_object('day',d,'start_time',t,'end_time',en);
@@ -272,7 +321,7 @@ begin
   -- Check every affected future active booking against the new windows, ignoring only itself.
   if exists(select 1 from public.ls_bookings kb where kb.day in(old_e.day,d) and kb.day>=ls_private.local_day()
    and kb.status in('held','pending','confirmed') and (kb.status<>'held' or kb.expires_at>now())
-   and not ls_private.phase04_fits(kb.day,kb.start_time,kb.end_time,kb.id)) then raise exception 'Reconcile conflicting booking before modifying exception' using errcode='23505';end if;
+   and not ls_private.phase04_fits(kb.day,kb.start_time,kb.end_time,kb.id,kb.service_id)) then raise exception 'Reconcile conflicting booking before modifying exception' using errcode='23505';end if;
  elsif p_action='customer_save' then
   v_id:=nullif(x->>'id','')::uuid;nm:=trim(coalesce(x->>'full_name',''));ph:=x->>'phone';pref:=coalesce(x->>'preferences','');
   if char_length(nm) not between 3 and 160 or ph is null or ph !~ '^\+55[0-9]{10,11}$' or char_length(pref)>1000 then raise exception 'Invalid contact fields';end if;
@@ -309,6 +358,58 @@ begin
  insert into public.ls_audit(actor,action,target) values(auth.uid(),'phase04_'||p_action,v_id);
  return jsonb_build_object('ok',true,'id',v_id);
 end $$;
+create function public.ls_admin_rules() returns jsonb language plpgsql stable security definer set search_path='' as $$
+begin
+ perform ls_private.require_admin();perform ls_private.require_feature('admin');
+ return jsonb_build_object('schedule',(select to_jsonb(s) from public.ls_schedule s where id),
+ 'breaks',(select coalesce(jsonb_agg(to_jsonb(b) order by start_time),'[]') from ls_private.recurring_breaks b),
+ 'services',(select coalesce(jsonb_agg(to_jsonb(r)),'[]') from ls_private.service_availability r));
+end $$;
+create function public.ls_admin_rule_action(p_action text,p_payload jsonb) returns jsonb language plpgsql security definer set search_path='' as $$
+declare x jsonb:=coalesce(p_payload,'{}'); days integer[]; a time;z time; fid date;lid date;v_id uuid;service text;advance_minutes integer;
+begin
+ perform ls_private.require_admin();perform ls_private.require_feature('admin');perform ls_private.require_feature('booking');perform ls_private.lock_studio();perform ls_private.expire_holds();
+ if p_action in('schedule_rules','break_save','service_rule_save') then
+  if jsonb_typeof(x->'weekdays') is distinct from 'array' then raise exception 'Invalid weekdays';end if;
+  select array_agg(distinct v::integer order by v::integer) into days from jsonb_array_elements_text(x->'weekdays') q(v);
+  if days is null or not days <@ array[0,1,2,3,4,5,6] or array_position(days,null) is not null then raise exception 'Invalid weekdays';end if;
+ end if;
+ if p_action in('break_save','service_rule_save') then
+  a:=case when p_action='break_save' and x->>'full_day'='true' then time '00:00' else (x->>'start_time')::time end;z:=case when p_action='break_save' and x->>'full_day'='true' then time '24:00' else (x->>'end_time')::time end;
+  if a is null or z is null or z<=a or extract(second from a)<>0 or extract(second from z)<>0 then raise exception 'Invalid interval';end if;
+ end if;
+ case p_action
+ when 'schedule_rules' then
+  if x->>'confirmed' is distinct from 'true' then raise exception 'Confirmation required';end if;
+  advance_minutes:=(x->>'min_advance_minutes')::integer;
+  if advance_minutes is null or advance_minutes not between 0 and 10080 then raise exception 'Invalid advance period';end if;
+  update public.ls_schedule set working_weekdays=days,monthly_parity_enabled=coalesce((x->>'monthly_parity_enabled')::boolean,true),min_advance_minutes=advance_minutes where id;
+ when 'break_save' then
+  v_id:=nullif(x->>'id','')::uuid;fid:=nullif(x->>'first_day','')::date;lid:=nullif(x->>'last_day','')::date;
+  if fid is not null and lid is not null and lid<fid then raise exception 'Invalid date range';end if;
+  if v_id is null then insert into ls_private.recurring_breaks(weekdays,start_time,end_time,first_day,last_day,reason) values(days,a,z,fid,lid,coalesce(x->>'reason','')) returning id into v_id;
+  else update ls_private.recurring_breaks set weekdays=days,start_time=a,end_time=z,first_day=fid,last_day=lid,reason=coalesce(x->>'reason','') where id=v_id;if not found then raise exception 'Break not found';end if;end if;
+ when 'break_remove' then
+  v_id:=(x->>'id')::uuid;delete from ls_private.recurring_breaks where id=v_id;if not found then raise exception 'Break not found';end if;
+ when 'service_rule_save' then
+  service:=x->>'service_id';
+  if not exists(select 1 from public.ls_services s where s.id=service) then raise exception 'Service not found';end if;
+  insert into ls_private.service_availability(service_id,weekdays,start_time,end_time) values(service,days,a,z)
+  on conflict(service_id) do update set weekdays=excluded.weekdays,start_time=excluded.start_time,end_time=excluded.end_time;
+ when 'service_rule_remove' then
+  delete from ls_private.service_availability where service_id=x->>'service_id';
+ else raise exception 'Unknown action';end case;
+ if p_action in('schedule_rules','break_save','service_rule_save') and exists(select 1 from public.ls_bookings b
+  where b.day>=ls_private.local_day() and b.status in('held','pending','confirmed') and (b.status<>'held' or b.expires_at>now())
+  and not ls_private.phase04_fits(b.day,b.start_time,b.end_time,b.id,b.service_id)) then
+  raise exception 'Reconcile conflicting booking before modifying exception' using errcode='23505';
+ end if;
+ insert into public.ls_audit(actor,action,target) values(auth.uid(),'phase04_'||p_action,v_id);
+ return jsonb_build_object('ok',true,'id',v_id);
+end $$;
+revoke all on function public.ls_admin_rules(),public.ls_admin_rule_action(text,jsonb) from public,anon,authenticated;
+grant execute on function public.ls_admin_rules(),public.ls_admin_rule_action(text,jsonb) to authenticated;
+
 revoke all on function public.ls_admin_calendar(date,date,text),public.ls_admin_slots(date,text,uuid),public.ls_admin_booking_detail(uuid),
  public.ls_admin_services(),public.ls_admin_customers(text,integer,integer),public.ls_admin_customer_detail(uuid),public.ls_admin_overview(),public.ls_admin_core(text,jsonb) from public,anon,authenticated;
 grant execute on function public.ls_admin_calendar(date,date,text),public.ls_admin_slots(date,text,uuid),public.ls_admin_booking_detail(uuid),

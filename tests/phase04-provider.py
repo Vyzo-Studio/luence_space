@@ -38,6 +38,20 @@ core("manual_booking",payload,ok=False)
 assert not rpc("ls_operational_status")["booking_ready"]
 assert admin_slots(day)[-1]=="16:00" and public_slots(day)==[]
 assert cal(day)["days"][0]["state"]=="available" and cal(other)["days"][0]["state"]=="closed"
+def rule(action,payload,token=t2,ok=True):return rpc("ls_admin_rule_action",dict(p_action=action,p_payload=payload),token,ok)
+all_days=list(range(7))
+rule("schedule_rules",dict(weekdays=all_days,monthly_parity_enabled=True,min_advance_minutes=10080,confirmed=True))
+assert not admin_slots(day)
+rule("schedule_rules",dict(weekdays=all_days,monthly_parity_enabled=True,min_advance_minutes=0,confirmed=True))
+br=rule("break_save",dict(weekdays=all_days,start_time="08:00",end_time="10:30",first_day=day,last_day=day,reason="QA"))
+assert "08:00" not in admin_slots(day)
+rule("break_remove",dict(id=br["id"]))
+rule("service_rule_save",dict(service_id="molde-f1",weekdays=all_days,start_time="10:00",end_time="18:30"))
+assert admin_slots(day)[0]=="10:00"
+rule("service_rule_remove",dict(service_id="molde-f1"))
+assert admin_slots(day)[0]=="08:00"
+print("PHASE04 shared scheduling rules, minimum lead, recurring break, service restriction PASS",flush=True)
+
 rpc("ls_admin_setup",dict(p_payload=dict(controller="QA synthetic controller",legal_email="qa@qa.invalid",retention="Synthetic QA only.",confirmed=True)),t2)
 rpc("ls_intake_admin",dict(p_action="configure",p_payload=dict(legal_review=True,terms="Synthetic test terms only, never production text.",privacy_notice="Synthetic test privacy only, never production text.")),t2)
 for token,last,phone in [(ta,"A","+5561999800001"),(tb,"B","+5561999800002")]:
@@ -46,6 +60,8 @@ for token,last,phone in [(ta,"A","+5561999800001"),(tb,"B","+5561999800002")]:
 first=core("manual_booking",payload)
 assert core("manual_booking",payload)["id"]==first["id"]
 assert first["id"] in [k["id"] for k in cal(day)["days"][0]["bookings"]]
+rule("break_save",dict(weekdays=all_days,start_time="08:00",end_time="09:00",first_day=day,last_day=day,reason="Conflict"),ok=False)
+assert not rpc("ls_admin_rules",token=t2)["breaks"]
 assert not public_slots(day)
 rpc("ls_schedule_control",dict(p_ready=True),t2)
 assert "08:00" not in public_slots(day)
@@ -108,6 +124,24 @@ assert next(k for k in rpc("ls_account",token=tb)["bookings"] if k["id"]==second
 overview=rpc("ls_admin_overview",token=t2)
 assert overview["customer_count"]==3 and overview["received_today"]==0
 print("PHASE04 no-show and dashboard actual database aggregates PASS",flush=True)
+def payment(action,payload,token=t2,ok=True):return rpc("ls_admin_payment",dict(p_action=action,p_payload=payload),token,ok)
+pay=dict(booking_id=first["id"],agreed_cents=8500,amount_cents=1000,method="credit_card",verified_payment=True,request_id=rid())
+payment("booking_receipt",pay,ta,False)
+r1=payment("booking_receipt",pay)
+assert payment("booking_receipt",pay)["id"]==r1["id"]
+payment("booking_receipt",dict(pay,method="debit_card",amount_cents=2000,request_id=rid()))
+payment("booking_receipt",dict(pay,amount_cents=9000,request_id=rid()),ok=False)
+legacy=dict(pay,method="card",amount_cents=500,request_id=rid())
+act("booking_receipt",legacy,t2)
+payment("booking_receipt",dict(legacy,method="credit_card"),ok=False)
+payment("expense",dict(description="Synthetic QA expense",amount_cents=500,method="debit_card",request_id=rid()))
+finance=rpc("ls_admin_financial_summary",dict(p_from=today.isoformat(),p_to=today.isoformat()),t2)
+assert finance["receipts"]==3500 and finance["expenses"]==500 and finance["net_cents"]==3000
+assert {m["method"]:m["cents"] for m in finance["methods"]}=={"credit_card":1000,"debit_card":2000,"card":500}
+assert finance["service_receipts"][0]["received_cents"]==3500
+assert [r["method"] for r in detail(first["id"])["receipts"]].count("card")==1
+print("PHASE04 financial actual centavos, legacy method preservation, independent credit/debit and duplicate rejection PASS",flush=True)
+
 # Real elapsed appointment hold, not an edited timestamp.
 hold_start=public_slots(day)[0]
 hold=rpc("ls_hold",dict(p_payload=dict(service_id="molde-f1",day=day,start_time=hold_start,request_id=rid(),intake_reconfirmed=True)),tb)
