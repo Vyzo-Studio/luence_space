@@ -212,3 +212,23 @@ body.public{isolation:isolate}
 .auth-card input[aria-invalid=true]{outline:2px solid currentColor}
 .auth-card [aria-describedby=auth-unavailable]:disabled{cursor:default}
 .auth-shell{overflow-wrap:anywhere}
+/* Phase 04 — scoped administrative operations. Preserve public visual identity. */
+.admin .phase04-metrics{margin-block:20px}
+.admin .phase04-controls{flex-wrap:wrap;gap:8px}
+.admin .phase04-controls button{min-width:44px;min-height:44px}
+.admin .phase04-controls button[aria-pressed=true]{border-color:var(--accent);background:var(--raised);font-weight:700}
+.admin .phase04-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.admin .phase04-day{min-width:0;overflow-wrap:anywhere}
+.admin .phase04-week .phase04-day{padding:12px}
+.admin .phase04-week .phase04-day .row{flex-wrap:wrap}
+.admin .phase04-week .phase04-day .record{padding:10px 0}
+.admin .phase04-month{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.admin .phase04-month-cell{min-width:0;min-height:76px;display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:10px 6px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);overflow-wrap:anywhere}
+.admin .phase04-month-cell small{font-size:.68rem;line-height:1.2}
+.admin .phase04-month-cell[aria-current=date]{border:2px solid var(--accent)}
+.admin .phase04-month-cell:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.admin #phase04-detail{display:grid;gap:14px;margin-block:16px;scroll-margin-top:18px}
+.admin #phase04-detail:empty{display:none}
+.admin #service-editor,.admin #customer-editor,.admin #exception-edit{min-width:0}
+@media(max-width:1100px){.admin .phase04-week{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:760px){.admin .phase04-week{grid-template-columns:minmax(0,1fr)}.admin .phase04-month{gap:3px}.admin .phase04-month-cell{min-height:65px;padding:4px 2px}.admin .phase04-month-cell small{font-size:.61rem}.admin .phase04-day .row{flex-wrap:wrap}}

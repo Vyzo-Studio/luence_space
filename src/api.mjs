@@ -95,3 +95,13 @@ export async function bookingClients(){return rpc('ls_booking_clients')}
 export async function calendarMonth(service,month){return rpc('ls_calendar_month',{p_service:service,p_month:month})}
 
 export async function resendSignup(email){if(!signupOperational)throw new ApiError('Cadastro aguardando validação do e-mail.');await request('/auth/v1/resend',{method:'POST',body:{email:normalizeEmail(email),type:'signup'},write:true})}
+
+// Phase 04 admin contracts. Every RPC enforces authenticated allowlist + AAL2 on the server.
+export const adminCalendar=(from,to,service)=>rpc('ls_admin_calendar',{p_from:from,p_to:to,p_service:service});
+export const adminSlots=(day,service,booking=null)=>rpc('ls_admin_slots',{p_day:day,p_service:service,p_booking:booking});
+export const adminBookingDetail=id=>rpc('ls_admin_booking_detail',{p_id:id});
+export const adminServices=()=>rpc('ls_admin_services');
+export const adminCustomers=(search='',page=0,size=25)=>rpc('ls_admin_customers',{p_search:search,p_page:page,p_size:size});
+export const adminCustomerDetail=id=>rpc('ls_admin_customer_detail',{p_id:id});
+export const adminOverview=()=>rpc('ls_admin_overview');
+export const adminCore=(action,payload)=>rpc('ls_admin_core',{p_action:action,p_payload:payload},true);

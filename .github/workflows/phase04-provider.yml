@@ -1,0 +1,49 @@
+name: Phase 04 administrative actual provider QA
+on:
+  push:
+    branches: [feat/luence-phase04]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  actual-provider:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          npm test
+          node tests/check-source.mjs
+          node --test tests/monthly-policy.test.mjs tests/phase02-domain.test.mjs
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.116.0
+      - run: |
+          supabase init
+          python3 tests/prepare_local_supabase.py
+          supabase start
+          supabase status -o json >/tmp/luence-supabase-status.json
+          python3 - <<'PY'
+          import json,subprocess
+          from urllib.parse import urlparse
+          s=json.load(open('/tmp/luence-supabase-status.json'))
+          db=s.get('DB_URL','postgresql://postgres:postgres@127.0.0.1:54322/postgres')
+          assert urlparse(db).hostname in ('localhost','127.0.0.1')
+          subprocess.run(['psql',db,'-v','ON_ERROR_STOP=1','-c','create table public.luence_admin_users(user_id uuid primary key references auth.users)'],check=True)
+          for file in ['rebuild.sql','storage.sql','operations.sql','monthly-retirement.sql','intake.sql','booking-refinement.sql','legacy-policy-hardening.sql','phase02-admin-alias.sql','phase04-admin-core.sql']:
+              subprocess.run(['psql',db,'-v','ON_ERROR_STOP=1','-f','supabase/candidates/'+file],check=True)
+          subprocess.run(['psql',db,'-v','ON_ERROR_STOP=1','-c',"notify pgrst, 'reload schema'"],check=True)
+          PY
+      - run: pip install playwright==1.56.0 Pillow==11.3.0
+      - run: python -m playwright install --with-deps chromium webkit firefox
+      - run: python3 tests/phase04-provider.py
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase04-authenticated-synthetic-screenshots
+          path: test-results/phase04
+      - if: always()
+        run: supabase stop --no-backup
