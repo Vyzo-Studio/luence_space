@@ -108,3 +108,9 @@ export const adminCore=(action,payload)=>rpc('ls_admin_core',{p_action:action,p_
 
 export const adminRules=()=>rpc('ls_admin_rules');
 export const adminRuleAction=(action,payload)=>rpc('ls_admin_rule_action',{p_action:action,p_payload:payload},true);
+export const accountTerms=()=>rpc('ls_account_terms');
+export const acceptAccountTerms=version=>rpc('ls_account_terms_accept',{p_version:version},true);
+export const publishAccountTerms=(terms,privacy,confirmed)=>rpc('ls_admin_account_terms',{p_terms:terms,p_privacy:privacy,p_confirmed:confirmed},true);
+export const adminOutbox=()=>rpc('ls_admin_outbox');
+
+export const adminOutboxConfig=lead=>rpc('ls_admin_outbox_config',{p_lead_minutes:lead},true);

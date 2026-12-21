@@ -120,3 +120,14 @@ export async function renderRules(root,active,rerender){
  ruleForm('service-rule','service_rule_save',x=>({...x,weekdays:selectedWeekdays(x)}));
  root.querySelectorAll('[data-rule-remove]').forEach(b=>b.onclick=async()=>{if(!confirm('Voltar à jornada geral para este serviço?'))return;try{await api.adminRuleAction('service_rule_remove',{service_id:b.dataset.ruleRemove});await rerender()}catch(e){notice($('#rules-status',root),e.message,true)}});
 }
+export async function renderPolicy(root,active,rerender){
+ const d=await api.accountTerms();if(!active())return;
+ root.innerHTML=heading('Configurações','Termos da conta','Os documentos da conta são separados do questionário de segurança. Informe somente textos revisados e aprovados pela responsável.')+form('account-policy','Publicar versão dos documentos','<p class="muted">'+(d.configured?'Uma versão está publicada. Alterações exigirão novo aceite.':'Nenhuma versão aprovada; o cadastro público permanece dependente da aprovação.')+'</p>'+textarea('Termos da conta','terms',d.terms??'')+textarea('Aviso de privacidade da conta','privacy',d.privacy_notice??'')+check('Confirmo que a responsável aprovou os textos e a publicação','confirmed',false,true),'Publicar versão');
+ const f=$('#account-policy',root);f.elements.terms.maxLength=12000;f.elements.privacy.maxLength=12000;
+ bindForm(f,async d=>{if(d.terms.trim().length<30||d.privacy.trim().length<30)throw new Error('Forneça os documentos aprovados completos.');if(!confirm('Publicar versão e exigir aceite das contas?'))return;await api.publishAccountTerms(d.terms,d.privacy,d.confirmed==='on');await rerender()})
+}
+export async function renderCommunications(root,active,rerender){
+ const d=await api.adminOutbox();if(!active())return;
+ const names={admin_new:'Novo atendimento',confirmation:'Confirmação',cancellation:'Cancelamento',reschedule:'Remarcação',reminder:'Lembrete'};
+ root.innerHTML=heading('Operação','Comunicações','Notificações internas geradas pelo servidor. Entrega externa não foi ativada.')+'<section class="card"><h2>Fila de eventos</h2><p>'+esc(d.awaiting)+' aguardando provedor autorizado.</p>'+showRecords(d.events,e=>'<strong>'+esc(names[e.kind]||e.kind)+'</strong><span>'+esc(e.state==='obsolete'?'Substituído':e.state==='awaiting_provider'?'Aguardando provedor':e.state)+'</span><button type="button" class="quiet" data-detail="'+esc(e.booking_id)+'">Ver atendimento</button>')+'</section>'+form('reminder-config','Planejamento de lembretes',input('Antecedência (minutos, vazio desativa)','lead','number',d.reminder_lead_minutes,'min="1" max="10080" step="1"')+'<p class="muted">O planejamento considera a preferência do cliente. Nenhum e-mail ou WhatsApp é enviado sem provedor e autorização.</p>')+'<div id="phase04-detail"></div>';bindForm($('#reminder-config',root),async x=>{await api.adminOutboxConfig(x.lead?Number(x.lead):null);await rerender()});detailHandlers(root,active,rerender)
+}

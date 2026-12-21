@@ -7,6 +7,7 @@ live='--provider' in sys.argv
 if live:
     ctx={}
     exec(Path('tests/phase02-provider.py').read_text().split('# Phase 02:')[0],ctx)
+    ctx['sql']("with v as (insert into ls_private.account_terms_versions(terms,privacy_notice,approved_by) select 'Synthetic ordinary terms only for form regression.','Synthetic privacy notice only for form regression.',user_id from public.luence_admin_users limit 1 returning version) insert into ls_private.account_terms_current(id,version) select true, version from v on conflict(id) do update set version=excluded.version")
 class Quiet(SimpleHTTPRequestHandler):
     def log_message(self,*args):pass
 server=ThreadingHTTPServer(('127.0.0.1',0),Quiet)
@@ -35,8 +36,9 @@ with sync_playwright() as pw:
             if 'authorization' in r.headers:headers['authorization']=r.headers['authorization']
             response=page.request.fetch(ctx['URL']+path,method=r.method,data=r.post_data,headers=headers,max_redirects=0)
             return route.fulfill(response=response,headers={'access-control-allow-origin':'*','content-type':'application/json'})
+        if path=='/rest/v1/rpc/ls_account_terms':return route.fulfill(status=200,json={'configured':True,'version':'00000000-0000-4000-8000-000000000004'},headers={'access-control-allow-origin':'*'})
         if path!='/auth/v1/signup':forbidden.append(path);return route.abort()
-        route.fulfill(status=429 if len(calls)==1 else 200,json={},headers={'access-control-allow-origin':'*'})
+        route.fulfill(status=429 if calls.count('/auth/v1/signup')==1 else 200,json={},headers={'access-control-allow-origin':'*'})
     page.route('**/*',intercept)
     page.goto(base+'#conta/cadastro')
     form=page.locator('#auth')
@@ -59,7 +61,7 @@ with sync_playwright() as pw:
     form.evaluate('f=>{f.requestSubmit();f.requestSubmit()}')
     if not live:
         expect(submit).to_have_text('Tentar novamente')
-        assert calls==['/auth/v1/signup']
+        assert calls==['/rest/v1/rpc/ls_account_terms','/auth/v1/signup']
         submit.tap()
     expect(page.get_by_role('heading',name='Confirme seu e-mail')).to_be_visible()
     assert calls.count('/auth/v1/signup')==(1 if live else 2)
@@ -70,6 +72,9 @@ with sync_playwright() as pw:
     if live:
         fill('code',ctx['find_code']('form@qa.invalid','verificação'))
         submit.click()
+        expect(page.locator('#ordinary-terms')).to_be_visible(timeout=15000)
+        page.locator('#ordinary-terms [name=accepted]').check()
+        page.get_by_role('button',name='Aceitar e continuar').click()
         expect(page.get_by_text('Olá, Ana Silva',exact=True)).to_be_visible(timeout=15000)
         page.reload()
         expect(page.get_by_text('Olá, Ana Silva',exact=True)).to_be_visible(timeout=15000)

@@ -141,6 +141,26 @@ assert {m["method"]:m["cents"] for m in finance["methods"]}=={"credit_card":1000
 assert finance["service_receipts"][0]["received_cents"]==3500
 assert [r["method"] for r in detail(first["id"])["receipts"]].count("card")==1
 print("PHASE04 financial actual centavos, legacy method preservation, independent credit/debit and duplicate rejection PASS",flush=True)
+outbox=rpc("ls_admin_outbox",token=t2)
+assert not outbox["delivery_enabled"] and any(e["kind"]=="reschedule" for e in outbox["events"])
+assert any(e["kind"]=="confirmation" and e["state"]=="obsolete" for e in outbox["events"])
+rpc("ls_customer_options",dict(p_action="save",p_payload=dict(reminders=True)),ta)
+rpc("ls_admin_outbox_config",dict(p_lead_minutes=60),t2)
+assert any(e["kind"]=="reminder" and e["state"]=="awaiting_provider" for e in rpc("ls_admin_outbox",token=t2)["events"])
+rpc("ls_customer_options",dict(p_action="save",p_payload=dict(reminders=False)),ta)
+assert not any(e["kind"]=="reminder" and e["state"]=="awaiting_provider" for e in rpc("ls_admin_outbox",token=t2)["events"])
+
+rpc("ls_admin_outbox",token=ta,ok=False)
+assert any(n["title"]=="Atendimento remarcado" for n in rpc("ls_customer_options",dict(p_action="read"),ta)["notices"])
+assert not rpc("ls_account_terms")["configured"]
+version=rpc("ls_admin_account_terms",dict(p_terms="Synthetic ordinary terms for isolated QA only.",p_privacy="Synthetic privacy notice for isolated QA only.",p_confirmed=True),t2)["version"]
+rpc("ls_account",token=ta,ok=False)
+rpc("ls_account_terms_accept",dict(p_version=version),ta)
+assert rpc("ls_account_terms",token=ta)["accepted"] and not rpc("ls_account_terms",token=tb)["accepted"]
+rpc("ls_account_terms_accept",dict(p_version=version),tb)
+assert rpc("ls_account",token=ta)["profile"]["full_name"]
+print("PHASE04 ordinary terms versioned acceptance, scope and internal notices/outbox PASS",flush=True)
+
 
 # Real elapsed appointment hold, not an edited timestamp.
 hold_start=public_slots(day)[0]

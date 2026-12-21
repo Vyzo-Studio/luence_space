@@ -30,6 +30,7 @@ do $$declare d date; b uuid; r jsonb; req uuid:=gen_random_uuid(); pr uuid:=gen_
  perform public.ls_admin_core('reschedule',jsonb_build_object('id',b,'day',d,'start_time','14:00','expected_day',d,'expected_start','08:00','request_id',req,'intake_reconfirmed',true));
  if public.ls_admin_booking_detail(b)->'booking'->>'end_time'<>'16:30:00' then raise exception 'Snapshot lost';end if;
  if jsonb_array_length(public.ls_admin_booking_detail(b)->'changes')<>1 then raise exception 'Duplicate history';end if;
+ if not exists(select 1 from jsonb_array_elements(public.ls_admin_outbox()->'events') x where x->>'kind'='reschedule' and x->>'state'='awaiting_provider') then raise exception 'Missing outbox event';end if;
  begin perform public.ls_admin_rule_action('break_save',jsonb_build_object('weekdays',jsonb_build_array(0,1,2,3,4,5,6),'first_day',d,'last_day',d,'start_time','14:00','end_time','15:00'));raise exception 'Conflict accepted';exception when unique_violation then null;end;
  perform public.ls_admin_core('staff_note',jsonb_build_object('id',b,'note','private synthetic note'));
  if public.ls_admin_booking_detail(b)->>'staff_note'<>'private synthetic note' then raise exception 'Missing note';end if;
@@ -38,13 +39,19 @@ do $$declare d date; b uuid; r jsonb; req uuid:=gen_random_uuid(); pr uuid:=gen_
  if (public.ls_admin_booking_detail(b)->'receipts'->0->>'method')<>'credit_card' or jsonb_array_length(public.ls_admin_booking_detail(b)->'receipts')<>1 then raise exception 'Payment method or idempotency failed';end if;
  if (public.ls_admin_overview()->>'received_today')::integer<>1000 then raise exception 'Dashboard receipt wrong';end if;
  if (public.ls_admin_customers('QA',0,25)->>'total')::int<>1 then raise exception 'CRM count wrong';end if;
+ perform public.ls_admin_account_terms('Synthetic account terms version. Never production text.','Synthetic account privacy version. Never production text.',true);
 end $$;
 reset role;
 select set_config('request.jwt.claim.sub','44000000-0000-4000-8000-000000000002',true);
 select set_config('request.jwt.claims','{"aal":"aal1"}',true);
 set local role authenticated;
 do $$begin
+ begin perform public.ls_account();raise exception 'Account terms bypass';exception when insufficient_privilege then null;end;
+ perform public.ls_account_terms_accept((public.ls_account_terms()->>'version')::uuid);
+ perform public.ls_account_terms_accept((public.ls_account_terms()->>'version')::uuid);
+ if not (public.ls_account_terms()->>'accepted')::boolean then raise exception 'Terms acceptance missing';end if;
  if public.ls_account()::text like '%private synthetic note%' then raise exception 'Leaked staff note';end if;
+ if not exists(select 1 from jsonb_array_elements(public.ls_customer_options('read')->'notices') x where x->>'title'='Atendimento remarcado') then raise exception 'Missing owned customer notice';end if;
  begin perform public.ls_admin_rules();raise exception 'Unauthorized rule access';exception when insufficient_privilege then null;end;
 end$$;
 reset role;
