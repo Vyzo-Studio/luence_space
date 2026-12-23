@@ -63,6 +63,10 @@ export async function accountAction(action,payload){return rpc('ls_account_actio
 export const extrasOperational=config.extraServicesEnabled===true;
 export const extras=service=>extrasOperational?rpc('ls_extras',{p_service:service}):Promise.resolve([]);
 export const adminExtras=()=>extrasOperational?rpc('ls_admin_extras'):Promise.resolve([]);
+export const offlineLinkOperational=config.offlineLinkEnabled===true;
+export const offlineLinkStatus=()=>offlineLinkOperational?rpc('ls_offline_link_status'):Promise.resolve({required:false});
+export const offlineLinkClaim=code=>rpc('ls_offline_link_claim',{p_code:code},true);
+export const adminOfflineLink=(id,action,email=null,verified=false)=>rpc('ls_admin_offline_link',{p_customer:id,p_action:action,p_email:email,p_verified:verified},true);
 export const offlineIntakeOperational=config.offlineIntakeEnabled===true;
 export const adminOfflineIntake=(id,action,payload={})=>rpc('ls_admin_offline_intake',{p_customer:id,p_action:action,p_payload:payload},action!=='read');
 export const priceAdjustmentOperational=config.priceAdjustmentEnabled===true;

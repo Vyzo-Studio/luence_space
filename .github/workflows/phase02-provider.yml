@@ -40,7 +40,7 @@ jobs:
           subprocess.run(['psql',db,'-v','ON_ERROR_STOP=1','-f','supabase/candidates/rebuild.sql'],check=True)
           subprocess.run(['psql',db,'-v','ON_ERROR_STOP=1','-f','supabase/candidates/storage.sql'],check=True)
           subprocess.run(['psql',db,'-v','ON_ERROR_STOP=1','-f','supabase/candidates/operations.sql'],check=True)
-          for file in ['monthly-retirement.sql','intake.sql','booking-refinement.sql','legacy-policy-hardening.sql','phase02-admin-alias.sql','phase04-admin-core.sql','phase04-finance.sql','phase04-account-events.sql','phase042-extras.sql','phase042-service-media.sql','phase042-price-adjustment.sql','phase042-outbox-worker.sql','phase042-offline-intake.sql']:
+          for file in ['monthly-retirement.sql','intake.sql','booking-refinement.sql','legacy-policy-hardening.sql','phase02-admin-alias.sql','phase04-admin-core.sql','phase04-finance.sql','phase04-account-events.sql','phase042-extras.sql','phase042-service-media.sql','phase042-price-adjustment.sql','phase042-outbox-worker.sql','phase042-offline-intake.sql','phase043-offline-link.sql']:
               subprocess.run(['psql',db,'-v','ON_ERROR_STOP=1','-f','supabase/candidates/'+file],check=True)
 
           subprocess.run(['psql',db,'-v','ON_ERROR_STOP=1','-c',"notify pgrst, 'reload schema'"],check=True)

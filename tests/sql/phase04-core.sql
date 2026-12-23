@@ -120,5 +120,32 @@ do $$declare e jsonb; eid uuid; lease uuid; begin
  if exists(select 1 from jsonb_array_elements(public.ls_notification_claim(25)) x where x->>'id'=eid::text) then raise exception 'Retry delay ignored';end if;
 end $$;
 reset role;
+-- Verified email-bound offline linking, with both identities simulated only in fixture.
+insert into auth.users(id,email_confirmed_at,raw_user_meta_data,email) values
+ ('44000000-0000-4000-8000-000000000020',now(),'{"full_name":"Link QA","phone":"+5561999800020"}','link@qa.invalid');
+insert into public.ls_customers(id,full_name,phone) values ('44000000-0000-4000-8000-000000000021','Link QA','+5561999800020');
+select set_config('request.jwt.claim.sub','44000000-0000-4000-8000-000000000001',true);
+select set_config('request.jwt.claims','{"aal":"aal2"}',true);
+set local role authenticated;
+select public.ls_admin_offline_link('44000000-0000-4000-8000-000000000021','issue','link@qa.invalid',true)->>'code' as link_code \gset
+select set_config('qa.link_code',:'link_code',true);
+select set_config('request.jwt.claim.sub','44000000-0000-4000-8000-000000000002',true);
+do $$begin
+ begin perform public.ls_offline_link_claim(current_setting('qa.link_code'));raise exception 'Wrong identity linked' using errcode='XX000';exception when insufficient_privilege then null;end;
+end $$;
+select set_config('request.jwt.claim.sub','44000000-0000-4000-8000-000000000020',true);
+do $$declare v uuid; begin
+ select (public.ls_account_terms()->>'version')::uuid into v;
+ if v is not null then perform public.ls_account_terms_accept(v);end if;
+ if not (public.ls_offline_link_status()->>'required')::boolean then raise exception 'Missing link gate';end if;
+ begin perform public.ls_account();raise exception 'Duplicate allowed' using errcode='XX000';exception when insufficient_privilege then null;end;
+ perform public.ls_offline_link_claim(current_setting('qa.link_code'));
+ begin perform public.ls_offline_link_claim(current_setting('qa.link_code'));raise exception 'Code replay' using errcode='XX000';exception when insufficient_privilege then null;end;
+ if (public.ls_account()->'profile'->>'phone')<>'+5561999800020' then raise exception 'Contact lost';end if;
+end $$;
+reset role;
+do $$begin
+ if not exists(select 1 from public.ls_customers where id='44000000-0000-4000-8000-000000000021' and user_id='44000000-0000-4000-8000-000000000020') then raise exception 'Original customer not retained';end if;
+end $$;
 rollback;
 \echo PHASE04 SQL FIXTURE PASS (not actual provider or hosted verification)

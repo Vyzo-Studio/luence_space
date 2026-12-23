@@ -265,7 +265,7 @@ server=ThreadingHTTPServer(("127.0.0.1",0),Quiet)
 threading.Thread(target=server.serve_forever,daemon=True).start()
 base="http://127.0.0.1:"+str(server.server_port)+"/"
 origin="https://isolated.supabase.co"
-config="export const config="+json.dumps(dict(url=origin,publishableKey="sb_publishable_local_only",accountEnabled=True,signupEnabled=True,recoveryEnabled=True,adminRecoveryEnabled=True,extraServicesEnabled=True,serviceMediaEnabled=True,priceAdjustmentEnabled=True,offlineIntakeEnabled=True,writesEnabled=True,adminEnabled=True,publicApiReady=True))
+config="export const config="+json.dumps(dict(url=origin,publishableKey="sb_publishable_local_only",accountEnabled=True,signupEnabled=True,recoveryEnabled=True,adminRecoveryEnabled=True,extraServicesEnabled=True,serviceMediaEnabled=True,priceAdjustmentEnabled=True,offlineIntakeEnabled=True,offlineLinkEnabled=True,writesEnabled=True,adminEnabled=True,publicApiReady=True))
 Path("test-results/phase04").mkdir(parents=True,exist_ok=True)
 with sync_playwright() as pw:
  provider_http=pw.request.new_context()
@@ -406,6 +406,27 @@ with sync_playwright() as pw:
  print("PHASE042 public polling preserves form, extra and selected day; authoritative hold summary PASS",flush=True)
  page.unroute_all(behavior="wait")
  browser.close()
+ # Verified identity linking after the original CRM matrix, preserving the original record.
+ link_account,_=signup("phase043-link@qa.invalid","QA offline linked","+5561999800004")
+ link_token=link_account["access_token"]
+ assert rpc("ls_offline_link_status",token=link_token)["required"]
+ rpc("ls_account_terms_accept",dict(p_version=version),link_token)
+ rpc("ls_account",token=link_token,ok=False)
+ issue=dict(p_customer=offline["id"],p_action="issue",p_email="phase043-link@qa.invalid",p_verified=True)
+ rpc("ls_admin_offline_link",issue,ta,False)
+ rpc("ls_admin_offline_link",dict(issue,p_verified=False),t2,False)
+ invite=rpc("ls_admin_offline_link",issue,t2)["code"]
+ rpc("ls_offline_link_claim",dict(p_code=invite),ta,False)
+ rpc("ls_admin_offline_link",dict(p_customer=offline["id"],p_action="revoke"),t2)
+ rpc("ls_offline_link_claim",dict(p_code=invite),link_token,False)
+ invite=rpc("ls_admin_offline_link",issue,t2)["code"]
+ assert rpc("ls_offline_link_claim",dict(p_code=invite),link_token)["ok"]
+ rpc("ls_offline_link_claim",dict(p_code=invite),link_token,False)
+ assert not rpc("ls_offline_link_status",token=link_token)["required"]
+ linked=rpc("ls_account",token=link_token)
+ assert linked["profile"]["phone"]=="+5561999800004" and any(x["id"]==offbook["id"] for x in linked["bookings"])
+ assert not rpc("ls_intake",dict(p_action="read"),link_token)["ready"]
+ print("PHASE043 offline identity link, wrong identity, revoke, replay, retained appointment and fresh intake PASS",flush=True)
  browser=pw.chromium.launch()
  page=browser.new_page(viewport={"width":390,"height":900})
  page.route("**/*",intercept)
