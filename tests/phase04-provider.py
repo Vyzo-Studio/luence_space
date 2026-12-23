@@ -361,6 +361,7 @@ with sync_playwright() as pw:
                 raise
 
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
+        page.unroute_all(behavior="wait")
         page.close()
         print(f"PHASE04 AUTHENTICATED UI PASS {name} {width} {theme}",flush=True)
     browser.close()
@@ -397,6 +398,7 @@ with sync_playwright() as pw:
  expect(page.locator("#review")).to_have_text(review)
  page.goto(base+"index.html#conta")
  print("PHASE042 public polling preserves form, extra and selected day; authoritative hold summary PASS",flush=True)
+ page.unroute_all(behavior="wait")
  browser.close()
  browser=pw.chromium.launch()
  page=browser.new_page(viewport={"width":390,"height":900})
