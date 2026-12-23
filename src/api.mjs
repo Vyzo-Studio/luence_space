@@ -69,6 +69,10 @@ export const offlineLinkClaim=code=>rpc('ls_offline_link_claim',{p_code:code},tr
 export const adminOfflineLink=(id,action,email=null,verified=false)=>rpc('ls_admin_offline_link',{p_customer:id,p_action:action,p_email:email,p_verified:verified},true);
 export const offlineIntakeOperational=config.offlineIntakeEnabled===true;
 export const adminOfflineIntake=(id,action,payload={})=>rpc('ls_admin_offline_intake',{p_customer:id,p_action:action,p_payload:payload},action!=='read');
+export const bookingRefundOperational=config.bookingRefundEnabled===true;
+export const adminBookingRefunds=id=>bookingRefundOperational?rpc('ls_admin_booking_refunds',{p_booking:id}):Promise.resolve([]);
+export const bookingRefund=(id,amount,method,reason,request,confirmed)=>rpc('ls_admin_booking_refund',{p_booking:id,p_amount:amount,p_method:method,p_reason:reason,p_request:request,p_confirmed:confirmed},true);
+export const customerBookingRefunds=()=>bookingRefundOperational?rpc('ls_customer_booking_refunds'):Promise.resolve([]);
 export const priceAdjustmentOperational=config.priceAdjustmentEnabled===true;
 export const adminPriceHistory=id=>priceAdjustmentOperational?rpc('ls_admin_price_history',{p_booking:id}):Promise.resolve([]);
 export const adminAdjustPrice=(id,expected,price,reason,request)=>rpc('ls_admin_adjust_price',{p_booking:id,p_expected:expected,p_price:price,p_reason:reason,p_request:request},true);

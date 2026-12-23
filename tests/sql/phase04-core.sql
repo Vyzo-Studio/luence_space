@@ -87,6 +87,14 @@ do $$declare e uuid; d date; r jsonb; b uuid; price int; begin
  price:=(public.ls_admin_booking_detail(b)->'booking'->>'price_cents')::int;
  perform public.ls_admin_adjust_price(b,price,price-100,'QA explicit discount',gen_random_uuid());
  if (public.ls_admin_booking_detail(b)->'booking'->>'negotiated_cents')::int<>price-100 or jsonb_array_length(public.ls_admin_price_history(b))<>1 then raise exception 'Adjustment history missing';end if;
+ perform public.ls_admin_payment('booking_receipt',jsonb_build_object('booking_id',b,'agreed_cents',price-100,'amount_cents',1000,'method','pix','verified_payment',true,'request_id',gen_random_uuid()));
+ begin perform public.ls_admin_adjust_price(b,price-100,999,'QA invalid discount',gen_random_uuid());raise exception 'Adjustment below receipt' using errcode='XX000';exception when raise_exception then null;end;
+ perform public.ls_admin_adjust_price(b,price-100,price-200,'QA after payment',gen_random_uuid());
+ perform public.ls_admin_action('booking_status',jsonb_build_object('id',b,'status','cancelled'));
+ perform public.ls_admin_booking_refund(b,500,'pix','QA recorded refund',gen_random_uuid(),true);
+ begin perform public.ls_admin_booking_refund(b,501,'pix','QA excessive refund',gen_random_uuid(),true);raise exception 'Excess refund' using errcode='XX000';exception when raise_exception then null;end;
+ if jsonb_array_length(public.ls_admin_booking_refunds(b))<>1 then raise exception 'Refund history missing';end if;
+
 
  perform public.ls_admin_service_media_save('molde-f1','44000000-0000-4000-8000-000000000011','QA approved description');
  if not exists(select 1 from jsonb_array_elements(public.ls_catalog()) x where x->>'id'='molde-f1' and x->>'image_alt'='QA approved description') then raise exception 'Service image not published';end if;

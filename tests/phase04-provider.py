@@ -259,7 +259,21 @@ assert len(rpc("ls_admin_price_history",dict(p_booking=manual["id"]),t2))==1
 rpc("ls_admin_adjust_price",dict(adj,p_request=rid(),p_price=9000),t2,False)
 assert not detail(manual["id"])["receipts"]
 print("PHASE042 explicit appointment price adjustment, immutable audit and no receipt PASS",flush=True)
+rpc("ls_admin_payment",dict(p_action="booking_receipt",p_payload=dict(booking_id=manual["id"],agreed_cents=9500,amount_cents=2000,method="pix",verified_payment=True,request_id=rid())),t2)
+rpc("ls_admin_adjust_price",dict(adj,p_expected=9500,p_price=1999,p_request=rid()),t2,False)
+rpc("ls_admin_adjust_price",dict(adj,p_expected=9500,p_price=9000,p_request=rid()),t2)
+assert len(detail(manual["id"])["receipts"])==1
 act("booking_status",dict(id=manual["id"],status="cancelled"),t2)
+refund=dict(p_booking=manual["id"],p_amount=1500,p_method="pix",p_reason="Synthetic refund recorded",p_request=rid(),p_confirmed=True)
+rpc("ls_admin_booking_refund",refund,ta,False)
+rpc("ls_admin_booking_refund",dict(refund,p_confirmed=False),t2,False)
+r=rpc("ls_admin_booking_refund",refund,t2)
+assert rpc("ls_admin_booking_refund",refund,t2)["id"]==r["id"]
+rpc("ls_admin_booking_refund",dict(refund,p_amount=501,p_request=rid()),t2,False)
+assert any(x["booking_id"]==manual["id"] and x["amount_cents"]==1500 for x in rpc("ls_customer_booking_refunds",token=ta))
+assert not any(x["booking_id"]==manual["id"] for x in rpc("ls_customer_booking_refunds",token=tb))
+print("PHASE043 paid adjustment floor, partial refund, idempotency, cancellation and customer isolation PASS",flush=True)
+
 print("PHASE042 extras compatibility, duration, price, immutable hold, archive, owner isolation and reschedule PASS",flush=True)
 
 # Real elapsed appointment hold, not an edited timestamp.
@@ -282,7 +296,7 @@ server=ThreadingHTTPServer(("127.0.0.1",0),Quiet)
 threading.Thread(target=server.serve_forever,daemon=True).start()
 base="http://127.0.0.1:"+str(server.server_port)+"/"
 origin="https://isolated.supabase.co"
-config="export const config="+json.dumps(dict(url=origin,publishableKey="sb_publishable_local_only",accountEnabled=True,signupEnabled=True,recoveryEnabled=True,adminRecoveryEnabled=True,extraServicesEnabled=True,serviceMediaEnabled=True,priceAdjustmentEnabled=True,offlineIntakeEnabled=True,offlineLinkEnabled=True,writesEnabled=True,adminEnabled=True,publicApiReady=True))
+config="export const config="+json.dumps(dict(url=origin,publishableKey="sb_publishable_local_only",accountEnabled=True,signupEnabled=True,recoveryEnabled=True,adminRecoveryEnabled=True,extraServicesEnabled=True,serviceMediaEnabled=True,priceAdjustmentEnabled=True,bookingRefundEnabled=True,offlineIntakeEnabled=True,offlineLinkEnabled=True,writesEnabled=True,adminEnabled=True,publicApiReady=True))
 Path("test-results/phase04").mkdir(parents=True,exist_ok=True)
 with sync_playwright() as pw:
  provider_http=pw.request.new_context()
