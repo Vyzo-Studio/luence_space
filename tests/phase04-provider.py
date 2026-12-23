@@ -170,6 +170,43 @@ assert rpc("ls_account",token=ta)["profile"]["full_name"]
 print("PHASE04 ordinary terms versioned acceptance, scope and internal notices/outbox PASS",flush=True)
 
 
+# Synthetic-only extra catalog and actual provider bookings; no production fixtures.
+def save_extra(payload,token=t2,ok=True):return rpc("ls_admin_extra_save",dict(p_payload=payload),token,ok)
+extra_cfg=dict(name="Synthetic extra A",description="QA only",price_cents=1000,regular_price_cents=1500,duration_minutes=30,primary_ids=["molde-f1"],weekdays=all_days,start_time="08:00",end_time="18:30",active=True,archive=False)
+save_extra(extra_cfg,ta,False);save_extra(extra_cfg,t1,False)
+ea=save_extra(extra_cfg)["id"];eb=save_extra(dict(extra_cfg,name="Synthetic extra B",price_cents=2000,regular_price_cents=None,duration_minutes=60))["id"]
+assert {x["id"] for x in rpc("ls_extras",dict(p_service="molde-f1"))}=={ea,eb}
+assert rpc("ls_extras",dict(p_service="blindagem"))==[]
+ex_day=next(today+datetime.timedelta(days=i) for i in range(12,20) if parity(today+datetime.timedelta(days=i))).isoformat()
+def extra_slots(ids,token=tb,admin=False,booking=None,ok=True):
+ return rpc("ls_extra_slots",dict(p_service="molde-f1",p_day=ex_day,p_extra_ids=ids,p_admin=admin,p_booking=booking),token,ok)
+assert extra_slots([ea])[-1]["start_time"]=="16:00"
+assert extra_slots([ea,eb])[-1]["start_time"]=="15:00"
+extra_slots([ea,ea],ok=False);extra_slots([rid()],ok=False);extra_slots([ea],ta,True,ok=False)
+eh_payload=dict(service_id="molde-f1",day=ex_day,start_time="08:00",request_id=rid(),intake_reconfirmed=True,extra_ids=[ea,eb])
+eh=rpc("ls_hold",dict(p_payload=eh_payload),tb)
+assert eh["price_cents"]==12000 and eh["duration_minutes"]==210 and len(eh["extras"])==2
+assert rpc("ls_hold",dict(p_payload=eh_payload),tb)["id"]==eh["id"]
+rpc("ls_hold",dict(p_payload=dict(eh_payload,extra_ids=[ea])),tb,False)
+save_extra(dict(extra_cfg,id=ea,price_cents=1500,regular_price_cents=2000,duration_minutes=45))
+save_extra(dict(extra_cfg,id=eb,name="Synthetic extra B archived",price_cents=2000,regular_price_cents=None,duration_minutes=60,active=False,archive=True))
+extra_slots([eb],ok=False)
+assert rpc("ls_confirm_hold",dict(p_payload=dict(id=eh["id"])),tb)["status"]=="pending"
+snap=next(k for k in rpc("ls_account",token=tb)["bookings"] if k["id"]==eh["id"])
+assert snap["price_cents"]==12000 and snap["duration_minutes"]==210 and len(snap["extras_snapshot"])==2
+assert detail(eh["id"])["booking"]["extras_snapshot"]==snap["extras_snapshot"]
+extra_slots([],ta,booking=eh["id"],ok=False)
+assert extra_slots([],tb,booking=eh["id"])[0]["start_time"]=="08:00"
+account("reschedule",dict(booking_id=eh["id"],service_id="molde-f1",day=ex_day,start_time="09:00",intake_reconfirmed=True),tb)
+assert detail(eh["id"])["booking"]["end_time"]=="12:30:00"
+account("cancel",dict(booking_id=eh["id"]),tb)
+manual=core("manual_booking",dict(customer_id=ca,service_id="molde-f1",day=ex_day,start_time="08:00",request_id=rid(),intake_reconfirmed=True,extra_ids=[ea]))
+assert detail(manual["id"])["booking"]["duration_minutes"]==165
+core("reschedule",dict(id=manual["id"],day=ex_day,start_time="10:00",expected_day=ex_day,expected_start="08:00",request_id=rid(),intake_reconfirmed=True))
+assert detail(manual["id"])["booking"]["price_cents"]==10500
+act("booking_status",dict(id=manual["id"],status="cancelled"),t2)
+print("PHASE042 extras compatibility, duration, price, immutable hold, archive, owner isolation and reschedule PASS",flush=True)
+
 # Real elapsed appointment hold, not an edited timestamp.
 hold_start=public_slots(day)[0]
 hold_request=dict(service_id="molde-f1",day=day,start_time=hold_start,request_id=rid(),intake_reconfirmed=True)
@@ -190,7 +227,7 @@ server=ThreadingHTTPServer(("127.0.0.1",0),Quiet)
 threading.Thread(target=server.serve_forever,daemon=True).start()
 base="http://127.0.0.1:"+str(server.server_port)+"/"
 origin="https://isolated.supabase.co"
-config="export const config="+json.dumps(dict(url=origin,publishableKey="sb_publishable_local_only",accountEnabled=True,signupEnabled=True,recoveryEnabled=True,writesEnabled=True,adminEnabled=True,publicApiReady=True))
+config="export const config="+json.dumps(dict(url=origin,publishableKey="sb_publishable_local_only",accountEnabled=True,signupEnabled=True,recoveryEnabled=True,adminRecoveryEnabled=True,extraServicesEnabled=True,writesEnabled=True,adminEnabled=True,publicApiReady=True))
 Path("test-results/phase04").mkdir(parents=True,exist_ok=True)
 with sync_playwright() as pw:
  for name in ["chromium","webkit","firefox"]:
@@ -289,6 +326,36 @@ with sync_playwright() as pw:
         page.close()
         print(f"PHASE04 AUTHENTICATED UI PASS {name} {width} {theme}",flush=True)
     browser.close()
+ browser=pw.chromium.launch()
+ page=browser.new_page(viewport={"width":390,"height":900})
+ page.route("**/*",intercept)
+ page.goto(base+"admin3.html")
+ page.get_by_role("button",name="Esqueci minha senha").click()
+ page.get_by_label("E-mail",exact=True).fill("phase04-admin@qa.invalid")
+ page.get_by_role("button",name="Enviar código").click()
+ expect(page.get_by_role("heading",name="Verificar código")).to_be_visible()
+ code=find_code("phase04-admin@qa.invalid","Recuperação de senha")
+ page.get_by_label("Código numérico").fill("000000" if code!="000000" else "111111")
+ page.get_by_role("button",name="Validar código").click()
+ expect(page.get_by_text("Código inválido ou expirado.",exact=False)).to_be_visible()
+ page.get_by_label("Código numérico").fill(code)
+ page.get_by_role("button",name="Validar código").click()
+ expect(page.get_by_role("heading",name="Definir nova senha")).to_be_visible()
+ page.get_by_label("Nova senha",exact=True).fill("NewAdminQA!2026")
+ page.get_by_label("Confirmar senha",exact=True).fill("NewAdminQA!2026")
+ page.get_by_role("button",name="Alterar senha").click()
+ expect(page.get_by_role("heading",name="Administração",exact=True)).to_be_visible()
+ assert page.evaluate("localStorage.getItem("+json.dumps("luence.session.v1."+origin)+")") is None
+ auth("token?grant_type=password",dict(email="phase04-admin@qa.invalid",password="QaStrong!2026"),ok=False)
+ page.get_by_label("E-mail",exact=True).fill("phase04-admin@qa.invalid")
+ page.get_by_label("Senha",exact=True).fill("NewAdminQA!2026")
+ page.get_by_role("button",name="Entrar",exact=True).click()
+ expect(page.get_by_role("heading",name="Segundo fator")).to_be_visible()
+ page.get_by_label("Código de seis dígitos").fill(totp(factor["totp"]["secret"]))
+ page.locator("#mfa").get_by_role("button",name="Validar",exact=True).click()
+ expect(page.get_by_role("heading",name="Hoje",exact=True)).to_be_visible(timeout=25000)
+ print("PHASE042 actual administrator recovery, old password rejection and mandatory MFA PASS",flush=True)
+ browser.close()
 server.shutdown()
 time.sleep(max(0,clock+305-time.monotonic()))
 assert hold_start in public_slots(day), "Hold interval still occupied after actual elapsed 300 seconds"

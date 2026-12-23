@@ -12,6 +12,7 @@ export const configured=Boolean(/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(conf
 export const operational=configured&&(config.accountEnabled??config.writesEnabled);
 export const adminOperational=configured&&(config.adminEnabled??config.writesEnabled);
 export const signupOperational=operational&&config.writesEnabled===true&&config.signupEnabled===true;
+export const adminRecoveryOperational=adminOperational&&config.writesEnabled===true&&config.adminRecoveryEnabled===true;
 export const recoveryOperational=operational&&config.writesEnabled===true&&config.recoveryEnabled===true;
 function store(s){session=s;try{s?localStorage.setItem(KEY,JSON.stringify(s)):localStorage.removeItem(KEY)}catch{storageAvailable=false}}
 addEventListener('storage',e=>{if(e.key===KEY){try{session=JSON.parse(e.newValue||'null')}catch{session=null}dispatchEvent(new Event('luence-session'))}});
@@ -36,11 +37,11 @@ export async function user(){const t=await token();if(!t)return null;try{return 
 export async function login(email,password){return withSessionLock(async()=>accept(await request('/auth/v1/token?grant_type=password',{method:'POST',body:{email:normalizeEmail(email),password},write:true})))}
 export async function signup(email,password,name,phone,first,last){if(!signupOperational)throw new ApiError('Cadastro aguardando validação do e-mail.');if(!Object.values(passwordChecks(password)).every(Boolean))throw new ApiError('Confira os requisitos da senha.');return request('/auth/v1/signup',{method:'POST',body:{email:normalizeEmail(email),password,data:{full_name:name,phone,first_name:first,last_name:last}},write:true})}
 export async function verifyEmail(email,code){if(!signupOperational)throw new ApiError('Confirmação ainda não liberada.');if(!/^\d{6,10}$/.test(code))throw new ApiError('Informe o código numérico.');return withSessionLock(async()=>accept(await request('/auth/v1/verify',{method:'POST',body:{email:normalizeEmail(email),token:code,type:'signup'},write:true})))}
-export async function recover(email){if(!recoveryOperational)throw new ApiError('Recuperação aguardando validação do e-mail.');await request('/auth/v1/recover',{method:'POST',body:{email:normalizeEmail(email)},write:true})}
+export async function recover(email,admin=false){if(!(admin?adminRecoveryOperational:recoveryOperational))throw new ApiError('Recuperação aguardando validação do e-mail.');await request('/auth/v1/recover',{method:'POST',body:{email:normalizeEmail(email)},write:true})}
 // Recovery tokens remain in memory; never establish a persistent ordinary session.
 let recoverySession=null;
 export function abandonRecovery(){const current=recoverySession;recoverySession=null;if(current?.access_token)request('/auth/v1/logout?scope=local',{method:'POST',token:current.access_token}).catch(()=>{})}
-export async function verifyRecovery(email,code){if(!recoveryOperational)throw new ApiError('Recuperação ainda não liberada.');if(!/^\d{6,10}$/.test(code))throw new ApiError('Informe o código numérico.');abandonRecovery();const data=await request('/auth/v1/verify',{method:'POST',body:{email:normalizeEmail(email),token:code,type:'recovery'},write:true});if(!data?.access_token)throw new ApiError('Código não confirmado pelo provedor.');recoverySession={access_token:data.access_token,expires_at:data.expires_at??Math.floor(Date.now()/1000)+(data.expires_in||3600)};return true}
+export async function verifyRecovery(email,code,admin=false){if(!(admin?adminRecoveryOperational:recoveryOperational))throw new ApiError('Recuperação ainda não liberada.');if(!/^\d{6,10}$/.test(code))throw new ApiError('Informe o código numérico.');abandonRecovery();const data=await request('/auth/v1/verify',{method:'POST',body:{email:normalizeEmail(email),token:code,type:'recovery'},write:true});if(!data?.access_token)throw new ApiError('Código não confirmado pelo provedor.');recoverySession={access_token:data.access_token,expires_at:data.expires_at??Math.floor(Date.now()/1000)+(data.expires_in||3600)};return true}
 export async function changePassword(password){if(!Object.values(passwordChecks(password)).every(Boolean))throw new ApiError('Confira os requisitos da senha.');const current=recoverySession;if(!current||current.expires_at<=Date.now()/1000)throw new ApiError('Valide um novo código de recuperação.');await request('/auth/v1/user',{method:'PUT',token:current.access_token,body:{password},write:true});recoverySession=null;await request('/auth/v1/logout?scope=global',{method:'POST',token:current.access_token});}
 export async function logout(scope='global'){
  const initial=refreshLocal();
@@ -57,7 +58,11 @@ export async function adminAccess(){return rpc('ls_admin_access')}
 export async function adminRead(section){return rpc('ls_admin_read',{p_section:section})}
 export async function adminAction(action,payload){if(['booking_receipt','plan_receipt','expense','refund_plan'].includes(action))return rpc('ls_admin_payment',{p_action:action,p_payload:payload},true);return rpc('ls_admin_action',{p_action:action,p_payload:payload},true)}
 export async function accountAction(action,payload){return rpc('ls_account_action',{p_action:action,p_payload:payload},true)}
-export async function slots(service,date){return rpc('ls_slots',{p_service:service,p_day:date})}
+export const extrasOperational=config.extraServicesEnabled===true;
+export const extras=service=>extrasOperational?rpc('ls_extras',{p_service:service}):Promise.resolve([]);
+export const adminExtras=()=>extrasOperational?rpc('ls_admin_extras'):Promise.resolve([]);
+export const adminExtraSave=payload=>rpc('ls_admin_extra_save',{p_payload:payload},true);
+export async function slots(service,date,ids=[],booking=null){return extrasOperational&&(ids.length||booking)?rpc('ls_extra_slots',{p_service:service,p_day:date,p_extra_ids:ids,p_booking:booking}):rpc('ls_slots',{p_service:service,p_day:date})}
 export async function booking(payload){return rpc('ls_book',{p_payload:payload},true)}
 
 export async function mfaFactors(){const u=await user();return (u?.factors||[]).filter(f=>f.status==='verified'&&f.factor_type==='totp')}
@@ -92,13 +97,13 @@ export async function intake(action='read',payload={}){return rpc('ls_intake',{p
 export async function intakeAdmin(action='read',payload={}){return rpc('ls_intake_admin',{p_action:action,p_payload:payload},action!=='read')}
 export async function bookingClients(){return rpc('ls_booking_clients')}
 
-export async function calendarMonth(service,month){return rpc('ls_calendar_month',{p_service:service,p_month:month})}
+export async function calendarMonth(service,month,ids=[],booking=null){return extrasOperational&&(ids.length||booking)?rpc('ls_extra_month',{p_service:service,p_month:month,p_extra_ids:ids,p_booking:booking}):rpc('ls_calendar_month',{p_service:service,p_month:month})}
 
 export async function resendSignup(email){if(!signupOperational)throw new ApiError('Cadastro aguardando validação do e-mail.');await request('/auth/v1/resend',{method:'POST',body:{email:normalizeEmail(email),type:'signup'},write:true})}
 
 // Phase 04 admin contracts. Every RPC enforces authenticated allowlist + AAL2 on the server.
 export const adminCalendar=(from,to,service)=>rpc('ls_admin_calendar',{p_from:from,p_to:to,p_service:service});
-export const adminSlots=(day,service,booking=null)=>rpc('ls_admin_slots',{p_day:day,p_service:service,p_booking:booking});
+export const adminSlots=(day,service,booking=null,ids=[])=>extrasOperational&&ids.length?rpc('ls_extra_slots',{p_day:day,p_service:service,p_booking:booking,p_extra_ids:ids,p_admin:true}):rpc('ls_admin_slots',{p_day:day,p_service:service,p_booking:booking});
 export const adminBookingDetail=id=>rpc('ls_admin_booking_detail',{p_id:id});
 export const adminServices=()=>rpc('ls_admin_services');
 export const adminCustomers=(search='',page=0,size=25,filter='all',from=null,to=null)=>rpc('ls_admin_customers_filtered',{p_search:search,p_page:page,p_size:size,p_filter:filter,p_from:from||null,p_to:to||null});
