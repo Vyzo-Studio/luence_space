@@ -70,7 +70,7 @@ insert into public.ls_portfolio(id,title,alt,image_url,status) values
  ('44000000-0000-4000-8000-000000000011','QA published','QA image','https://vyzo-studio.github.io/luence_space/assets/look-01.webp','published'),
  ('44000000-0000-4000-8000-000000000012','QA draft','QA draft','https://vyzo-studio.github.io/luence_space/assets/look-02.webp','draft');
 set local role authenticated;
-do $$declare e uuid; d date; r jsonb; b uuid; begin
+do $$declare e uuid; d date; r jsonb; b uuid; price int; begin
  e:=(public.ls_admin_extra_save('{"name":"QA extra","description":"QA only","price_cents":500,"duration_minutes":30,"primary_ids":["molde-f1"],"weekdays":[0,1,2,3,4,5,6],"start_time":"08:00","end_time":"18:30","active":true}'::jsonb)->>'id')::uuid;
  if jsonb_array_length(public.ls_extras('molde-f1'))<>1 then raise exception 'Missing extra';end if;
  select x::date into d from generate_series((now() at time zone 'America/Sao_Paulo')::date+20,(now() at time zone 'America/Sao_Paulo')::date+24,interval '1 day') x
@@ -78,6 +78,10 @@ do $$declare e uuid; d date; r jsonb; b uuid; begin
  r:=public.ls_admin_core('manual_booking',jsonb_build_object('customer_id','44000000-0000-4000-8000-000000000003','service_id','molde-f1','day',d,'start_time','08:00','request_id',gen_random_uuid(),'intake_reconfirmed',true,'extra_ids',jsonb_build_array(e)));
  b:=(r->>'id')::uuid;
  if jsonb_array_length(public.ls_admin_booking_detail(b)->'booking'->'extras_snapshot')<>1 then raise exception 'Extra snapshot missing';end if;
+ price:=(public.ls_admin_booking_detail(b)->'booking'->>'price_cents')::int;
+ perform public.ls_admin_adjust_price(b,price,price-100,'QA explicit discount',gen_random_uuid());
+ if (public.ls_admin_booking_detail(b)->'booking'->>'negotiated_cents')::int<>price-100 or jsonb_array_length(public.ls_admin_price_history(b))<>1 then raise exception 'Adjustment history missing';end if;
+
  perform public.ls_admin_service_media_save('molde-f1','44000000-0000-4000-8000-000000000011','QA approved description');
  if not exists(select 1 from jsonb_array_elements(public.ls_catalog()) x where x->>'id'='molde-f1' and x->>'image_alt'='QA approved description') then raise exception 'Service image not published';end if;
  begin perform public.ls_admin_service_media_save('molde-f1','44000000-0000-4000-8000-000000000012','QA draft');raise exception 'Draft accepted' using errcode='XX000';exception when raise_exception then null;end;

@@ -217,6 +217,16 @@ manual=core("manual_booking",dict(customer_id=ca,service_id="molde-f1",day=ex_da
 assert detail(manual["id"])["booking"]["duration_minutes"]==165
 core("reschedule",dict(id=manual["id"],day=ex_day,start_time="10:00",expected_day=ex_day,expected_start="08:00",request_id=rid(),intake_reconfirmed=True))
 assert detail(manual["id"])["booking"]["price_cents"]==10500
+adj=dict(p_booking=manual["id"],p_expected=10500,p_price=9500,p_reason="Synthetic agreed discount",p_request=rid())
+rpc("ls_admin_adjust_price",adj,ta,False)
+rpc("ls_admin_adjust_price",dict(adj,p_price=12000),t2,False)
+ar=rpc("ls_admin_adjust_price",adj,t2)
+assert rpc("ls_admin_adjust_price",adj,t2)["id"]==ar["id"]
+assert detail(manual["id"])["booking"]["negotiated_cents"]==9500
+assert len(rpc("ls_admin_price_history",dict(p_booking=manual["id"]),t2))==1
+rpc("ls_admin_adjust_price",dict(adj,p_request=rid(),p_price=9000),t2,False)
+assert not detail(manual["id"])["receipts"]
+print("PHASE042 explicit appointment price adjustment, immutable audit and no receipt PASS",flush=True)
 act("booking_status",dict(id=manual["id"],status="cancelled"),t2)
 print("PHASE042 extras compatibility, duration, price, immutable hold, archive, owner isolation and reschedule PASS",flush=True)
 
@@ -240,7 +250,7 @@ server=ThreadingHTTPServer(("127.0.0.1",0),Quiet)
 threading.Thread(target=server.serve_forever,daemon=True).start()
 base="http://127.0.0.1:"+str(server.server_port)+"/"
 origin="https://isolated.supabase.co"
-config="export const config="+json.dumps(dict(url=origin,publishableKey="sb_publishable_local_only",accountEnabled=True,signupEnabled=True,recoveryEnabled=True,adminRecoveryEnabled=True,extraServicesEnabled=True,serviceMediaEnabled=True,writesEnabled=True,adminEnabled=True,publicApiReady=True))
+config="export const config="+json.dumps(dict(url=origin,publishableKey="sb_publishable_local_only",accountEnabled=True,signupEnabled=True,recoveryEnabled=True,adminRecoveryEnabled=True,extraServicesEnabled=True,serviceMediaEnabled=True,priceAdjustmentEnabled=True,writesEnabled=True,adminEnabled=True,publicApiReady=True))
 Path("test-results/phase04").mkdir(parents=True,exist_ok=True)
 with sync_playwright() as pw:
  for name in ["chromium","webkit","firefox"]:
