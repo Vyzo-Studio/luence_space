@@ -98,5 +98,21 @@ select set_config('request.jwt.claims','{"aal":"aal1"}',true);
 set local role authenticated;
 do $$begin begin perform public.ls_admin_service_media_save('molde-f1',null,null);raise exception 'AAL1 service media access allowed';exception when insufficient_privilege then null;end;end $$;
 reset role;
+select set_config('request.jwt.claims','{"role":"service_role"}',true);
+set local role service_role;
+do $$begin if jsonb_array_length(public.ls_notification_claim(1))<>0 then raise exception 'Disabled queue claimed';end if;end $$;
+reset role;
+-- Enable only in rolled-back SQL fixture; no message provider or real recipients.
+update ls_private.notification_settings set delivery_enabled=true where id;
+set local role service_role;
+do $$declare e jsonb; eid uuid; lease uuid; begin
+ e:=public.ls_notification_claim(1)->0;
+ if e is null then raise exception 'No due event';end if;
+ eid:=(e->>'id')::uuid;lease:=(e->>'lease_token')::uuid;
+ perform public.ls_notification_settle(eid,lease,'retry','timeout');
+ begin perform public.ls_notification_settle(eid,lease,'sent',null);raise exception 'Stale lease accepted' using errcode='XX000';exception when unique_violation then null;end;
+ if exists(select 1 from jsonb_array_elements(public.ls_notification_claim(25)) x where x->>'id'=eid::text) then raise exception 'Retry delay ignored';end if;
+end $$;
+reset role;
 rollback;
 \echo PHASE04 SQL FIXTURE PASS (not actual provider or hosted verification)

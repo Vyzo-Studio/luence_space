@@ -18,7 +18,7 @@ function actionForm(id,action,transform=d=>d){const requestID=crypto.randomUUID(
 function navReady(){nav.hidden=false;nav.innerHTML=tabs.map(([id,name])=>'<a href="#'+id+'">'+name+'</a>').join('');enhanceNav('#admin-nav a');setNav(more.some(([id])=>id===activeModule)?'mais':activeModule)}
 function login(message=''){const g=++generation;api.abandonRecovery();nav.hidden=true;root.innerHTML=heading('Acesso restrito','Administração','Entre com sua conta autorizada.')+'<section class="card narrow"><form id="login" class="stack">'+field('E-mail','email','email','autocomplete="username"')+field('Senha','password','password','autocomplete="current-password"')+button('Entrar')+formStatus+'</form>'+(message?empty(message):'')+'<button type="button" id="admin-forgot" class="quiet">Esqueci minha senha</button></section>';bindForm($('#login'),async d=>{await api.login(d.email,d.password);if(g===generation)refresh()});$('#admin-forgot').onclick=()=>adminRecovery()}
 let recoveryUntil=0;
-function adminRecovery(step='email',email=''){
+function adminRecovery(step='email',email='',factors=[]){
  const g=++generation;nav.hidden=true;
  const active=()=>g===generation;
  const back='<button type="button" id="admin-recovery-back" class="quiet">Voltar ao login</button>';
@@ -27,8 +27,11 @@ function adminRecovery(step='email',email=''){
  bindForm($('#admin-recovery'),async d=>{email=normalizeEmail(d.email);if(Date.now()<recoveryUntil)throw new Error('Aguarde 60 segundos entre solicitações.');recoveryUntil=Date.now()+60000;try{await api.recover(email,true)}catch(e){if(!e.status||e.status>=500)throw e}if(active())adminRecovery('code',email)});
  }else if(step==='code'){
  root.innerHTML=heading('Acesso restrito','Verificar código','Se o endereço estiver habilitado, você receberá um código. Confira a caixa de entrada.')+form('admin-recovery','Código de recuperação',field('Código numérico','code','text','inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}"'),'Validar código')+'<button type="button" class="quiet" id="admin-resend">Reenviar código</button><p id="admin-recovery-status" hidden></p>'+back;
- bindForm($('#admin-recovery'),async d=>{await api.verifyRecovery(email,d.code,true);if(active())adminRecovery('password',email);else api.abandonRecovery()});
+ bindForm($('#admin-recovery'),async d=>{await api.verifyRecovery(email,d.code,true);const factors=await api.recoveryFactors();if(active())adminRecovery(factors.length?'mfa':'password',email,factors);else api.abandonRecovery()});
  $('#admin-resend').onclick=async()=>{const status=$('#admin-recovery-status');if(Date.now()<recoveryUntil){notice(status,'Aguarde '+Math.ceil((recoveryUntil-Date.now())/1000)+' segundos.',true);return}recoveryUntil=Date.now()+60000;try{await api.recover(email,true)}catch(e){if(!e.status||e.status>=500){notice(status,'Não foi possível solicitar o código.',true);return}}notice(status,'Se o endereço estiver habilitado, um novo código será enviado.')};
+ }else if(step==='mfa'){
+ root.innerHTML=heading('Acesso restrito','Segundo fator de recuperação','Valide o autenticador já cadastrado. Esta etapa não abre o painel.')+form('admin-recovery','Autenticador',select('Autenticador','factor',factors.map((f,i)=>[f.id,f.friendly_name||'Autenticador '+(i+1)]))+field('Código do autenticador','code','text','inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}"'),'Validar autenticador')+back;
+ bindForm($('#admin-recovery'),async d=>{await api.recoveryMfa(d.factor,d.code);if(active())adminRecovery('password',email);else api.abandonRecovery()});
  }else{
  root.innerHTML=heading('Acesso restrito','Definir nova senha','Use 8 ou mais caracteres, maiúscula, minúscula, número e símbolo.')+form('admin-recovery','Nova senha',field('Nova senha','password','password','autocomplete="new-password" minlength="8"')+field('Confirmar senha','confirm','password','autocomplete="new-password" minlength="8"'),'Alterar senha')+back;
  bindForm($('#admin-recovery'),async d=>{if(d.password!==d.confirm)throw new Error('As senhas não coincidem.');if(!Object.values(passwordChecks(d.password)).every(Boolean))throw new Error('Confira os requisitos da senha.');await api.changePassword(d.password);if(active())login('Senha alterada. Entre novamente e valide seu segundo fator.')});
