@@ -66,6 +66,7 @@ do $$begin
 end$$;
 reset role;
 update public.ls_release_flags set media_enabled=true where id;
+insert into public.ls_customers(id,full_name,phone) values('44000000-0000-4000-8000-000000000009','QA Offline','+5561999800009');
 insert into public.ls_portfolio(id,title,alt,image_url,status) values
  ('44000000-0000-4000-8000-000000000011','QA published','QA image','https://vyzo-studio.github.io/luence_space/assets/look-01.webp','published'),
  ('44000000-0000-4000-8000-000000000012','QA draft','QA draft','https://vyzo-studio.github.io/luence_space/assets/look-02.webp','draft');
@@ -78,6 +79,11 @@ do $$declare e uuid; d date; r jsonb; b uuid; price int; begin
  r:=public.ls_admin_core('manual_booking',jsonb_build_object('customer_id','44000000-0000-4000-8000-000000000003','service_id','molde-f1','day',d,'start_time','08:00','request_id',gen_random_uuid(),'intake_reconfirmed',true,'extra_ids',jsonb_build_array(e)));
  b:=(r->>'id')::uuid;
  if jsonb_array_length(public.ls_admin_booking_detail(b)->'booking'->'extras_snapshot')<>1 then raise exception 'Extra snapshot missing';end if;
+ perform public.ls_admin_offline_intake('44000000-0000-4000-8000-000000000009','record',jsonb_build_object('version',public.ls_admin_offline_intake('44000000-0000-4000-8000-000000000009','read')->>'version','receipt_reference','QA-ONLY-002','identity_verified',true,'age_confirmed',true,'terms_acknowledged',true,'privacy_acknowledged',true,'risk_acknowledged',true,'health_consent',true,'safety_reviewed',true));
+ if not exists(select 1 from jsonb_array_elements(public.ls_booking_clients()) x where x->>'id'='44000000-0000-4000-8000-000000000009') then raise exception 'Offline consent not eligible';end if;
+ perform public.ls_admin_offline_intake('44000000-0000-4000-8000-000000000009','withdraw');
+ if exists(select 1 from jsonb_array_elements(public.ls_booking_clients()) x where x->>'id'='44000000-0000-4000-8000-000000000009') then raise exception 'Offline withdrawal ignored';end if;
+
  price:=(public.ls_admin_booking_detail(b)->'booking'->>'price_cents')::int;
  perform public.ls_admin_adjust_price(b,price,price-100,'QA explicit discount',gen_random_uuid());
  if (public.ls_admin_booking_detail(b)->'booking'->>'negotiated_cents')::int<>price-100 or jsonb_array_length(public.ls_admin_price_history(b))<>1 then raise exception 'Adjustment history missing';end if;

@@ -116,6 +116,21 @@ assert new["id"] in [x["id"] for x in rpc("ls_catalog")]
 core("service_save",dict(id=new["id"],name="Test service",description="Synthetic",price_cents=3000,duration_minutes=45,sort_order=100,inclusions=[],promotional=False,active=False,archive=True))
 assert new["id"] not in [x["id"] for x in rpc("ls_catalog")]
 print("PHASE04 service CRUD, exception rollback, private notes, CRM and offline safety PASS",flush=True)
+offline_pol=rpc("ls_admin_offline_intake",dict(p_customer=offline["id"],p_action="read"),t2)
+offline_payload=dict(p_customer=offline["id"],p_action="record",p_payload=dict(version=offline_pol["version"],receipt_reference="QA-ONLY-001",identity_verified=True,age_confirmed=True,terms_acknowledged=True,privacy_acknowledged=True,risk_acknowledged=True,health_consent=True,safety_reviewed=True))
+rpc("ls_admin_offline_intake",offline_payload,ta,False)
+rpc("ls_admin_offline_intake",dict(offline_payload,p_payload=dict(offline_payload["p_payload"],health_consent=False)),t2,False)
+rpc("ls_admin_offline_intake",offline_payload,t2)
+assert any(c["id"]==offline["id"] for c in rpc("ls_booking_clients",token=t2))
+offday=next(today+datetime.timedelta(days=i) for i in range(22,29) if parity(today+datetime.timedelta(days=i))).isoformat()
+offbook=core("manual_booking",dict(customer_id=offline["id"],service_id="molde-f1",day=offday,start_time="08:00",request_id=rid(),intake_reconfirmed=True))
+assert detail(offbook["id"])["booking"]["customer_id"]==offline["id"]
+act("booking_status",dict(id=offbook["id"],status="cancelled"),t2)
+rpc("ls_admin_offline_intake",dict(p_customer=offline["id"],p_action="withdraw"),t2)
+assert all(c["id"]!=offline["id"] for c in rpc("ls_booking_clients",token=t2))
+core("manual_booking",dict(customer_id=offline["id"],service_id="molde-f1",day=offday,start_time="08:00",request_id=rid(),intake_reconfirmed=True),ok=False)
+print("PHASE042 documented offline consent, manual booking, withdrawal and authorization PASS",flush=True)
+
 # Controlled fixture past appointment: no actual waiting or hosted write.
 sql("update public.ls_bookings set day=ls_private.local_day()-1 where id='"+str(uuid.UUID(second["id"]))+"'")
 core("no_show",dict(id=second["id"],request_id=rid()))
@@ -250,7 +265,7 @@ server=ThreadingHTTPServer(("127.0.0.1",0),Quiet)
 threading.Thread(target=server.serve_forever,daemon=True).start()
 base="http://127.0.0.1:"+str(server.server_port)+"/"
 origin="https://isolated.supabase.co"
-config="export const config="+json.dumps(dict(url=origin,publishableKey="sb_publishable_local_only",accountEnabled=True,signupEnabled=True,recoveryEnabled=True,adminRecoveryEnabled=True,extraServicesEnabled=True,serviceMediaEnabled=True,priceAdjustmentEnabled=True,writesEnabled=True,adminEnabled=True,publicApiReady=True))
+config="export const config="+json.dumps(dict(url=origin,publishableKey="sb_publishable_local_only",accountEnabled=True,signupEnabled=True,recoveryEnabled=True,adminRecoveryEnabled=True,extraServicesEnabled=True,serviceMediaEnabled=True,priceAdjustmentEnabled=True,offlineIntakeEnabled=True,writesEnabled=True,adminEnabled=True,publicApiReady=True))
 Path("test-results/phase04").mkdir(parents=True,exist_ok=True)
 with sync_playwright() as pw:
  for name in ["chromium","webkit","firefox"]:

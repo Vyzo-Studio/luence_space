@@ -63,6 +63,8 @@ export async function accountAction(action,payload){return rpc('ls_account_actio
 export const extrasOperational=config.extraServicesEnabled===true;
 export const extras=service=>extrasOperational?rpc('ls_extras',{p_service:service}):Promise.resolve([]);
 export const adminExtras=()=>extrasOperational?rpc('ls_admin_extras'):Promise.resolve([]);
+export const offlineIntakeOperational=config.offlineIntakeEnabled===true;
+export const adminOfflineIntake=(id,action,payload={})=>rpc('ls_admin_offline_intake',{p_customer:id,p_action:action,p_payload:payload},action!=='read');
 export const priceAdjustmentOperational=config.priceAdjustmentEnabled===true;
 export const adminPriceHistory=id=>priceAdjustmentOperational?rpc('ls_admin_price_history',{p_booking:id}):Promise.resolve([]);
 export const adminAdjustPrice=(id,expected,price,reason,request)=>rpc('ls_admin_adjust_price',{p_booking:id,p_expected:expected,p_price:price,p_reason:reason,p_request:request},true);

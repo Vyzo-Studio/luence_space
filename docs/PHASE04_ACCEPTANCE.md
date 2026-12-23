@@ -282,9 +282,12 @@ Mantidos os status históricos e suas evidências; não somar aos 196 nem imputa
 | VERIFIED | 23 | 23 |
 | IMPLEMENTED | 35 | 56 |
 | PARTIAL | 40 | 60 |
-| MISSING | 26 | 3 |
+| MISSING | 26 | 0 |
 | FAILED | 7 | 7 |
 | BLOCKED | 60 | 45 |
 | NOT TESTED | 5 | 5 |
 
 O status da implementação não significa verificação em produção. Não foi calculado percentual de prontidão comercial.
+
+### Nota de atualização 04.2
+Os 196 registros preservam status de produção histórico; os estados candidatos não equivalem a homologação. Extras, mídia vinculada a foto pública e ajuste de preço adicionados; respectivos contratos SQL passaram, mas recuperação administrativa falhou no provedor e requer reteste. Worker de fila com contrato SQL validado, sem adapter externo. Intake offline implementado com flag desligada e novos testes pendentes; vinculação online não concluída. Evidências e revisões específicas no EXECUTION_LEDGER.md.
