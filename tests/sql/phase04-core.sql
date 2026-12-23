@@ -120,6 +120,27 @@ do $$declare e jsonb; eid uuid; lease uuid; begin
  if exists(select 1 from jsonb_array_elements(public.ls_notification_claim(25)) x where x->>'id'=eid::text) then raise exception 'Retry delay ignored';end if;
 end $$;
 reset role;
+-- Direct service image metadata contract, no storage bytes in SQL fixture.
+select set_config('request.jwt.claims','{"role":"service_role"}',true);
+set local role service_role;
+do $$declare a uuid:='44000000-0000-4000-8000-000000000030'; b uuid:='44000000-0000-4000-8000-000000000031'; actor uuid:='44000000-0000-4000-8000-000000000001'; meta jsonb:='{"service_id":"molde-f1","alt":"QA asset","consent":true}';begin
+ perform public.ls_service_media_register(actor,a,'image/jpeg',512,meta,'https://qa.invalid/functions/v1/luence-media?asset='||a);
+ if public.ls_media_lookup(a,null,false,false) is distinct from a::text||'/image.jpg' then raise exception 'Direct image unavailable';end if;
+ perform public.ls_service_media_register(actor,b,'image/jpeg',512,meta,'https://qa.invalid/functions/v1/luence-media?asset='||b);
+ if public.ls_media_lookup(a,null,false,false) is not null then raise exception 'Replaced image exposed';end if;
+ end $$;
+reset role;
+select set_config('request.jwt.claim.sub','44000000-0000-4000-8000-000000000001',true);
+select set_config('request.jwt.claims','{"aal":"aal2"}',true);
+set local role authenticated;
+select public.ls_admin_service_asset_remove('molde-f1');
+reset role;
+select set_config('request.jwt.claims','{"role":"service_role"}',true);
+set local role service_role;
+do $$begin
+ if public.ls_media_lookup('44000000-0000-4000-8000-000000000031',null,false,false) is not null then raise exception 'Removed direct image exposed';end if;
+end $$;
+reset role;
 -- Verified email-bound offline linking, with both identities simulated only in fixture.
 insert into auth.users(id,email_confirmed_at,raw_user_meta_data,email) values
  ('44000000-0000-4000-8000-000000000020',now(),'{"full_name":"Link QA","phone":"+5561999800020"}','link@qa.invalid');

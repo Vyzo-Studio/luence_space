@@ -38,13 +38,14 @@ Deno.serve(async req=>{
   if(req.headers.get("origin")&&!Object.keys(c).length)return response(req,{error:"Origin denied"},403);
   const length=Number(req.headers.get("content-length")||0);if(length>16*1024*1024)return response(req,{error:"File too large"},413);
   const form=await req.formData();const kind=String(form.get("kind")||"");
-  if(!["portfolio","inspiration"].includes(kind)||kind==="portfolio"&&!actor.admin)return response(req,{error:"Forbidden"},403);
+  if(!["portfolio","inspiration","service"].includes(kind)||(kind==="portfolio"||kind==="service")&&!actor.admin)return response(req,{error:"Forbidden"},403);
   const meta=JSON.parse(String(form.get("meta")||"{}"));if(meta.consent!==true)return response(req,{error:"Consent required"},400);
   const original=await validated(form.get("original"),MAX),derivative=await validated(form.get("image"),3*1024*1024,true),thumb=await validated(form.get("thumb"),512*1024,true);
   const id=crypto.randomUUID(),paths=[id+"/original."+(original.mime==="image/png"?"png":"jpg"),id+"/image.jpg",id+"/thumb.jpg"],written:string[]=[];
   try{
    for(const [i,item] of [original,derivative,thumb].entries()){await store(paths[i],item.bytes,item.mime);written.push(paths[i])}
-   const result=await serviceRpc("ls_media_register",{p_actor:actor.id,p_id:id,p_kind:kind,p_original_mime:original.mime,p_original_size:original.size,p_meta:meta,p_public_url:(Deno.env.get("LUENCE_PUBLIC_API_URL")||url)+"/functions/v1/luence-media?asset="+id});
+   const payload={p_actor:actor.id,p_id:id,p_original_mime:original.mime,p_original_size:original.size,p_meta:meta,p_public_url:(Deno.env.get("LUENCE_PUBLIC_API_URL")||url)+"/functions/v1/luence-media?asset="+id};
+   const result=kind==="service"?await serviceRpc("ls_service_media_register",payload):await serviceRpc("ls_media_register",{...payload,p_kind:kind});
    return response(req,result);
   }catch{await remove(written);return response(req,{error:"Upload not committed"},400)}
  }catch{return response(req,{error:"Invalid request"},400)}

@@ -198,6 +198,23 @@ sql("update public.ls_portfolio set status='archived' where id='"+media_look+"'"
 assert "image_url" not in next(s for s in rpc("ls_catalog") if s["id"]=="molde-f1")
 rpc("ls_admin_service_media_save",dict(p_service="molde-f1",p_look=None,p_alt=None),t2)
 print("PHASE042 service media published-only, archive and AAL2 permissions PASS",flush=True)
+# Service-role contract only: no pretend upload or image bytes at this stage.
+service_token=STATUS["SERVICE_ROLE_KEY"]
+def direct_asset():
+ asset=rid()
+ payload=dict(p_actor=admin["user"]["id"],p_id=asset,p_original_mime="image/jpeg",p_original_size=512,p_meta=dict(service_id="molde-f1",alt="QA direct service photo",consent=True),p_public_url=URL+"/functions/v1/luence-media?asset="+asset)
+ rpc("ls_service_media_register",payload,t2,False)
+ rpc("ls_service_media_register",dict(payload,p_actor=a["user"]["id"]),service_token,False)
+ assert rpc("ls_service_media_register",payload,service_token)["ok"]
+ return asset
+def lookup(asset):return rpc("ls_media_lookup",dict(p_id=asset,p_actor=None,p_admin=False,p_thumb=False),service_token)
+asset1=direct_asset();assert lookup(asset1)==asset1+"/image.jpg"
+asset2=direct_asset();assert not lookup(asset1) and lookup(asset2)==asset2+"/image.jpg"
+rpc("ls_admin_service_asset_remove",dict(p_service="molde-f1"),ta,False)
+rpc("ls_admin_service_asset_remove",dict(p_service="molde-f1"),t2)
+assert not lookup(asset2) and "image_url" not in next(s for s in rpc("ls_catalog") if s["id"]=="molde-f1")
+print("PHASE043 direct service media metadata, role gate, replacement and public withdrawal PASS (no storage bytes)",flush=True)
+
 # Synthetic-only extra catalog and actual provider bookings; no production fixtures.
 def save_extra(payload,token=t2,ok=True):return rpc("ls_admin_extra_save",dict(p_payload=payload),token,ok)
 extra_cfg=dict(name="Synthetic extra A",description="QA only",price_cents=1000,regular_price_cents=1500,duration_minutes=30,primary_ids=["molde-f1"],weekdays=all_days,start_time="08:00",end_time="18:30",active=True,archive=False)

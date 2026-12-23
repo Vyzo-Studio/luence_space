@@ -1,3 +1,4 @@
+import {sendImage} from './media.mjs';
 import * as api from './api.mjs?v=phase04-core-20261221';
 import {$,esc,money,dayLabel,today,notice,bindForm,button,heading,empty,showRecords,statusText,safePhoto} from './ui.mjs?v=phase04-core-20261221';
 import {normalizeBrazilPhone} from './domain/rules.mjs';
@@ -136,6 +137,11 @@ export async function renderServices(root,active,rerender){
  const mf=$('#service-media',root),f=mf.elements;const preview=()=>{const look=media.portfolio.find(p=>p.id===f.look.value);const url=safePhoto(look?.image_url);$('#service-media-preview',mf).innerHTML=url?'<img src="'+esc(url)+'" alt="'+esc(f.alt.value||look.alt)+'" loading="lazy" style="max-width:240px;max-height:240px;object-fit:contain">':''};
  f.service.onchange=()=>{const m=media.assignments.find(x=>x.service_id===f.service.value);f.look.value=m?.look_id||'';f.alt.value=m?.alt||'';preview()};f.look.onchange=()=>{f.alt.value=media.portfolio.find(x=>x.id===f.look.value)?.alt||'';preview()};
  bindForm(mf,async d=>{if(d.look&&!d.alt.trim())throw new Error('Descreva a imagem.');await api.adminServiceMediaSave(d.service,d.look||null,d.alt||null);await rerender()});
+ }
+ if(api.serviceUploadOperational){
+ root.insertAdjacentHTML('beforeend','<section class="card stack"><h2>Enviar foto exclusiva de um serviço</h2><p>A foto ficará visível somente no catálogo do serviço ativo. O portfólio não será alterado.</p>'+form('service-upload','Nova foto',select('Serviço','service',services.filter(v=>!v.archived_at).map(v=>[v.id,v.name]))+'<label>Imagem JPEG ou PNG (até 12 MB)<input type="file" name="file" accept="image/jpeg,image/png" required></label>'+input('Texto alternativo','alt','text','','required maxlength="200"')+check('Tenho autorização para publicar esta imagem','consent',false,true),'Enviar e publicar')+showRecords(media.direct||[],a=>'<strong>'+esc(services.find(s=>s.id===a.service_id)?.name||a.service_id)+'</strong><span>'+esc(a.alt)+'</span><button type="button" class="quiet" data-remove-service-photo="'+esc(a.service_id)+'">Retirar foto</button>')+'</section>');
+ bindForm($('#service-upload',root),async(d,f)=>{if(!confirm('Publicar a fotografia neste serviço, substituindo a atual?'))return;await sendImage('service',{service_id:d.service,alt:d.alt,consent:d.consent==='on'},f.elements.file.files[0]);await rerender()});
+ root.querySelectorAll('[data-remove-service-photo]').forEach(b=>b.onclick=async()=>{if(!confirm('Retirar esta imagem do catálogo?'))return;try{await api.adminServiceAssetRemove(b.dataset.removeServicePhoto);await rerender()}catch(e){notice($('#service-upload [data-status]',root),e.message,true)}});
  }
  if(api.extrasOperational){
  root.insertAdjacentHTML('beforeend','<section class="section split"><div class="card stack"><h2>Serviços adicionais</h2>'+showRecords(extras,e=>'<strong>'+esc(e.name)+'</strong><span>'+money(e.price_cents)+' · +'+esc(e.duration_minutes)+' min</span><span>'+esc(e.archived_at?'Arquivado':e.active?'Ativo':'Inativo')+'</span><button type="button" class="quiet" data-extra-edit="'+esc(e.id)+'">Editar adicional</button>')+'<button type="button" class="primary" id="new-extra">Novo adicional</button></div><div id="extra-editor"></div></section>');
