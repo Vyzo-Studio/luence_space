@@ -243,5 +243,24 @@ end $$;
 revoke all on function public.ls_admin_customer_note(uuid,text),public.ls_admin_customers_filtered(text,integer,integer,text,date,date) from public,anon,authenticated;
 grant execute on function public.ls_admin_customer_note(uuid,text),public.ls_admin_customers_filtered(text,integer,integer,text,date,date) to authenticated;
 
+-- Return the actual reserved snapshot, not a mutable catalogue estimate.
+-- Same authentication, locking, ownership and legacy credit release as ls_hold.
+create or replace function public.ls_hold(p_payload jsonb) returns jsonb language plpgsql security definer set search_path='' as $$
+declare c uuid; customer public.ls_customers%rowtype; old public.ls_bookings%rowtype; b public.ls_bookings%rowtype; result jsonb;
+begin
+ c:=ls_private.customer();perform ls_private.lock_studio();perform ls_private.expire_holds();
+ select * into customer from public.ls_customers where id=c;
+ for old in select * from public.ls_bookings where customer_id=c and status='held' and request_id<>(p_payload->>'request_id')::uuid for update loop
+  update public.ls_bookings set status='cancelled' where id=old.id;
+  if old.plan_line_id is not null then insert into public.ls_credit_events(line_id,booking_id,kind) values(old.plan_line_id,old.id,'release');end if;
+ end loop;
+ result:=ls_private.make_booking(p_payload||jsonb_build_object('hold_only',true,'customer_name',customer.full_name,'phone',customer.phone,'note',''),c,false);
+ select * into b from public.ls_bookings where id=(result->>'id')::uuid and customer_id=c;
+ if not found or b.status<>'held' or b.expires_at<=now() then raise exception 'Hold unavailable' using errcode='23505';end if;
+ return result||jsonb_build_object('expires_at',b.expires_at,'service_name',b.service_name,'price_cents',b.price_cents,'duration_minutes',b.duration_minutes,'day',b.day,'start_time',to_char(b.start_time,'HH24:MI'),'end_time',to_char(b.end_time,'HH24:MI'),'plan_credit',b.plan_line_id is not null);
+end $$;
+revoke all on function public.ls_hold(jsonb) from public,anon,authenticated;
+grant execute on function public.ls_hold(jsonb) to authenticated;
+
 notify pgrst,'reload schema';
 commit;

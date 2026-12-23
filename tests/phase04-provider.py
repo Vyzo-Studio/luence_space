@@ -172,7 +172,12 @@ print("PHASE04 ordinary terms versioned acceptance, scope and internal notices/o
 
 # Real elapsed appointment hold, not an edited timestamp.
 hold_start=public_slots(day)[0]
-hold=rpc("ls_hold",dict(p_payload=dict(service_id="molde-f1",day=day,start_time=hold_start,request_id=rid(),intake_reconfirmed=True)),tb)
+hold_request=dict(service_id="molde-f1",day=day,start_time=hold_start,request_id=rid(),intake_reconfirmed=True)
+hold=rpc("ls_hold",dict(p_payload=hold_request),tb)
+assert hold["price_cents"]==9000 and hold["duration_minutes"]==120 and hold["start_time"]==hold_start and hold["end_time"]
+assert rpc("ls_hold",dict(p_payload=hold_request),tb)["expires_at"]==hold["expires_at"]
+assert rpc("ls_hold",dict(p_payload=hold_request),tb)["id"]==hold["id"]
+print("PHASE041 authoritative held snapshot and idempotent expiry PASS",flush=True)
 clock=time.monotonic()
 assert hold_start not in public_slots(day)
 # Actual provider session is kept only in runner memory for authenticated browser tests.
