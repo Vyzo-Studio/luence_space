@@ -16,9 +16,14 @@ export function calendarRange(d,view){
 }
 function shiftDate(d,n,view){if(view!=='month')return dateAdd(d,n*(view==='week'?7:1));const dt=new Date(d.slice(0,7)+'-01T12:00:00Z');dt.setUTCMonth(dt.getUTCMonth()+n);return dt.toISOString().slice(0,10)}
 const labels={day:'Dia',week:'Semana',month:'Mês',closed:'Fechado',available:'Disponível',full:'Sem horários para o serviço',past:'Histórico',unavailable:'Indisponível'};
-const input=(l,n,type='text',v='',extra='')=>'<label>'+esc(l)+'<input name="'+esc(n)+'" type="'+esc(type)+'" value="'+esc(v??'')+'" '+extra+'></label>';
-const textarea=(l,n,v='')=>'<label>'+esc(l)+'<textarea name="'+esc(n)+'" maxlength="2000">'+esc(v??'')+'</textarea></label>';
-const select=(l,n,opts,selected='',required=true)=>'<label>'+esc(l)+'<select name="'+esc(n)+'" '+(required?'required':'')+'><option value="">Selecione</option>'+opts.map(([id,text])=>'<option value="'+esc(id)+'" '+(String(id)===String(selected)?'selected':'')+'>'+esc(text)+'</option>').join('')+'</select></label>';
+let fieldLabelSerial=0;
+const labelled=(label,build)=>{
+ const id='phase04-field-label-'+(++fieldLabelSerial);
+ return '<label><span id="'+id+'">'+esc(label)+'</span>'+build(id)+'</label>'
+};
+const input=(l,n,type='text',v='',extra='')=>labelled(l,id=>'<input aria-labelledby="'+id+'" name="'+esc(n)+'" type="'+esc(type)+'" value="'+esc(v??'')+'" '+extra+'>');
+const textarea=(l,n,v='')=>labelled(l,id=>'<textarea aria-labelledby="'+id+'" name="'+esc(n)+'" maxlength="2000">'+esc(v??'')+'</textarea>');
+const select=(l,n,opts,selected='',required=true)=>labelled(l,labelId=>'<select aria-labelledby="'+labelId+'" name="'+esc(n)+'" '+(required?'required':'')+'><option value="">Selecione</option>'+opts.map(([id,text])=>'<option value="'+esc(id)+'" '+(String(id)===String(selected)?'selected':'')+'>'+esc(text)+'</option>').join('')+'</select>');
 const check=(l,n,checked=false,required=false)=>'<label class="check"><input type="checkbox" name="'+n+'" '+(checked?'checked':'')+' '+(required?'required':'')+'>'+esc(l)+'</label>';
 const form=(id,title,body,submit='Salvar')=>'<form id="'+id+'" class="card stack"><h2>'+esc(title)+'</h2>'+body+button(submit)+'<p data-status class="notice" hidden></p></form>';
 const cents=v=>{if(!/^\d+(?:[.,]\d{1,2})?$/.test(String(v)))throw new Error('Informe valor válido.');const [a,b='']=String(v).replace(',','.').split('.');const n=Number(a)*100+Number(b.padEnd(2,'0'));if(!Number.isSafeInteger(n)||n<1)throw new Error('Valor inválido.');return n};

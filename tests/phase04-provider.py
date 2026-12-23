@@ -230,11 +230,30 @@ with sync_playwright() as pw:
         page.goto(base+"admin3.html#clientes")
         expect(page.get_by_role("heading",name="Clientes",exact=True)).to_be_visible(timeout=25000)
         if width==390 and theme=="light":
-            page.get_by_label("Situação",exact=True).select_option("offline")
-            page.get_by_role("button",name="Buscar",exact=True).click()
-            expect(page.get_by_text("1 clientes · Página 1")).to_be_visible(timeout=25000)
-            page.get_by_role("button",name="Abrir ficha",exact=True).click()
-            expect(page.get_by_role("heading",name="Nota interna da cliente",exact=True)).to_be_visible(timeout=25000)
+            try:
+                # Retain the original exact label locator and additionally assert the accessible role/name.
+                expect(page.get_by_role("combobox",name="Situação",exact=True)).to_be_visible()
+                status_filter=page.get_by_label("Situação",exact=True)
+                expect(status_filter).to_have_count(1)
+                status_filter.select_option("offline")
+                page.get_by_role("button",name="Buscar",exact=True).click()
+                expect(page.get_by_text("1 clientes · Página 1")).to_be_visible(timeout=25000)
+                expect(page.get_by_label("Situação",exact=True)).to_have_value("offline")
+                page.get_by_label("Cadastro desde",exact=True).fill((today-datetime.timedelta(days=1)).isoformat())
+                page.get_by_label("Cadastro até",exact=True).fill((today+datetime.timedelta(days=1)).isoformat())
+                page.get_by_role("button",name="Buscar",exact=True).click()
+                expect(page.get_by_text("1 clientes · Página 1")).to_be_visible(timeout=25000)
+                page.get_by_role("button",name="Abrir ficha",exact=True).click()
+                expect(page.get_by_role("heading",name="Nota interna da cliente",exact=True)).to_be_visible(timeout=25000)
+                note=page.locator("#customer-note").get_by_label("Nota operacional (sem dados de saúde)",exact=True)
+                note.fill("CRM isolated browser QA")
+                page.locator("#customer-note").get_by_role("button",name="Salvar",exact=True).click()
+                expect(page.get_by_text("Nota registrada.",exact=True)).to_be_visible()
+                page.screenshot(path=f"test-results/phase04/{name}-{width}-{theme}-crm.jpg",full_page=True,type="jpeg")
+            except Exception:
+                page.screenshot(path=f"test-results/phase04/{name}-{width}-{theme}-crm-failure.jpg",full_page=True,type="jpeg")
+                print("CRM accessibility diagnostic:",page.locator("main").aria_snapshot()[:4000],flush=True)
+                raise
 
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
         page.close()
