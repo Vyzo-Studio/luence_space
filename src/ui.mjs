@@ -17,39 +17,42 @@ export function safePhoto(url){try{const u=new URL(url);return u.protocol==='htt
 export function calendar(el,selected,onSelect,{min=today(),max=null,getStates=null,hideNative=false,availableOnly=false}={}){
  if(!el)return;
  const labels={available:'Disponível',closed:'Fechado',full:'Sem horários',past:'Data passada',unavailable:'Indisponível',loading:'Consultando',error:'Erro de consulta'};
- let month=selected.slice(0,7)+'-01',seq=0,states=new Map();
+ let month=selected.slice(0,7)+'-01',seq=0,states=new Map(),refreshStates=()=>Promise.resolve();
  const allowed=d=>!!d&&d>=min&&(!max||d<=max);
  function draw(){
-  const current=++seq;states=new Map();
+  ++seq;states=new Map();
   const date=new Date(month+'T12:00:00Z'),year=date.getUTCFullYear(),m=date.getUTCMonth(),first=new Date(Date.UTC(year,m,1)).getUTCDay(),days=new Date(Date.UTC(year,m+1,0)).getUTCDate();
   const before=new Date(Date.UTC(year,m-1,1)).toISOString().slice(0,7),after=new Date(Date.UTC(year,m+1,1)).toISOString().slice(0,7);
   el.innerHTML='<div class="row spread"><button class="quiet" type="button" data-prev aria-label="Mês anterior" '+(before<min.slice(0,7)?'disabled':'')+'>‹</button><strong>'+esc(new Intl.DateTimeFormat('pt-BR',{month:'long',year:'numeric',timeZone:'UTC'}).format(date))+'</strong><button class="quiet" type="button" data-next aria-label="Próximo mês" '+(max&&after>max.slice(0,7)?'disabled':'')+'>›</button></div><div class="row"><button class="quiet" type="button" data-today>Hoje</button></div><div class="calendar">'+['D','S','T','Q','Q','S','S'].map(d=>'<span class="dow">'+d+'</span>').join('')+'<span></span>'.repeat(first)+Array.from({length:days},(_,i)=>{const d=month.slice(0,7)+'-'+String(i+1).padStart(2,'0');return '<button type="button" class="day" data-date="'+d+'" aria-label="'+dayLabel(d)+'" aria-pressed="'+(d===selected)+'" '+(!allowed(d)||availableOnly&&getStates?'disabled':'')+'>'+(i+1)+'</button>'}).join('')+'</div><p data-calendar-status class="muted" aria-live="polite"></p><label>Selecionar data<input type="date" data-native min="'+esc(min)+'" '+(max?'max="'+esc(max)+'"':'')+' value="'+esc(selected)+'"></label>';
   const status=$('[data-calendar-status]',el),native=$('[data-native]',el);
   if(hideNative)native.closest('label').hidden=true;
   const apply=(b,state)=>{b.dataset.state=state;b.setAttribute('aria-label',dayLabel(b.dataset.date)+' · '+(labels[state]||labels.unavailable));b.disabled=!allowed(b.dataset.date)||(availableOnly&&state!=='available')};
-  if(getStates){
-   status.textContent='Consultando disponibilidade no servidor…';
-   el.querySelectorAll('[data-date]').forEach(b=>apply(b,'loading'));
-   Promise.resolve().then(()=>getStates(month)).then(rows=>{
+  refreshStates=async(quiet=false)=>{
+   if(!getStates||!el.isConnected)return;
+   const current=++seq,requestedMonth=month;
+   if(!quiet){status.textContent='Consultando disponibilidade no servidor…';el.querySelectorAll('[data-date]').forEach(b=>apply(b,'loading'))}
+   try{
+    const rows=await getStates(requestedMonth);
     if(current!==seq||!el.isConnected)return;
     if(!Array.isArray(rows))throw new Error('Resposta inválida');
     states=new Map(rows.map(r=>[r.day,r.state]));
     for(const b of el.querySelectorAll('[data-date]'))apply(b,states.get(b.dataset.date)||'unavailable');
     status.textContent=rows.length?'':'Nenhuma disponibilidade confirmada para este mês.';
-   }).catch(()=>{
+   }catch(e){
     if(current!==seq||!el.isConnected)return;
     status.textContent='Não foi possível consultar a agenda. Tente novamente.';
     el.querySelectorAll('[data-date]').forEach(b=>apply(b,'error'));
-    const retry=document.createElement('button');retry.type='button';retry.className='quiet';retry.textContent='Tentar novamente';retry.onclick=draw;status.append(' ',retry)
-   });
-  }
+    const retry=document.createElement('button');retry.type='button';retry.className='quiet';retry.textContent='Tentar novamente';retry.onclick=()=>refreshStates();status.append(' ',retry)
+   }
+  };
+  refreshStates();
   const move=n=>{month=new Date(Date.UTC(year,m+n,1)).toISOString().slice(0,10);draw()};
   $('[data-prev]',el).onclick=()=>move(-1);$('[data-next]',el).onclick=()=>move(1);
   $('[data-today]',el).onclick=()=>{const d=today();if(!allowed(d))return;month=d.slice(0,7)+'-01';draw()};
   const select=d=>{if(!allowed(d)||availableOnly&&getStates&&states.get(d)!=='available')return;selected=d;month=d.slice(0,7)+'-01';draw();onSelect(d)};
   el.querySelectorAll('[data-date]').forEach(b=>b.onclick=()=>select(b.dataset.date));native.onchange=e=>select(e.target.value)
  }
- draw()
+ draw();return {refresh:()=>refreshStates(true),dispose:()=>{++seq;refreshStates=()=>Promise.resolve()}}
 }
 export function showRecords(rows,render,emptyText='Nenhum registro disponível.'){return Array.isArray(rows)&&rows.length?rows.map(r=>'<div class="record">'+render(r)+'</div>').join(''):empty(emptyText)}
 export function route(){try{return decodeURIComponent(location.hash.slice(1)||'inicio').split('?')[0]}catch{return 'inicio'}}

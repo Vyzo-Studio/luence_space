@@ -4,6 +4,10 @@ on:
     branches: [fix/luence-phase02-launch, fix/luence-auth21, feat/luence-phase04, main]
     paths:
       - 'supabase/**'
+      - 'src/public.mjs'
+      - 'src/api.mjs'
+      - 'src/ui.mjs'
+      - 'src/visible-poll.mjs'
       - 'tests/phase02-provider.py'
       - 'tests/phase02-form.py'
       - 'tests/prepare_local_supabase.py'

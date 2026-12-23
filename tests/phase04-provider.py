@@ -212,6 +212,21 @@ with sync_playwright() as pw:
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
         page.goto(base+"admin3.html#agenda")
         expect(page.get_by_role("heading",name="Atendimentos e disponibilidade")).to_be_visible(timeout=25000)
+        if name=="chromium" and width==390 and theme=="light":
+            page.get_by_label("Data de referência",exact=True).fill(other)
+            expect(page.locator(".phase04-day h3")).to_have_text(datetime.date.fromisoformat(other).strftime("%d/%m/%Y"))
+            draft=page.locator("#phase04-manual").get_by_label("Observações (sem dados de saúde)",exact=True)
+            draft.fill("Rascunho preservado durante a sincronização")
+            extra=act("exception",dict(day=other,kind="open",start_time="08:00",end_time="18:30",reason="QA sync"),t2)
+            try:
+                expect(page.get_by_text("Agenda atualizada com dados do servidor.",exact=False)).to_be_visible(timeout=45000)
+                expect(page.locator(".phase04-day").get_by_text("Abertura extra",exact=False)).to_be_visible()
+                expect(draft).to_have_value("Rascunho preservado durante a sincronização")
+                print("PHASE041 actual polling updates calendar without clearing manual draft PASS",flush=True)
+            finally:
+                act("remove_exception",dict(id=extra["id"]),t2)
+            page.get_by_role("button",name="Hoje",exact=True).click()
+            expect(page.locator(".phase04-day h3")).to_have_text(today.strftime("%d/%m/%Y"))
         page.get_by_role("button",name="Semana",exact=True).click()
         expect(page.locator(".phase04-week .phase04-day")).to_have_count(7,timeout=25000)
         expect(page.locator(".phase04-timeline .phase04-time-column")).to_have_count(7)
