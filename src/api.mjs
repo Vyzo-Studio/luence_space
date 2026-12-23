@@ -54,6 +54,8 @@ export async function logout(scope='global'){
  return withSessionLock(async()=>{const current=refreshLocal();if(!current)return;try{if(current.access_token)await request('/auth/v1/logout?scope='+scope,{method:'POST',token:current.access_token})}finally{if(sameSession(refreshLocal(),current))store(null)}})}
 export async function rpc(name,args={},write=false){if(config.publicApiReady===false)throw new ApiError('Integração de dados ainda não liberada.');if(!/^ls_[a-z_]+$/.test(name))throw new ApiError('Operação inválida.');return request('/rest/v1/rpc/'+name,{method:'POST',body:args,token:await token(),write})}
 export async function catalog(){return rpc('ls_catalog')}
+export const cmsDraftOperational=config.cmsDraftEnabled===true;
+export const adminCMS=(action,payload={})=>rpc('ls_admin_cms',{p_action:action,p_payload:payload},action!=='read');
 export async function content(){return rpc('ls_content')}
 export async function account(){return rpc('ls_account')}
 export async function adminAccess(){return rpc('ls_admin_access')}

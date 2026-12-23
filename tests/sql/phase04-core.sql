@@ -128,6 +128,20 @@ do $$declare e jsonb; eid uuid; lease uuid; begin
  if exists(select 1 from jsonb_array_elements(public.ls_notification_claim(25)) x where x->>'id'=eid::text) then raise exception 'Retry delay ignored';end if;
 end $$;
 reset role;
+select set_config('request.jwt.claim.sub','44000000-0000-4000-8000-000000000001',true);
+select set_config('request.jwt.claims','{"aal":"aal2"}',true);
+set local role authenticated;
+do $$declare prior jsonb; d jsonb; p jsonb; r jsonb;begin
+ prior:=public.ls_content();
+ d:=public.ls_admin_cms('save','{"content":{"professional":"QA professional","promotion":"QA only"}}');
+ if public.ls_content() is distinct from prior then raise exception 'Draft exposed';end if;
+ p:=public.ls_admin_cms('publish',jsonb_build_object('expected_revision',d->>'revision','confirmed',true));
+ if public.ls_content()->>'promotion'<>'QA only' then raise exception 'Publication missing';end if;
+ r:=public.ls_admin_cms('restore_draft',jsonb_build_object('history_id',p->>'previous_revision'));
+ perform public.ls_admin_cms('publish',jsonb_build_object('expected_revision',r->>'revision','confirmed',true));
+ if public.ls_content() is distinct from prior then raise exception 'Restoration failed';end if;
+end $$;
+reset role;
 -- Direct service image metadata contract, no storage bytes in SQL fixture.
 select set_config('request.jwt.claims','{"role":"service_role"}',true);
 set local role service_role;

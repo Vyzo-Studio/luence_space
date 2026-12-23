@@ -185,6 +185,21 @@ assert rpc("ls_account",token=ta)["profile"]["full_name"]
 print("PHASE04 ordinary terms versioned acceptance, scope and internal notices/outbox PASS",flush=True)
 
 
+# Institutional drafts never leak before explicit publication and restore preserves published state.
+site_before=rpc("ls_content")
+site_content=dict(about="QA institutional",professional="QA professional",faq="QA FAQ",contact="QA contact",promotion="QA promotion")
+cms_args=dict(p_action="save",p_payload=dict(content=site_content))
+rpc("ls_admin_cms",cms_args,ta,False)
+cms=rpc("ls_admin_cms",cms_args,t2)
+assert rpc("ls_content")==site_before
+rpc("ls_admin_cms",dict(p_action="publish",p_payload=dict(expected_revision=cms["revision"],confirmed=False)),t2,False)
+pub=rpc("ls_admin_cms",dict(p_action="publish",p_payload=dict(expected_revision=cms["revision"],confirmed=True)),t2)
+assert rpc("ls_content")["promotion"]=="QA promotion"
+restore=rpc("ls_admin_cms",dict(p_action="restore_draft",p_payload=dict(history_id=pub["previous_revision"])),t2)
+assert rpc("ls_content")["promotion"]=="QA promotion"
+rpc("ls_admin_cms",dict(p_action="publish",p_payload=dict(expected_revision=restore["revision"],confirmed=True)),t2)
+assert rpc("ls_content")==site_before
+print("PHASE043 CMS draft isolation, explicit publication, revision restoration and AAL2 PASS",flush=True)
 # Only published assets are eligible; draft/archive references never leak.
 media_look=rid();draft_look=rid()
 sql("insert into public.ls_portfolio(id,title,alt,image_url,status) values ('"+media_look+"','QA service photo','QA photo','https://vyzo-studio.github.io/luence_space/assets/look-01.webp','published'),('"+draft_look+"','QA draft photo','QA draft','https://vyzo-studio.github.io/luence_space/assets/look-02.webp','draft')")
@@ -500,10 +515,16 @@ with sync_playwright() as pw:
  page.get_by_label("Senha",exact=True).fill("NewAdminQA!2026")
  page.get_by_role("button",name="Entrar",exact=True).click()
  expect(page.get_by_role("heading",name="Segundo fator")).to_be_visible()
- while totp(factor["totp"]["secret"])==recovery_totp: time.sleep(1)
+ assert page.locator("#mfa [name=factor]").input_value()==factor["id"]
+ print("PHASE043 recovery password replaced, previous password rejected, ordinary login requires MFA PASS",flush=True)
+ while totp(factor["totp"]["secret"])==recovery_totp or int(time.time())%30>=25: time.sleep(1)
  page.get_by_label("Código de seis dígitos").fill(totp(factor["totp"]["secret"]))
  page.locator("#mfa").get_by_role("button",name="Validar",exact=True).click()
- expect(page.get_by_role("heading",name="Hoje",exact=True)).to_be_visible(timeout=25000)
+ try:
+  expect(page.get_by_role("heading",name="Hoje",exact=True)).to_be_visible(timeout=25000)
+ except Exception:
+  print("Normal MFA status:",page.locator("[data-status]").all_text_contents(),flush=True)
+  raise
  print("PHASE042 actual administrator recovery, old password rejection and mandatory MFA PASS",flush=True)
  page.unroute_all(behavior="wait")
  browser.close()
