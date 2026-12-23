@@ -31,6 +31,7 @@ function adminRecovery(step='email',email='',factors=[]){
  $('#admin-resend').onclick=async()=>{const status=$('#admin-recovery-status');if(Date.now()<recoveryUntil){notice(status,'Aguarde '+Math.ceil((recoveryUntil-Date.now())/1000)+' segundos.',true);return}recoveryUntil=Date.now()+60000;try{await api.recover(email,true)}catch(e){if(!e.status||e.status>=500){notice(status,'Não foi possível solicitar o código.',true);return}}notice(status,'Se o endereço estiver habilitado, um novo código será enviado.')};
  }else if(step==='mfa'){
  root.innerHTML=heading('Acesso restrito','Segundo fator de recuperação','Valide o autenticador já cadastrado. Esta etapa não abre o painel.')+form('admin-recovery','Autenticador',select('Autenticador','factor',factors.map((f,i)=>[f.id,f.friendly_name||'Autenticador '+(i+1)]))+field('Código do autenticador','code','text','inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}"'),'Validar autenticador')+back;
+ if(factors.length===1)$('#admin-recovery').elements.factor.value=factors[0].id;
  bindForm($('#admin-recovery'),async d=>{await api.recoveryMfa(d.factor,d.code);if(active())adminRecovery('password',email);else api.abandonRecovery()});
  }else{
  root.innerHTML=heading('Acesso restrito','Definir nova senha','Use 8 ou mais caracteres, maiúscula, minúscula, número e símbolo.')+form('admin-recovery','Nova senha',field('Nova senha','password','password','autocomplete="new-password" minlength="8"')+field('Confirmar senha','confirm','password','autocomplete="new-password" minlength="8"'),'Alterar senha')+back;

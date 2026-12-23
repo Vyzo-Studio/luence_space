@@ -268,6 +268,7 @@ origin="https://isolated.supabase.co"
 config="export const config="+json.dumps(dict(url=origin,publishableKey="sb_publishable_local_only",accountEnabled=True,signupEnabled=True,recoveryEnabled=True,adminRecoveryEnabled=True,extraServicesEnabled=True,serviceMediaEnabled=True,priceAdjustmentEnabled=True,offlineIntakeEnabled=True,writesEnabled=True,adminEnabled=True,publicApiReady=True))
 Path("test-results/phase04").mkdir(parents=True,exist_ok=True)
 with sync_playwright() as pw:
+ provider_http=pw.request.new_context()
  for name in ["chromium","webkit","firefox"]:
     browser=getattr(pw,name).launch()
     for width in [320,360,390,430,768,1024,1440]:
@@ -282,8 +283,13 @@ with sync_playwright() as pw:
             path=req.url[len(origin):]
             headers={"apikey":KEY,"content-type":"application/json"}
             if "authorization" in req.headers:headers["authorization"]=req.headers["authorization"]
-            response=page.request.fetch(URL+path,method=req.method,data=req.post_data,headers=headers,max_redirects=0)
-            return route.fulfill(response=response,headers={"access-control-allow-origin":"*","content-type":"application/json"})
+            response=provider_http.fetch(URL+path,method=req.method,data=req.post_data,headers=headers,max_redirects=0)
+            try:
+                if path.startswith("/auth/v1/") and response.status>=400:
+                    err=response.json()
+                    print("Isolated auth HTTP",req.method,path.split("?")[0],response.status,err.get("error_code",err.get("code","unknown")),flush=True)
+                return route.fulfill(response=response,headers={"access-control-allow-origin":"*","content-type":"application/json"})
+            finally:response.dispose()
         page.route("**/*",intercept)
         payload=dict(access_token=session["access_token"],refresh_token=session["refresh_token"],expires_at=session.get("expires_at",int(time.time())+3600))
         page.add_init_script("localStorage.setItem("+json.dumps("luence.session.v1."+origin)+","+json.dumps(json.dumps(payload))+");localStorage.setItem('luence.theme',"+json.dumps(theme)+")")
@@ -415,10 +421,19 @@ with sync_playwright() as pw:
  page.get_by_label("Código numérico").fill(code)
  page.get_by_role("button",name="Validar código").click()
  expect(page.get_by_role("heading",name="Segundo fator de recuperação")).to_be_visible()
+ assert page.locator("#admin-recovery [name=factor]").input_value()==factor["id"]
+ assert page.evaluate("localStorage.getItem("+json.dumps("luence.session.v1."+origin)+")") is None
+ auth("verify",dict(email="phase04-admin@qa.invalid",token=code,type="recovery"),ok=False)
+ # Avoid rollover during network round-trip; no reused TOTP.
+ while int(time.time())%30>=25: time.sleep(1)
  recovery_totp=totp(factor["totp"]["secret"])
  page.get_by_label("Código do autenticador").fill(recovery_totp)
  page.get_by_role("button",name="Validar autenticador").click()
- expect(page.get_by_role("heading",name="Definir nova senha")).to_be_visible()
+ try:
+  expect(page.get_by_role("heading",name="Definir nova senha")).to_be_visible()
+ except Exception:
+  print("Recovery MFA status:",page.locator("[data-status]").all_text_contents(),flush=True)
+  raise
  page.get_by_label("Nova senha",exact=True).fill("NewAdminQA!2026")
  page.get_by_label("Confirmar senha",exact=True).fill("NewAdminQA!2026")
  page.get_by_role("button",name="Alterar senha").click()
@@ -438,7 +453,9 @@ with sync_playwright() as pw:
  page.locator("#mfa").get_by_role("button",name="Validar",exact=True).click()
  expect(page.get_by_role("heading",name="Hoje",exact=True)).to_be_visible(timeout=25000)
  print("PHASE042 actual administrator recovery, old password rejection and mandatory MFA PASS",flush=True)
+ page.unroute_all(behavior="wait")
  browser.close()
+ provider_http.dispose()
 server.shutdown()
 time.sleep(max(0,clock+305-time.monotonic()))
 assert hold_start in public_slots(day), "Hold interval still occupied after actual elapsed 300 seconds"
