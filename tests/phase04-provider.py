@@ -289,6 +289,10 @@ rpc("ls_admin_booking_refund",dict(refund,p_amount=501,p_request=rid()),t2,False
 assert any(x["booking_id"]==manual["id"] and x["amount_cents"]==1500 for x in rpc("ls_customer_booking_refunds",token=ta))
 assert not any(x["booking_id"]==manual["id"] for x in rpc("ls_customer_booking_refunds",token=tb))
 print("PHASE043 paid adjustment floor, partial refund, idempotency, cancellation and customer isolation PASS",flush=True)
+report=rpc("ls_admin_snapshot_reports",dict(p_from=today.isoformat(),p_to=today.isoformat()),t2)
+assert any(x["refund_cents"]==1500 and x["service_id"]=="molde-f1" for x in report["booking_refunds_by_service"])
+rpc("ls_admin_snapshot_reports",dict(p_from=today.isoformat(),p_to=today.isoformat()),ta,False)
+
 
 print("PHASE042 extras compatibility, duration, price, immutable hold, archive, owner isolation and reschedule PASS",flush=True)
 
@@ -362,6 +366,13 @@ with sync_playwright() as pw:
                 print("PHASE041 actual polling updates calendar without clearing manual draft PASS",flush=True)
             finally:
                 act("remove_exception",dict(id=extra["id"]),t2)
+            week=page.get_by_role("button",name="Semana",exact=True)
+            week.focus();expect(week).to_be_focused();page.keyboard.press("Enter")
+            expect(page.locator(".phase04-week .phase04-day")).to_have_count(7)
+            daily=page.get_by_role("button",name="Dia",exact=True)
+            daily.focus();expect(daily).to_be_focused();page.keyboard.press("Enter")
+            expect(page.locator(".phase04-day h3")).to_have_count(1)
+            print("PHASE043 keyboard calendar mode controls and focus PASS",flush=True)
             page.get_by_role("button",name="Hoje",exact=True).click()
             expect(page.locator(".phase04-day h3")).to_have_text(today.strftime("%d/%m/%Y"))
         if width in [390,1440]:
@@ -457,6 +468,14 @@ with sync_playwright() as pw:
  print("PHASE042 public polling preserves form, extra and selected day; authoritative hold summary PASS",flush=True)
  page.unroute_all(behavior="wait")
  browser.close()
+ # Representative CRM pagination (synthetic only; measured, not a load/SLA claim).
+ sql("insert into public.ls_customers(full_name,phone) select 'Volume QA '||i, '+5561888'||lpad(i::text,6,'0') from generate_series(1,1000) i")
+ stamp=time.monotonic()
+ volume=rpc("ls_admin_customers_filtered",dict(p_search="Volume QA",p_page=0,p_size=25,p_filter="all"),t2)
+ assert volume["total"]==1000 and len(volume["rows"])==25
+ next_volume=rpc("ls_admin_customers_filtered",dict(p_search="Volume QA",p_page=1,p_size=25,p_filter="all"),t2)
+ assert not {x["id"] for x in volume["rows"]}&{x["id"] for x in next_volume["rows"]}
+ print("PHASE043 synthetic 1000-customer CRM pagination PASS seconds="+str(round(time.monotonic()-stamp,3)),flush=True)
  # Verified identity linking after the original CRM matrix, preserving the original record.
  link_account,_=signup("phase043-link@qa.invalid","QA offline linked","+5561999800004")
  link_token=link_account["access_token"]

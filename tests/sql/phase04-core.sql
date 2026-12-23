@@ -197,5 +197,28 @@ reset role;
 do $$begin
  if not exists(select 1 from public.ls_customers where id='44000000-0000-4000-8000-000000000021' and user_id='44000000-0000-4000-8000-000000000020') then raise exception 'Original customer not retained';end if;
 end $$;
+
+-- Notification recipient selection: only synthetic local fixture; no actual message is sent.
+update auth.users set email='admin-fixture@qa.invalid' where id='44000000-0000-4000-8000-000000000001';
+update ls_private.notification_settings set delivery_enabled=true,delivery_started_at=now()-interval '1 day',administrative_recipient='44000000-0000-4000-8000-000000000001' where id;
+update ls_private.booking_outbox set lease_token='44000000-0000-4000-8000-000000000040',lease_until=now()+interval '2 minutes',state='awaiting_provider'
+ where id=(select e.id from ls_private.booking_outbox e join public.ls_bookings b on b.id=e.booking_id where e.kind='admin_new' and b.status in('pending','confirmed') limit 1);
+select id as notification_id from ls_private.booking_outbox where lease_token='44000000-0000-4000-8000-000000000040' \gset
+select set_config('qa.notification_id',:'notification_id',true);
+select set_config('request.jwt.claims','{"role":"service_role"}',true);
+set local role service_role;
+do $$declare p jsonb; q jsonb; begin
+ p:=public.ls_notification_context(current_setting('qa.notification_id')::uuid,'44000000-0000-4000-8000-000000000040');
+ if p->>'recipient' is distinct from 'admin-fixture@qa.invalid' or not (p->>'eligible')::boolean then raise exception 'Verified recipient not selected';end if;
+ q:=public.ls_notification_context(current_setting('qa.notification_id')::uuid,'44000000-0000-4000-8000-000000000040');
+ if q is distinct from p then raise exception 'Retry payload changed';end if;
+end $$;
+reset role;
+update ls_private.notification_settings set delivery_enabled=false where id;
+set local role service_role;
+do $$begin
+ if (public.ls_notification_context(current_setting('qa.notification_id')::uuid,'44000000-0000-4000-8000-000000000040')->>'eligible')::boolean then raise exception 'Disabled delivery allowed';end if;
+end $$;
+reset role;
 rollback;
 \echo PHASE04 SQL FIXTURE PASS (not actual provider or hosted verification)

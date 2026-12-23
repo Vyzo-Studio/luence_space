@@ -109,7 +109,7 @@ export async function mfaRemoveUnverified(id){const t=await token();if(!t)throw 
 export async function releaseStatus(){return rpc('ls_operational_status')}
 export async function scheduleControl(ready){return rpc('ls_schedule_control',{p_ready:ready},true)}
 export async function adminOps(action,payload={}){return rpc('ls_admin_ops',{p_action:action,p_payload:payload},action!=='list'&&action!=='renewal_draft')}
-export async function reports(from,to){return rpc('ls_admin_financial_summary',{p_from:from,p_to:to})}
+export async function reports(from,to){const args={p_from:from,p_to:to};const base=await rpc('ls_admin_financial_summary',args);return config.snapshotReportsEnabled?{...base,...await rpc('ls_admin_snapshot_reports',args)}:base}
 export async function customerOptions(action,payload={}){return rpc('ls_customer_options',{p_action:action,p_payload:payload},action!=='read')}
 
 export async function adminSetup(payload=null){return rpc('ls_admin_setup',{p_payload:payload},payload!==null)}
