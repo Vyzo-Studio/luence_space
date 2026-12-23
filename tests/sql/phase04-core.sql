@@ -15,7 +15,14 @@ select set_config('request.jwt.claims','{"aal":"aal1"}',true);
 set local role authenticated;
 do $$begin begin perform public.ls_admin_services();raise exception 'AAL1 access allowed';exception when insufficient_privilege then null;end;end$$;
 reset role;
-select set_config('request.jwt.claims','{"aal":"aal2"}',true);
+select set_config('request.jwt.claims','{"aal":"aal2","amr":[{"method":"recovery"},{"method":"totp"}]}',true);
+set local role authenticated;
+do $$begin
+ if (public.ls_admin_access()->>'allowed')::boolean then raise exception 'Recovery auth allowed admin';end if;
+ begin perform public.ls_admin_services();raise exception 'Recovery AAL2 bypass';exception when insufficient_privilege then null;end;
+end $$;
+reset role;
+select set_config('request.jwt.claims','{"aal":"aal2","amr":[{"method":"password"},{"method":"totp"}]}',true);
 set local role authenticated;
 do $$declare d date; b uuid; r jsonb; req uuid:=gen_random_uuid(); pr uuid:=gen_random_uuid(); begin
  select x::date into d from generate_series((now() at time zone 'America/Sao_Paulo')::date+1,(now() at time zone 'America/Sao_Paulo')::date+10,interval '1 day') x
@@ -57,7 +64,7 @@ do $$begin
 end$$;
 reset role;
 select set_config('request.jwt.claim.sub','44000000-0000-4000-8000-000000000001',true);
-select set_config('request.jwt.claims','{"aal":"aal2"}',true);
+select set_config('request.jwt.claims','{"aal":"aal2","amr":[{"method":"password"},{"method":"totp"}]}',true);
 set local role authenticated;
 do $$begin
  if (public.ls_admin_customers_filtered(p_filter=>'linked')->>'total')::int<>1 then raise exception 'Customer filter mismatch';end if;
@@ -129,7 +136,7 @@ do $$declare e jsonb; eid uuid; lease uuid; begin
 end $$;
 reset role;
 select set_config('request.jwt.claim.sub','44000000-0000-4000-8000-000000000001',true);
-select set_config('request.jwt.claims','{"aal":"aal2"}',true);
+select set_config('request.jwt.claims','{"aal":"aal2","amr":[{"method":"password"},{"method":"totp"}]}',true);
 set local role authenticated;
 do $$declare prior jsonb; d jsonb; p jsonb; r jsonb;begin
  prior:=public.ls_content();
@@ -153,7 +160,7 @@ do $$declare a uuid:='44000000-0000-4000-8000-000000000030'; b uuid:='44000000-0
  end $$;
 reset role;
 select set_config('request.jwt.claim.sub','44000000-0000-4000-8000-000000000001',true);
-select set_config('request.jwt.claims','{"aal":"aal2"}',true);
+select set_config('request.jwt.claims','{"aal":"aal2","amr":[{"method":"password"},{"method":"totp"}]}',true);
 set local role authenticated;
 select public.ls_admin_service_asset_remove('molde-f1');
 reset role;
@@ -168,7 +175,7 @@ insert into auth.users(id,email_confirmed_at,raw_user_meta_data,email) values
  ('44000000-0000-4000-8000-000000000020',now(),'{"full_name":"Link QA","phone":"+5561999800020"}','link@qa.invalid');
 insert into public.ls_customers(id,full_name,phone) values ('44000000-0000-4000-8000-000000000021','Link QA','+5561999800020');
 select set_config('request.jwt.claim.sub','44000000-0000-4000-8000-000000000001',true);
-select set_config('request.jwt.claims','{"aal":"aal2"}',true);
+select set_config('request.jwt.claims','{"aal":"aal2","amr":[{"method":"password"},{"method":"totp"}]}',true);
 set local role authenticated;
 select public.ls_admin_offline_link('44000000-0000-4000-8000-000000000021','issue','link@qa.invalid',true)->>'code' as link_code \gset
 select set_config('qa.link_code',:'link_code',true);

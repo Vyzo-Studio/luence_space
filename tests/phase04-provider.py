@@ -4,7 +4,8 @@ exec(Path('tests/phase02-provider.py').read_text().split('# Phase 02:')[0],globa
 a,_=signup("phase04-a@qa.invalid","QA Phase Four A","+5561999800001")
 b,_=signup("phase04-b@qa.invalid","QA Phase Four B","+5561999800002")
 admin,_=signup("phase04-admin@qa.invalid","QA Phase Four Admin","+5561999800003")
-ta,tb,t1=a["access_token"],b["access_token"],admin["access_token"]
+ta,tb=a["access_token"],b["access_token"]
+t1=auth("token?grant_type=password",dict(email="phase04-admin@qa.invalid",password="QaStrong!2026"))["access_token"]
 sql("insert into public.luence_admin_users(user_id) values ('"+str(uuid.UUID(admin["user"]["id"]))+"')")
 sql("update public.ls_release_flags set account_enabled=true,admin_enabled=true,booking_enabled=true,commercial_enabled=true,media_enabled=true,stock_enabled=true where id")
 factor=auth("factors",dict(factor_type="totp",friendly_name="Phase04 QA"),t1)
@@ -315,6 +316,8 @@ config="export const config="+json.dumps(dict(url=origin,publishableKey="sb_publ
 Path("test-results/phase04").mkdir(parents=True,exist_ok=True)
 with sync_playwright() as pw:
  provider_http=pw.request.new_context()
+ recovery_tokens=[]
+ recovery_probe=False
  for name in ["chromium","webkit","firefox"]:
     browser=getattr(pw,name).launch()
     for width in [320,360,390,430,768,1024,1440]:
@@ -331,6 +334,8 @@ with sync_playwright() as pw:
             if "authorization" in req.headers:headers["authorization"]=req.headers["authorization"]
             response=provider_http.fetch(URL+path,method=req.method,data=req.post_data,headers=headers,max_redirects=0)
             try:
+                if recovery_probe and path.startswith("/auth/v1/factors/") and path.endswith("/verify") and response.ok:
+                    recovery_tokens.append(response.json()["access_token"])
                 if path.startswith("/auth/v1/") and response.status>=400:
                     err=response.json()
                     print("Isolated auth HTTP",req.method,path.split("?")[0],response.status,err.get("error_code",err.get("code","unknown")),flush=True)
@@ -477,6 +482,7 @@ with sync_playwright() as pw:
  page=browser.new_page(viewport={"width":390,"height":900})
  page.route("**/*",intercept)
  page.goto(base+"admin3.html")
+ recovery_probe=True
  page.get_by_role("button",name="Esqueci minha senha").click()
  page.get_by_label("E-mail",exact=True).fill("phase04-admin@qa.invalid")
  page.get_by_role("button",name="Enviar código").click()
@@ -501,6 +507,12 @@ with sync_playwright() as pw:
  except Exception:
   print("Recovery MFA status:",page.locator("[data-status]").all_text_contents(),flush=True)
   raise
+ assert len(recovery_tokens)==1
+ assert not rpc("ls_admin_access",token=recovery_tokens[0])["allowed"]
+ rpc("ls_admin_read",dict(p_section="agenda"),recovery_tokens[0],False)
+ recovery_tokens.clear()
+ recovery_probe=False
+ print("PHASE043 recovery AAL2 token cannot access administrative RPC PASS",flush=True)
  page.get_by_label("Nova senha",exact=True).fill("NewAdminQA!2026")
  page.get_by_label("Confirmar senha",exact=True).fill("NewAdminQA!2026")
  page.get_by_role("button",name="Alterar senha").click()

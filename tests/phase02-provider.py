@@ -74,7 +74,8 @@ auth("signup",dict(email="weak@qa.invalid",password="aaaaaaaa"),ok=False)
 a,pwa=signup("phase02-a@qa.invalid","QA Cliente A","+5561999990002")
 b,pwb=signup("phase02-b@qa.invalid","QA Cliente B","+5561999990003")
 adm,pwadm=signup("phase02-admin@qa.invalid","QA Admin","+5561999990001")
-ta,tb,admin1=a["access_token"],b["access_token"],adm["access_token"]
+ta,tb=a["access_token"],b["access_token"]
+admin1=auth("token?grant_type=password",dict(email="phase02-admin@qa.invalid",password=pwadm))["access_token"]
 uid=uuid.UUID(adm["user"]["id"])
 sql(f"insert into public.luence_admin_users(user_id) values('{uid}')")
 sql("update public.ls_release_flags set account_enabled=true,admin_enabled=true,booking_enabled=true,commercial_enabled=true,media_enabled=true,stock_enabled=true where id")
