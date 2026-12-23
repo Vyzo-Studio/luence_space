@@ -61,6 +61,9 @@ export async function accountAction(action,payload){return rpc('ls_account_actio
 export const extrasOperational=config.extraServicesEnabled===true;
 export const extras=service=>extrasOperational?rpc('ls_extras',{p_service:service}):Promise.resolve([]);
 export const adminExtras=()=>extrasOperational?rpc('ls_admin_extras'):Promise.resolve([]);
+export const serviceMediaOperational=config.serviceMediaEnabled===true;
+export const adminServiceMedia=()=>serviceMediaOperational?rpc('ls_admin_service_media'):Promise.resolve({assignments:[],portfolio:[]});
+export const adminServiceMediaSave=(service,look,alt)=>rpc('ls_admin_service_media_save',{p_service:service,p_look:look,p_alt:alt},true);
 export const adminExtraSave=payload=>rpc('ls_admin_extra_save',{p_payload:payload},true);
 export async function slots(service,date,ids=[],booking=null){return extrasOperational&&(ids.length||booking)?rpc('ls_extra_slots',{p_service:service,p_day:date,p_extra_ids:ids,p_booking:booking}):rpc('ls_slots',{p_service:service,p_day:date})}
 export async function booking(payload){return rpc('ls_book',{p_payload:payload},true)}

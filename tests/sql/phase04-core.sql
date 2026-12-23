@@ -65,5 +65,34 @@ do $$begin
  if public.ls_admin_customer_detail('44000000-0000-4000-8000-000000000003')->>'staff_note'<>'Synthetic private CRM note' then raise exception 'CRM note not persisted';end if;
 end$$;
 reset role;
+update public.ls_release_flags set media_enabled=true where id;
+insert into public.ls_portfolio(id,title,alt,image_url,status) values
+ ('44000000-0000-4000-8000-000000000011','QA published','QA image','https://vyzo-studio.github.io/luence_space/assets/look-01.webp','published'),
+ ('44000000-0000-4000-8000-000000000012','QA draft','QA draft','https://vyzo-studio.github.io/luence_space/assets/look-02.webp','draft');
+set local role authenticated;
+do $$declare e uuid; d date; r jsonb; b uuid; begin
+ e:=(public.ls_admin_extra_save('{"name":"QA extra","description":"QA only","price_cents":500,"duration_minutes":30,"primary_ids":["molde-f1"],"weekdays":[0,1,2,3,4,5,6],"start_time":"08:00","end_time":"18:30","active":true}'::jsonb)->>'id')::uuid;
+ if jsonb_array_length(public.ls_extras('molde-f1'))<>1 then raise exception 'Missing extra';end if;
+ select x::date into d from generate_series((now() at time zone 'America/Sao_Paulo')::date+20,(now() at time zone 'America/Sao_Paulo')::date+24,interval '1 day') x
+ where (extract(day from x)::int%2)=mod((extract(year from x)::int-2026)*12+extract(month from x)::int-12,2) order by x limit 1;
+ r:=public.ls_admin_core('manual_booking',jsonb_build_object('customer_id','44000000-0000-4000-8000-000000000003','service_id','molde-f1','day',d,'start_time','08:00','request_id',gen_random_uuid(),'intake_reconfirmed',true,'extra_ids',jsonb_build_array(e)));
+ b:=(r->>'id')::uuid;
+ if jsonb_array_length(public.ls_admin_booking_detail(b)->'booking'->'extras_snapshot')<>1 then raise exception 'Extra snapshot missing';end if;
+ perform public.ls_admin_service_media_save('molde-f1','44000000-0000-4000-8000-000000000011','QA approved description');
+ if not exists(select 1 from jsonb_array_elements(public.ls_catalog()) x where x->>'id'='molde-f1' and x->>'image_alt'='QA approved description') then raise exception 'Service image not published';end if;
+ begin perform public.ls_admin_service_media_save('molde-f1','44000000-0000-4000-8000-000000000012','QA draft');raise exception 'Draft accepted' using errcode='XX000';exception when raise_exception then null;end;
+end $$;
+reset role;
+update public.ls_portfolio set status='archived' where id='44000000-0000-4000-8000-000000000011';
+set local role authenticated;
+do $$begin
+ if exists(select 1 from jsonb_array_elements(public.ls_catalog()) x where x->>'id'='molde-f1' and x ? 'image_url') then raise exception 'Archived media exposed';end if;
+ perform public.ls_admin_service_media_save('molde-f1',null,null);
+end $$;
+reset role;
+select set_config('request.jwt.claims','{"aal":"aal1"}',true);
+set local role authenticated;
+do $$begin begin perform public.ls_admin_service_media_save('molde-f1',null,null);raise exception 'AAL1 service media access allowed';exception when insufficient_privilege then null;end;end $$;
+reset role;
 rollback;
 \echo PHASE04 SQL FIXTURE PASS (not actual provider or hosted verification)

@@ -258,3 +258,6 @@ body.public{isolation:isolate}
 .admin .phase04-time-tick{position:absolute;top:var(--start);right:0;font-size:.65rem;transform:translateY(-50%);font-variant-numeric:tabular-nums}
 .admin .phase04-time-closed{display:block;text-align:center;padding:10px 2px;font-size:.75rem}
 .admin .phase04-slots-text{font-variant-numeric:tabular-nums;line-height:1.9}
+
+.service-card .service-image{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:inherit;margin-bottom:1rem}
+.admin .phase04-time-bar.occupied{box-shadow:inset 0 0 0 1px #f2ead69c}

@@ -170,6 +170,19 @@ assert rpc("ls_account",token=ta)["profile"]["full_name"]
 print("PHASE04 ordinary terms versioned acceptance, scope and internal notices/outbox PASS",flush=True)
 
 
+# Only published assets are eligible; draft/archive references never leak.
+media_look=rid();draft_look=rid()
+sql("insert into public.ls_portfolio(id,title,alt,image_url,status) values ('"+media_look+"','QA service photo','QA photo','https://vyzo-studio.github.io/luence_space/assets/look-01.webp','published'),('"+draft_look+"','QA draft photo','QA draft','https://vyzo-studio.github.io/luence_space/assets/look-02.webp','draft')")
+media_args=dict(p_service="molde-f1",p_look=media_look,p_alt="QA service image")
+rpc("ls_admin_service_media_save",media_args,ta,False)
+rpc("ls_admin_service_media_save",media_args,t1,False)
+rpc("ls_admin_service_media_save",dict(media_args,p_look=draft_look),t2,False)
+rpc("ls_admin_service_media_save",media_args,t2)
+assert next(s for s in rpc("ls_catalog") if s["id"]=="molde-f1")["image_alt"]=="QA service image"
+sql("update public.ls_portfolio set status='archived' where id='"+media_look+"'")
+assert "image_url" not in next(s for s in rpc("ls_catalog") if s["id"]=="molde-f1")
+rpc("ls_admin_service_media_save",dict(p_service="molde-f1",p_look=None,p_alt=None),t2)
+print("PHASE042 service media published-only, archive and AAL2 permissions PASS",flush=True)
 # Synthetic-only extra catalog and actual provider bookings; no production fixtures.
 def save_extra(payload,token=t2,ok=True):return rpc("ls_admin_extra_save",dict(p_payload=payload),token,ok)
 extra_cfg=dict(name="Synthetic extra A",description="QA only",price_cents=1000,regular_price_cents=1500,duration_minutes=30,primary_ids=["molde-f1"],weekdays=all_days,start_time="08:00",end_time="18:30",active=True,archive=False)
@@ -227,7 +240,7 @@ server=ThreadingHTTPServer(("127.0.0.1",0),Quiet)
 threading.Thread(target=server.serve_forever,daemon=True).start()
 base="http://127.0.0.1:"+str(server.server_port)+"/"
 origin="https://isolated.supabase.co"
-config="export const config="+json.dumps(dict(url=origin,publishableKey="sb_publishable_local_only",accountEnabled=True,signupEnabled=True,recoveryEnabled=True,adminRecoveryEnabled=True,extraServicesEnabled=True,writesEnabled=True,adminEnabled=True,publicApiReady=True))
+config="export const config="+json.dumps(dict(url=origin,publishableKey="sb_publishable_local_only",accountEnabled=True,signupEnabled=True,recoveryEnabled=True,adminRecoveryEnabled=True,extraServicesEnabled=True,serviceMediaEnabled=True,writesEnabled=True,adminEnabled=True,publicApiReady=True))
 Path("test-results/phase04").mkdir(parents=True,exist_ok=True)
 with sync_playwright() as pw:
  for name in ["chromium","webkit","firefox"]:
