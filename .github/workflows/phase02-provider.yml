@@ -1,9 +1,13 @@
 name: Phase 02 actual isolated provider QA
 on:
   push:
-    branches: [fix/luence-phase02-launch, fix/luence-auth21, main]
+    branches: [fix/luence-phase02-launch, fix/luence-auth21, feat/luence-phase04, main]
     paths:
       - 'supabase/**'
+      - 'src/public.mjs'
+      - 'src/api.mjs'
+      - 'src/ui.mjs'
+      - 'src/visible-poll.mjs'
       - 'tests/phase02-provider.py'
       - 'tests/phase02-form.py'
       - 'tests/prepare_local_supabase.py'
@@ -36,14 +40,14 @@ jobs:
           subprocess.run(['psql',db,'-v','ON_ERROR_STOP=1','-f','supabase/candidates/rebuild.sql'],check=True)
           subprocess.run(['psql',db,'-v','ON_ERROR_STOP=1','-f','supabase/candidates/storage.sql'],check=True)
           subprocess.run(['psql',db,'-v','ON_ERROR_STOP=1','-f','supabase/candidates/operations.sql'],check=True)
-          for file in ['monthly-retirement.sql','intake.sql','booking-refinement.sql','legacy-policy-hardening.sql','phase02-admin-alias.sql']:
+          for file in ['monthly-retirement.sql','intake.sql','booking-refinement.sql','legacy-policy-hardening.sql','phase02-admin-alias.sql','phase04-admin-core.sql','phase04-finance.sql','phase04-account-events.sql','phase042-extras.sql','phase042-service-media.sql','phase042-price-adjustment.sql','phase042-outbox-worker.sql','phase042-offline-intake.sql','phase043-offline-link.sql','phase043-service-upload.sql','phase043-booking-refunds.sql','phase043-cms-drafts.sql','phase043-admin-session.sql','phase043-notification-adapter.sql','phase043-reporting.sql']:
               subprocess.run(['psql',db,'-v','ON_ERROR_STOP=1','-f','supabase/candidates/'+file],check=True)
 
           subprocess.run(['psql',db,'-v','ON_ERROR_STOP=1','-c',"notify pgrst, 'reload schema'"],check=True)
           PY
       - run: pip install Pillow==11.3.0
       - run: python3 tests/phase02-provider.py
-      - run: pip install playwright==1.56.0 && python -m playwright install --with-deps chromium
+      - run: pip install playwright==1.56.0 && (python -m playwright install --with-deps chromium || { sleep 10; python -m playwright install --with-deps chromium; })
       - run: python3 tests/phase02-form.py --provider
       - if: always()
         run: supabase stop --no-backup
