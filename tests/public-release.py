@@ -25,8 +25,8 @@ with sync_playwright() as p:
   r=page.goto(URL,wait_until="domcontentloaded");assert r.status==200
   # Real entry URLs must invalidate the prior UI cache without clearing login/storage.
   expect(page.locator('meta[name="luence-ui-revision"]')).to_have_attribute("content","phase02-reveal-20261217")
-  expect(page.locator('script[type="module"]')).to_have_attribute("src","./src/public.mjs?v=maos-20261230")
-  expect(page.locator('link[rel="stylesheet"][href*="theme.css"]')).to_have_attribute("href","./src/theme.css?v=player-20261230")
+  expect(page.locator('script[type="module"]')).to_have_attribute("src","./src/public.mjs?v=formatos-20261230")
+  expect(page.locator('link[rel="stylesheet"][href*="theme.css"]')).to_have_attribute("href","./src/theme.css?v=formatos-20261230")
   expect(page.get_by_role("heading",name="Detalhes que fazem a diferença.")).to_be_visible()
   for n in ["Molde F1","Blindagem","Banho de gel"]:expect(page.get_by_role("heading",name=n,exact=True)).to_be_visible()
   expect(page.locator(".service-card")).to_have_count(4)
@@ -71,11 +71,11 @@ with sync_playwright() as p:
     fn=f"{name}-{width}-{mode}"
     page.screenshot(path=str(OUT/(fn+".jpg")),full_page=True,type="jpeg",quality=75)
     print("QA_IMAGE "+fn+" "+base64.b64encode(page.screenshot(type="jpeg",quality=40)).decode(),flush=True)
-  # All five mobile destinations and active state, including portfolio.
+  # All six mobile destinations and active state, including portfolio.
   page.set_viewport_size({"width":320,"height":700})
   nav=page.locator("nav.public-nav")
-  expect(nav.locator("a")).to_have_count(5)
-  for label,route in [("Início","inicio"),("Serviços","servicos"),("Portfólio","portfolio"),("Agendar","agendar"),("Conta","conta")]:
+  expect(nav.locator("a")).to_have_count(6)
+  for label,route in [("Início","inicio"),("Serviços","servicos"),("Portfólio","portfolio"),("Formatos","formatos"),("Agendar","agendar"),("Conta","conta")]:
    target=nav.get_by_role("link",name=label,exact=True)
    expect(target).to_be_visible()
    box=target.bounding_box();assert box and box["height"]>=44 and box["width"]>=44,(label,box)
@@ -171,7 +171,7 @@ with sync_playwright() as p:
   page.get_by_role("button",name="Fechar",exact=True).click()
   page.locator("[data-favorite]").first.click();expect(page.locator("[data-favorite]").first).to_have_attribute("aria-pressed","true")
   page.reload();expect(page.locator("[data-favorite]").first).to_have_attribute("aria-pressed","true")
-  expect(page.locator(".format-card")).to_have_count(8)
+  page.goto(URL+"#formatos");expect(page.locator(".format-card")).to_have_count(8)
   for shape in ["Quadrada","Squoval","Oval","Amendoada","Bailarina","Stiletto","Amendoada alongada","Arredondada"]:expect(page.locator(".format-card").get_by_role("heading",name=shape,exact=True)).to_be_visible()
   page.goto(URL+"#agendar");expect(page.get_by_role("heading",name="Acesse sua conta")).to_be_visible();expect(page.get_by_text("Seu agendamento",exact=True)).to_be_visible();assert page.locator("#booking").count()==0
   page.goto(URL+"#conta");expect(page.get_by_role("heading",name="Acesse sua conta")).to_be_visible();assert page.locator("input[type=password]").count()==1;expect(page.get_by_role("link",name="Cadastre-se")).to_be_visible()

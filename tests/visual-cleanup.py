@@ -53,7 +53,7 @@ with sync_playwright() as p:
     print("CLEANUP_PASS",name,width,mode,page.evaluate("document.documentElement.scrollHeight"),flush=True)
   page.goto(URL+"#servicos");expect(page.locator(".services-section")).to_be_visible();clean(page);services(page)
   expect(page.locator(".format-card")).to_have_count(0);clean(page)
-  page.goto(URL+"#portfolio");expect(page.locator(".look-filters")).to_be_visible();clean(page);expect(page.locator(".format-card")).to_have_count(8)
+  page.goto(URL+"#portfolio");expect(page.locator(".look-filters")).to_be_visible();clean(page);page.goto(URL+"#formatos");expect(page.locator(".format-card")).to_have_count(8)
   expect(page.locator(".look-category").first).not_to_be_empty()
   page.locator(".photo-button").first.click();dialog=page.locator(".look-dialog");expect(dialog).to_be_visible()
   expect(dialog.locator(".eyebrow")).to_have_count(0);expect(dialog.locator("h2")).to_be_visible()

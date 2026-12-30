@@ -251,3 +251,63 @@ body.public{isolation:isolate}
 .film-toggle[data-state=pause]::before{width:6px;height:22px;border-left:6px solid #fff;border-right:6px solid #fff;transform:translate(-50%,-50%)}
 .film-toggle.is-hidden{opacity:0;pointer-events:none}
 .film-toggle.is-hidden:focus-visible{opacity:1}
+
+/* Formatos */
+.format-card .format-finger{display:block;width:72px;height:135px;margin:0 auto 10px}
+.format-finger .crease{fill:none;stroke:#9c6249;stroke-width:1;opacity:.45}
+.format-finger .cuticle{fill:none;stroke:#8f523d;stroke-width:1.2;opacity:.55}
+.format-finger .shine{stroke:#fff;stroke-width:3.5;stroke-linecap:round;opacity:.6;fill:none}
+.format-card details{margin-top:auto;border-top:1px solid var(--border);padding-top:4px}
+.format-card summary{min-height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--accent);font-size:.78rem}
+/* Organização no celular */
+@media(max-width:760px){
+ .services-section,.lookbook-section,.film-section{padding-top:28px;padding-bottom:12px}
+ .signature-hero~.services-section .service-card{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:14px}
+ .signature-hero~.services-section .service-card>*{grid-column:1/-1;margin:0}
+ .signature-hero~.services-section .service-card h3{grid-column:1;grid-row:2;font-size:1.15rem}
+ .signature-hero~.services-section .service-card .price{grid-column:2;grid-row:2}
+ .signature-hero~.services-section :is(.included,.service-detail,.comparison){display:none}
+ .look-filters{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:8px;padding-bottom:6px;scrollbar-width:none}
+ .look-filters::-webkit-scrollbar{display:none}
+ .look-filters button{flex:0 0 auto}
+ .editorial-gallery .look{display:flex;flex-direction:column}
+ .editorial-gallery .look>[data-look]{margin-top:auto}
+ .featured-gallery .look:nth-child(n){grid-column:auto}
+ .featured-gallery .look:nth-child(n) img{aspect-ratio:3/4;object-position:center}
+ .process li{padding:8px 0}
+ .process li strong{font-size:1.2rem}
+}
+.format-card details ul{border:0;margin:0;padding-top:0;padding-bottom:6px}
+@media(max-width:760px){
+ .signature-hero~.services-section .service-card .quiet{grid-column:1/-1;grid-row:4;margin-top:4px}
+ .services-section .section-head,.lookbook-section .section-head{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px}
+}
+.format-card details{border-bottom:0}
+@media(min-width:761px){.featured-gallery .look:nth-child(4){display:none}}
+
+/* Menu com Formatos e vitrine */
+.public-header .public-nav{grid-template-columns:repeat(6,minmax(0,1fr))}
+.formats-page{padding-top:20px}
+.format-text{min-width:0}
+.strip-row{display:flex;gap:10px;overflow-x:auto;padding:14px 12px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);text-decoration:none;color:inherit;scrollbar-width:none}
+.strip-row span{flex:1 0 68px;text-align:center}
+.strip-row .format-finger{width:48px;height:90px;display:block;margin:0 auto 6px}
+.strip-row small{display:block;font-size:.68rem;line-height:1.25}
+@media(max-width:760px){
+ .public-nav a{font-size:clamp(.56rem,2.6vw,.72rem)}
+ .format-strip{padding-top:24px;padding-bottom:4px}
+ .format-strip h2{font-size:1.25rem}
+ .format-guide .format-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .format-guide .format-card{display:flex;flex-direction:column;padding:12px 8px}
+ .format-guide .format-card .format-finger{width:48px;height:90px;margin:0 auto 8px}
+ .format-guide .format-card p{font-size:.78rem}
+ .format-guide .format-card li{font-size:.72rem;line-height:1.35}
+}
+@media(max-width:760px){
+ .public-header .public-nav a{font-size:clamp(.56rem,2.6vw,.72rem);letter-spacing:-.01em}
+ .format-strip .section-head{flex-direction:column;align-items:flex-start}
+}
+.strip-row span{flex:1 0 108px}
+.strip-row .format-finger{width:40px;height:75px}
+.strip-row small{font-weight:600;color:var(--accent);margin-bottom:4px}
+.strip-row em{display:block;font-style:normal;font-size:.66rem;line-height:1.35;color:var(--muted)}
