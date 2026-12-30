@@ -118,9 +118,7 @@ function authView(mode='login'){
   const info=root.querySelector('.auth-shell > [role=status]');
   info.id='auth-unavailable';
   info.textContent=signup?'Novos cadastros temporariamente indisponíveis. A confirmação por e-mail ainda não foi liberada. Volte mais tarde ou entre com uma conta existente.':blocked;
-  const details=document.createElement('details');
-  details.innerHTML='<summary>Consultar campos • envio indisponível</summary><p>Não insira dados pessoais. Este formulário está apenas para consulta.</p>';
-  form.before(details);details.append(form);form.autocomplete='off';
+  form.hidden=true;form.autocomplete='off';
   form.querySelector('[type=submit]').setAttribute('aria-describedby',info.id);
  }else if(signup||recover||mode==='login'&&api.signupOperational){
   form.insertAdjacentHTML('afterend','<p class="auth-switch"><a href="#conta/'+(recover?'codigo':'verificar')+'">Já recebi o código'+(recover?' de recuperação':' de cadastro')+'</a></p>');

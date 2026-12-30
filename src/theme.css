@@ -212,3 +212,5 @@ body.public{isolation:isolate}
 .auth-card input[aria-invalid=true]{outline:2px solid currentColor}
 .auth-card [aria-describedby=auth-unavailable]:disabled{cursor:default}
 .auth-shell{overflow-wrap:anywhere}
+.public .hero-actions a{white-space:nowrap}
+#auth[hidden]{display:none}
