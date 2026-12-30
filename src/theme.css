@@ -214,3 +214,27 @@ body.public{isolation:isolate}
 .auth-shell{overflow-wrap:anywhere}
 .public .hero-actions a{white-space:nowrap}
 #auth[hidden]{display:none}
+.look-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:360px;margin:0 0 14px}
+.look-tabs button{min-height:48px}
+.look-tabs [aria-pressed=true],.public .look-tabs [aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
+.area-title{margin:0 0 14px}
+.feet-services{margin-top:30px}
+.feet-services .service-card>a{display:flex;align-items:center;justify-content:center;min-height:44px}
+/* toes span the full width: wider crop for foot photos */
+.public .feet-gallery .photo-button,.public .feet-gallery .photo-button img,.feet-gallery .photo-button img{aspect-ratio:4/3!important;height:auto!important;min-height:0!important}
+.feet-gallery .photo-button img{width:100%;object-fit:cover}
+.feet-gallery img[src*="pe-04"]{object-position:50% 45%}
+.feet-gallery img[src*="pe-05"]{object-position:50% 88%}
+.feet-gallery img[src*="pe-06"]{object-position:50% 62%}
+.format-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:18px}
+.format-card{border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);border-radius:8px;padding:18px 10px 14px;text-align:center}
+.format-finger{display:block;width:76px;height:133px;margin:0 auto 14px}
+.format-finger .skin{fill:#c99378}
+.format-finger .polish{fill:#9d5a63;stroke:var(--accent);stroke-width:1.5}
+.format-finger .shine{fill:none;stroke:#fff;stroke-opacity:.5;stroke-width:4;stroke-linecap:round}
+.format-card h3{display:inline-block;margin:0 0 8px;padding:4px 10px;border:1px solid var(--accent);border-radius:999px;color:var(--accent);font-size:.95rem}
+.format-card p,.format-card li{font-size:.84rem;line-height:1.45}
+.format-card ul{list-style:none;margin:10px 0 0;padding:10px 0 0;border-top:1px solid color-mix(in srgb,var(--accent) 25%,transparent)}
+.format-card li+li{margin-top:4px}
+@media(max-width:900px){.format-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.format-card h3{max-width:100%;overflow-wrap:anywhere}

@@ -10,12 +10,12 @@ def clean(page):
  if page.locator(".process li").count():
   assert page.locator(".process li").first.evaluate("e=>getComputedStyle(e,'::before').content")=="none"
 def services(page):
- expect(page.locator(".service-card")).to_have_count(3)
+ expect(page.locator(".service-card")).to_have_count(4)
  for name,price in [("Molde F1","85,00"),("Blindagem","75,00"),("Banho de gel","75,00")]:
   card=page.locator(".service-card").filter(has=page.get_by_role("heading",name=name,exact=True))
   expect(card).to_have_count(1);expect(card.locator(".price")).to_contain_text(price)
   expect(card.locator(".promo-label")).to_contain_text("Valor promocional")
- expect(page.locator(".service-card .included")).to_have_count(2)
+ expect(page.locator(".service-card .included")).to_have_count(3)
 def evidence(page,label):
  for section in page.locator("main section").all():
   section.scroll_into_view_if_needed()
@@ -52,8 +52,8 @@ with sync_playwright() as p:
     if width in (390,768,1440):evidence(page,f"{name}-{width}-{mode}")
     print("CLEANUP_PASS",name,width,mode,page.evaluate("document.documentElement.scrollHeight"),flush=True)
   page.goto(URL+"#servicos");expect(page.locator(".services-section")).to_be_visible();clean(page);services(page)
-  page.get_by_role("button",name="Explorar formas em 3D").click();expect(page.locator("#style-form")).to_be_visible();clean(page)
-  page.goto(URL+"#portfolio");expect(page.locator(".look-filters")).to_be_visible();clean(page)
+  expect(page.locator(".format-card")).to_have_count(0);clean(page)
+  page.goto(URL+"#portfolio");expect(page.locator(".look-filters")).to_be_visible();clean(page);expect(page.locator(".format-card")).to_have_count(8)
   expect(page.locator(".look-category").first).not_to_be_empty()
   page.locator(".photo-button").first.click();dialog=page.locator(".look-dialog");expect(dialog).to_be_visible()
   expect(dialog.locator(".eyebrow")).to_have_count(0);expect(dialog.locator("h2")).to_be_visible()

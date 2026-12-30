@@ -25,13 +25,13 @@ with sync_playwright() as p:
   r=page.goto(URL,wait_until="domcontentloaded");assert r.status==200
   # Real entry URLs must invalidate the prior UI cache without clearing login/storage.
   expect(page.locator('meta[name="luence-ui-revision"]')).to_have_attribute("content","phase02-reveal-20261217")
-  expect(page.locator('script[type="module"]')).to_have_attribute("src","./src/public.mjs?v=horas-20261230")
-  expect(page.locator('link[rel="stylesheet"][href*="theme.css"]')).to_have_attribute("href","./src/theme.css?v=mobile-20261229")
+  expect(page.locator('script[type="module"]')).to_have_attribute("src","./src/public.mjs?v=portfolio-20261230")
+  expect(page.locator('link[rel="stylesheet"][href*="theme.css"]')).to_have_attribute("href","./src/theme.css?v=portfolio-20261230")
   expect(page.get_by_role("heading",name="Detalhes que fazem a diferença.")).to_be_visible()
   for n in ["Molde F1","Blindagem","Banho de gel"]:expect(page.get_by_role("heading",name=n,exact=True)).to_be_visible()
-  expect(page.locator(".service-card")).to_have_count(3)
+  expect(page.locator(".service-card")).to_have_count(4)
   expect(page.locator(".service-card .promo-label")).to_have_count(3)
-  expect(page.locator(".service-card .included")).to_have_count(2)
+  expect(page.locator(".service-card .included")).to_have_count(3)
   assert page.get_by_role("heading",name="Alongamento",exact=True).count()==0
   expect(page.get_by_text("Preciso criar uma conta para agendar um atendimento?",exact=True)).to_be_visible()
   assert "Nail Atelier" not in page.title() and "Nail atelier" not in page.locator("body").inner_text()
@@ -171,22 +171,8 @@ with sync_playwright() as p:
   page.get_by_role("button",name="Fechar",exact=True).click()
   page.locator("[data-favorite]").first.click();expect(page.locator("[data-favorite]").first).to_have_attribute("aria-pressed","true")
   page.reload();expect(page.locator("[data-favorite]").first).to_have_attribute("aria-pressed","true")
-  page.get_by_role("button",name="Explorar formas em 3D").click();expect(page.locator("#style-form")).to_be_visible()
-  page.locator("[name=shape]").select_option("quadrada");page.locator("[name=finish]").select_option("brilho")
-  panel=page.locator("#atelier-controls");expect(panel).to_have_attribute("data-viewer-state",__import__("re").compile("^(webgl|fallback)$"))
-  viewer=page.locator("#shape-canvas")
-  if panel.get_attribute("data-viewer-state")=="webgl":
-   expect(viewer).to_have_attribute("data-webgl","active")
-   expect(viewer).to_have_attribute("data-shape","quadrada");expect(viewer).to_have_attribute("data-finish","brilho")
-   rot=viewer.get_attribute("data-rotation");page.get_by_role("button",name="Girar à direita").click();assert viewer.get_attribute("data-rotation")!=rot
-   for shape in ["quadrada","oval","amendoada"]:
-    page.locator("[name=shape]").select_option(shape);expect(viewer).to_have_attribute("data-shape",shape)
-    page.screenshot(path=str(OUT/(name+"-shape-"+shape+".jpg")),type="jpeg",quality=80)
-   page.locator("[name=shape]").select_option("quadrada")
-   print("REAL WEBGL NAIL PASS "+name,flush=True)
-  else:expect(page.locator(".shape-fallback")).to_be_visible()
-  page.screenshot(path=str(OUT/(name+"-explore-formatos.jpg")),type="jpeg",quality=80,full_page=True)
-  page.get_by_role("button",name="Usar como referência").click();expect(page.get_by_text("Preferências: quadrada · brilho")).to_be_visible()
+  expect(page.locator(".format-card")).to_have_count(8)
+  for shape in ["Quadrada","Squoval","Oval","Amendoada","Bailarina","Stiletto","Amendoada alongada","Arredondada"]:expect(page.locator(".format-card").get_by_role("heading",name=shape,exact=True)).to_be_visible()
   page.goto(URL+"#agendar");expect(page.get_by_role("heading",name="Acesse sua conta")).to_be_visible();expect(page.get_by_text("Seu agendamento",exact=True)).to_be_visible();assert page.locator("#booking").count()==0
   page.goto(URL+"#conta");expect(page.get_by_role("heading",name="Acesse sua conta")).to_be_visible();assert page.locator("input[type=password]").count()==1;expect(page.get_by_role("link",name="Cadastre-se")).to_be_visible()
   page.goto(URL+"admin3.html");expect(page.get_by_role("heading",name="Administração")).to_be_visible();assert page.locator("#admin-nav").is_hidden();expect(page.locator("header .site-brand")).to_be_visible()
